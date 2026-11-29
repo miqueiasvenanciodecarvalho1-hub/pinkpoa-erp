@@ -566,7 +566,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.395</span>
+      ">v2.14.396</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -12995,7 +12995,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.395","2026-11-29 11:56","📄 Notas fiscais: 💾 Salvar no PinkPoa (grava as notas recebidas da lista em Compras, sem duplicar; selo ✓ salva), 📊 resumo (notas, total, fornecedores, valor médio, devoluções; por fornecedor, por dia e por natureza) e filtro por natureza; nome com const ALTERACOES=[["2.14.394" certo"],
+const ALTERACOES=[["2.14.396","2026-11-29 12:32","correção: a v2.14.395 travava o login (erro na lista de alterações)"],
+  ["2.14.395","2026-11-29 11:56","📄 Notas fiscais: 💾 Salvar no PinkPoa (grava as notas recebidas da lista em Compras, sem duplicar; selo ✓ salva), 📊 resumo (notas, total, fornecedores, valor médio, devoluções; por fornecedor, por dia e por natureza) e filtro por natureza; nome com e comercial (&) certo"],
   ["2.14.394","2026-11-29 11:38","🏦 Banco: 📅 Saldo mês a mês (abertura, entradas, saídas e fechamento de cada mês do ano, por conta e total, Excel) e 🔁 Pagamentos × saídas (títulos pagos do Contas a Pagar cruzados com os débitos do extrato: 1:1, em lote, tarifas; saída sem pagamento e pago sem saída; Excel)"],
   ["2.14.393","2026-11-29 11:29","📄 menu Notas fiscais · XML e DANFE (abaixo de Banco): notas emitidas e recebidas do FinPro por mês, com ⬇ XML e 📄 DANFE de cada nota e atalho para importar em Compras"],
   ["2.14.392","2026-11-29 11:26","Compras: 🔁 busca automática dos XMLs no FinPro a cada 30 min (notas do mês; nos 5 primeiros dias também do mês anterior), enquanto o PinkPoa estiver aberto — liga/desliga em ☁ XML pela API; ligada para o administrador"],
