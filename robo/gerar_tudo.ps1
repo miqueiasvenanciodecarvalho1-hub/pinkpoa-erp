@@ -11,9 +11,9 @@ param(
   [string[]]$Somente,   # ex.: -Somente vp1252ex,vp1352ex  (testes)
   [switch]$Completo     # roda TODOS os programas (cadastros, produtos, estoques...) em vez da rotina diária
 )
-# Rotina diária: vp1252ex e vp4254ex de 01/01 do ano atual até hoje; vp1352ex completo
+# Rotina diária: vp1252ex e vp4254ex de 01/01 do ano atual até hoje; vp1352ex e vp3353ex (matérias-primas) completos
 # (o Contas a Receber é a foto da carteira — filtrar por data apagaria títulos antigos ainda em aberto).
-$diario = 'vp1252ex', 'vp1352ex', 'vp4254ex'
+$diario = 'vp1252ex', 'vp1352ex', 'vp4254ex', 'vp3353ex'   # vp3353ex = matérias-primas (tecido por peça)
 $inicioAno = '0101' + (Get-Date).Year   # ddMMyyyy digitado na tela vpdatas
 
 $ErrorActionPreference = 'Stop'
@@ -44,6 +44,7 @@ $mapa = [ordered]@{
   'vpnatu1.csv'  = 'vp1251ex'
   'vpprod1.csv'  = 'vp3556ex'; 'vpprod4.csv' = 'vp3556ex'
   'vp3577ex.csv' = 'vp3577ex'
+  'vpmate1.csv'  = 'vp3353ex'; 'vpmate2.csv' = 'vp3353ex'; 'vpmate3.csv' = 'vp3353ex'; 'vpmate6.csv' = 'vp3353ex'   # matérias-primas
 }
 
 # ---------- janelas, mouse, teclado ----------
