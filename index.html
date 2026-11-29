@@ -564,7 +564,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.383</span>
+      ">v2.14.384</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -9839,7 +9839,16 @@ async function _bapiGet(rota, params){
   return j;
 }
 function _bapiContaInfo(c){ return { id:String(_bp(c,'id','contaId','conta_id')), banco:String(_bp(c,'banco','bancoNome','nomeBanco','instituicao')), cod:String(_bp(c,'codigoBanco','bancoCodigo','codBanco')),
-  ag:String(_bp(c,'agencia','agência','ag')), ct:String(_bp(c,'conta','numero','numeroConta','contaCorrente')), emp:String(_bp(c,'empresaSigla','sigla','empresa','empresaNome')), origem:String(_bp(c,'origem')) }; }
+  ag:String(_bp(c,'agencia','agência','ag')), ct:String(_bp(c,'conta','numero','numeroConta','contaCorrente')), emp:String(_bp(c,'empresaSigla','sigla','empresa','empresaNome')), origem:String(_bp(c,'origem')),
+  empId:String(_bp(c,'empresaId','empresa_id','idEmpresa')), empCnpj:String(_bp(c,'empresaCnpj','cnpjEmpresa','empresaDocumento','cnpj')).replace(/\D/g,''), empNome:String(_bp(c,'empresaNome','razaoSocial','empresaRazao')) }; }
+// v2.14.384: SÓ RM FASHION e RK — contas de outras empresas da chave nem entram na lista
+const _BAPI_PINK_CNPJ=['60705616000190','05362103000115'];
+function _bapiEhPink(c, emps){
+  const e=(emps||[]).find(x=>(c.empId && String(x.id)===c.empId) || (c.emp && String(x.sigla).toUpperCase()===String(c.emp).toUpperCase()))||{};
+  const cnpj=(c.empCnpj||String(e.cnpj||'')).replace(/\D/g,''), nome=[c.emp,c.empNome,e.sigla,e.nome,e.razaoSocial,e.fantasia].join(' ').toUpperCase();
+  if(cnpj) return _BAPI_PINK_CNPJ.includes(cnpj) || _BAPI_PINK_CNPJ.some(x=>x.slice(0,8)===cnpj.slice(0,8));
+  return /R\.?\s?M\.?\s*FASHION|\bRMF?\b|\bRK\b|PINK\s*PO/.test(nome);
+}
 function _bapiNomeBanco(b, cod){ const t=(String(b)+' '+String(cod)).toUpperCase();
   return /BRADESCO|\b237\b/.test(t)?'Bradesco':/SANTANDER|\b033\b|\b33\b/.test(t)?'Santander':/ITA[UÚ]|\b341\b/.test(t)?'Itaú':/BTG|\b208\b/.test(t)?'BTG':/SICOOB|\b756\b/.test(t)?'Sicoob':/INTER\b|\b077\b/.test(t)?'Inter':/CAIXA|\b104\b/.test(t)?'Caixa':/BRASIL|\b001\b/.test(t)?'Banco do Brasil':(b||'Banco'); }
 // lançamentos da API → planilha no formato que o leitor de extrato já entende
@@ -9901,7 +9910,8 @@ async function bapiBuscarNaTela(){
 // ao abrir a aba: busca o que falta desde o último lançamento e o saldo de hoje (uma vez por sessão)
 function _bapiAutoTela(){
   if(window._bapiAutoFeito || !_bapiChave() || !_bapiContas().some(c=>c.usar)) return; window._bapiAutoFeito=true;
-  setTimeout(async()=>{ try{ await bapiSincronizar(); await _bapiSaldosPorConta(new Date().toISOString().slice(0,10)); window._bapiUltTela='✅ atualizado pela API em '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  setTimeout(async()=>{ try{ try{ if(localStorage.getItem('pinkpoa_bapi_filtro_v')!=='384') await _bapiContasPink(); }catch(e){}   // v2.14.384: tira contas de outras empresas
+    await bapiSincronizar(); await _bapiSaldosPorConta(new Date().toISOString().slice(0,10)); window._bapiUltTela='✅ atualizado pela API em '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
     if(CURRENT_PAGE==='conciliacao' && window._concTab==='extrato') renderConciliacao(); }catch(e){ window._bapiUltTela='❌ '+e.message; } }, 400);
 }
 // saldos (último até a data) → lista "Bancos" da Posição de fechamento
@@ -9975,10 +9985,19 @@ async function _bapiTestar(){
 }
 async function _bapiListarContas(){
   _bapiGravar(); const el=document.getElementById('bapi-msg'); if(el){ el.style.color='var(--gray-5)'; el.textContent='Buscando as contas…'; }
-  try{ const a=_bapiArr(await _bapiGet('/bancos/contas',{})).map(_bapiContaInfo).filter(c=>c.id);
-    const ant=_bapiContas(); const novo=a.map(c=>{ const o=ant.find(x=>x.id===c.id)||{}; return Object.assign(c,{usar:!!o.usar, nome:o.nome||'', pink:o.pink||(/RK/i.test(c.emp)?'RK':'RM')}); });
-    _bapiContasSet(novo); modalBancoApi(`${novo.length} conta(s) liberada(s) para esta chave — marque as que são da Pink Poá.`); }
+  try{ const {novo, fora}=await _bapiContasPink();
+    modalBancoApi(`${novo.length} conta(s) da RM FASHION / RK${fora?` · ${fora} de outras empresas ficaram de fora`:''}.`); }
   catch(e){ if(el){ el.style.color='var(--red)'; el.textContent='❌ '+e.message; } }
+}
+async function _bapiContasPink(){
+    const todas=_bapiArr(await _bapiGet('/bancos/contas',{})).map(_bapiContaInfo).filter(c=>c.id);
+    let emps=[]; try{ emps=_bapiArr(await _bapiGet('/bancos/empresas',{})).map(e=>({id:_bp(e,'id','empresaId'), sigla:_bp(e,'sigla','empresaSigla'), nome:_bp(e,'nome','razaoSocial','razao'), fantasia:_bp(e,'fantasia','nomeFantasia'), cnpj:_bp(e,'cnpj','documento')})); }catch(e){}
+    const a=todas.filter(c=>_bapiEhPink(c, emps)), fora=todas.length-a.length;
+    const ant=_bapiContas(); const novo=a.map(c=>{ const o=ant.find(x=>x.id===c.id); const cn=(c.empCnpj||'');
+      const rk=cn ? cn.slice(0,8)==='05362103' : /\bRK\b/i.test(c.emp+' '+c.empNome);
+      return Object.assign(c,{usar:o?!!o.usar:true, nome:(o&&o.nome)||'', pink:(o&&o.pink)||(rk?'RK':'RM')}); });
+    _bapiContasSet(novo); try{ localStorage.setItem('pinkpoa_bapi_filtro_v','384'); }catch(e){}
+    return {novo, fora};
 }
 function _bapiContaSet(i,k,v){ const a=_bapiContas(); if(!a[i]) return; a[i][k]=v; _bapiContasSet(a); }
 async function _bapiAcao(q){
@@ -12889,7 +12908,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.383","2026-11-24 15:00","usuários: botão 👁 Navegar como embaixo do nome (entra como o usuário e navega por todos os acessos dele); aviso 💰 Minha comissão com o nome do representante, no lugar de \"Comissões bloqueada\""],
+const ALTERACOES=[["2.14.384","2026-11-29 10:00","API FinPro: só as contas da RM FASHION e da RK (pelo CNPJ da empresa); contas de outras empresas da chave ficam de fora e as da Pink já vêm marcadas"],
+  ["2.14.383","2026-11-24 15:00","usuários: botão 👁 Navegar como embaixo do nome (entra como o usuário e navega por todos os acessos dele); aviso 💰 Minha comissão com o nome do representante, no lugar de \"Comissões bloqueada\""],
   ["2.14.382","2026-11-24 14:00","usuários: Minha comissão — campo \"Comissão de:\" com os NOMES (quem tem comissão); o código certo é marcado sozinho"],
   ["2.14.381","2026-11-24 13:00","Minha comissão: não precisa de Master — usuário comum vê só a comissão dele; painel com total do ano, média, último e maior mês e gráfico mês a mês (clique na barra abre o relatório)"],
   ["2.14.380","2026-11-24 12:00","usuários: 👁 Prévia agora é navegável — o admin entra como o usuário (mesmos menus, dados e permissões) e navega à vontade; nada é gravado; ✕ Sair da prévia volta ao admin (📄 continua gerando o PDF das telas)"],
