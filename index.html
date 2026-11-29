@@ -564,7 +564,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.384</span>
+      ">v2.14.385</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -12765,6 +12765,14 @@ function cardRoboAudience(){
           [cod('login_audience.ps1'),'entra no Audience usando robo.conf + audience.cred',`<a class="btn btn-secondary" style="padding:3px 10px;font-size:12px" href="robo/login_audience.ps1" download>⬇ Baixar</a>`],
           [cod('robo.conf.exemplo'),'modelo do robo.conf (Empresa=, Usuario=, Filial=)',`<a class="btn btn-secondary" style="padding:3px 10px;font-size:12px" href="robo/robo.conf.exemplo" download>⬇ Baixar</a>`]])}
         <div style="font-size:12px;color:var(--gray-5)">Instalar sem a máquina virtual (num PC que fica livre no horário agendado): mesmo comando do passo 5, direto nesse PC.</div>`)}
+      ${sec('☁ FinPro — saldos e XMLs das notas', `
+        <p style="margin:0 0 6px">O PinkPoa lê do <b>FinPro</b> (Gestão Financeira) os <b>saldos das contas bancárias</b> (botão 🏦 em Conciliação e Fluxo de Caixa) e as <b>NF-e recebidas</b> que o FinPro baixa da SEFAZ (botão ⬇ em Compras, importa como os arquivos .xml). Quem conversa com o FinPro é o servidor do PinkPoa; a chave nunca fica no site.</p>
+        <ol style="margin:0;padding-left:20px">
+          <li>No FinPro, como administrador: menu <b>🔌 API para terceiros</b> → nova chave "PinkPoa", acessos <b>bancos.saldos</b>, <b>bancos.contas</b> e <b>fiscal.nfe</b>, empresas: <b>só as da Pink Poá</b> (R.K. Comércio e R.M. Fashion), liberação "livre". Copiar a chave inteira (aparece uma vez só).</li>
+          <li>No painel do servidor do PinkPoa (Render: serviço <b>pinkpoa-api</b> › Environment; e no Railway, projeto PINKPOA - API › Variables, se for usado), criar a variável ${cod('FINPRO_API_KEY')} com a chave e salvar — o servidor reinicia sozinho.</li>
+          <li>Testar: Conciliação › 🏦 Ver saldos no FinPro; Compras › ⬇ Buscar XMLs no FinPro (mês de emissão).</li>
+        </ol>
+        <div style="font-size:12px;color:var(--gray-5);margin-top:6px">Mensagens: "falta a variável FINPRO_API_KEY" = passo 2; "FinPro: chave não reconhecida/desativada" = chave errada ou revogada; "não tem o acesso…" = marcar o acesso na chave; nenhuma conta/nota = empresas da chave sem CNPJ no FinPro.</div>`)}
       ${sec('▶️ Rodar à mão', `Na máquina virtual, PowerShell:${bloco('powershell -ExecutionPolicy Bypass -File C:\\PINKPOA\\gerar_tudo.ps1               # rotina diária\npowershell -ExecutionPolicy Bypass -File C:\\PINKPOA\\gerar_tudo.ps1 -Completo     # todos os programas\npowershell -ExecutionPolicy Bypass -File C:\\PINKPOA\\gerar_tudo.ps1 -Somente vp1352ex')}
         Leva de 10 a 20 minutos (o vp3577ex sozinho ~8 min). Não mexer no mouse/teclado da máquina virtual enquanto roda.`)}
       ${sec('🛠️ Quando algo falha', tab(['Sintoma','O que fazer'],[
@@ -12908,7 +12916,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.384","2026-11-29 10:00","API FinPro: só as contas da RM FASHION e da RK (pelo CNPJ da empresa); contas de outras empresas da chave ficam de fora e as da Pink já vêm marcadas"],
+const ALTERACOES=[["2.14.385","2026-11-29 10:00","API FinPro: só as contas da RM FASHION e da RK (pelo CNPJ da empresa); contas de outras empresas da chave ficam de fora e as da Pink já vêm marcadas"],
+  ["2.14.384","2026-11-28 22:30","FinPro: saldos das contas bancárias (Conciliação e Fluxo de Caixa) e busca das NF-e de compra (XML) em Compras, pela API do FinPro; passo a passo no manual da tela Automação"],["2.14.383","2026-11-24 15:00","usuários: botão 👁 Navegar como embaixo do nome (entra como o usuário e navega por todos os acessos dele); aviso 💰 Minha comissão com o nome do representante, no lugar de \"Comissões bloqueada\""],
   ["2.14.383","2026-11-24 15:00","usuários: botão 👁 Navegar como embaixo do nome (entra como o usuário e navega por todos os acessos dele); aviso 💰 Minha comissão com o nome do representante, no lugar de \"Comissões bloqueada\""],
   ["2.14.382","2026-11-24 14:00","usuários: Minha comissão — campo \"Comissão de:\" com os NOMES (quem tem comissão); o código certo é marcado sozinho"],
   ["2.14.381","2026-11-24 13:00","Minha comissão: não precisa de Master — usuário comum vê só a comissão dele; painel com total do ano, média, último e maior mês e gráfico mês a mês (clique na barra abre o relatório)"],
@@ -15480,6 +15489,86 @@ function importarComprasXML(fileList){
     rd.onerror=()=>{ erros++; errFile(file.name,'erro de leitura do arquivo'); if(--pend===0){ _comprasSave(); renderCompras(); } };
     rd.readAsText(file,'UTF-8');
   });
+}
+// v2.14.384: ☁ FINPRO — saldos dos bancos e XMLs das NF-e de compra pela API do FinPro (Gestão Financeira).
+// O app chama a NOSSA API (/finpro/*); a chave do FinPro fica só no servidor (variável FINPRO_API_KEY).
+function _fpBarra(tela){
+  const c=document.getElementById('content'); if(!c || document.getElementById('fp-barra')) return;
+  const xml=tela==='compras'; if(xml && !(_ehAdmin() || (_acoes('compras')||{}).incluir)) return;   // buscar XML grava notas: só quem inclui
+  const b=document.createElement('div'); b.id='fp-barra';
+  b.style.cssText='display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px;padding:8px 12px;border:1px solid var(--gray-2);border-radius:var(--radius);background:var(--gray-1);font-size:12.5px;text-transform:none';
+  b.innerHTML='<b>☁ FinPro</b><span style="color:var(--gray-5)">'+(xml?'notas de compra (XML) que o FinPro baixa da SEFAZ':'saldos das contas bancárias que o FinPro busca nos bancos')+'</span>'
+    +'<button class="btn btn-primary" style="margin-left:auto;padding:4px 12px;font-size:12px" onclick="'+(xml?'fpXmlAbrir()':'fpSaldosAbrir()')+'">'+(xml?'⬇ Buscar XMLs no FinPro':'🏦 Ver saldos no FinPro')+'</button>';
+  c.prepend(b);
+}
+['renderCompras','renderConciliacao','renderFluxo'].forEach(nm=>{ const f=window[nm]; if(typeof f!=='function') return;
+  window[nm]=function(){ const r=f.apply(this,arguments); try{ _fpBarra(nm==='renderCompras'?'compras':'saldos'); }catch(e){} return r; }; });
+const _fpMoeda=v=>(Number(v)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const _fpErroHtml=e=>'<div style="color:var(--red);font-size:13px;margin:6px 0">'+_nvEsc(e.message||e)+'</div>'+(/FINPRO_API_KEY/.test(e.message||'')?'<div style="font-size:12px;color:var(--gray-5)">O administrador precisa criar a chave no FinPro e cadastrá-la no servidor — passo a passo em 🤖 Automação › 📘 manual › ☁ FinPro.</div>':'');
+async function fpSaldosAbrir(){
+  openModal('🏦 Saldos bancários — FinPro','<div id="fp-sal" style="font-size:13px;text-transform:none">Consultando o FinPro…</div>','<button class="btn btn-secondary" onclick="closeModal()">Fechar</button>','lg');
+  const el=()=>document.getElementById('fp-sal');
+  try{
+    const j=await _nvFetch('/finpro/saldos'); const C=(j.contas||[]).filter(x=>x.ativa!==false);
+    const emp={}; (j.empresas||[]).forEach(e=>emp[e.id]=e.sigla||e.nome||e.id);
+    const soma=C.filter(x=>!x.foraDoSaldo).reduce((s,x)=>s+(x.ultimoSaldo?Number(x.ultimoSaldo.disponivel)||0:0),0);
+    const dt=s=>s?new Date(String(s).length===10?s+'T12:00:00':s).toLocaleString('pt-BR',String(s).length===10?{day:'2-digit',month:'2-digit',year:'numeric'}:{}):'—';
+    el().innerHTML=!C.length?'<div style="color:var(--gray-5)">Nenhuma conta liberada para a chave do PinkPoa no FinPro.</div>'
+      :`<div style="font-size:12px;color:var(--gray-5);margin-bottom:8px">Último saldo que o FinPro buscou de cada conta. Contas marcadas "fora do saldo" no FinPro aparecem riscadas e não entram no total.</div>
+      <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="background:var(--gray-1)">
+        <th style="text-align:left;padding:6px">Empresa</th><th style="text-align:left;padding:6px">Banco</th><th style="text-align:left;padding:6px">Agência / conta</th><th style="text-align:left;padding:6px">Descrição</th>
+        <th style="text-align:right;padding:6px">Disponível</th><th style="text-align:right;padding:6px">Bloqueado</th><th style="text-align:left;padding:6px">Data do saldo</th><th style="text-align:left;padding:6px">Atualizado</th></tr></thead><tbody>
+        ${C.map(x=>{ const s=x.ultimoSaldo||{}, st=x.foraDoSaldo?'text-decoration:line-through;color:var(--gray-5)':''; return `<tr style="border-top:1px solid var(--gray-2)">
+          <td style="padding:6px">${_nvEsc(emp[x.empresaId]||x.empresaId||'')}</td><td style="padding:6px">${_nvEsc(x.bancoNome||x.banco||'')}</td><td style="padding:6px;white-space:nowrap">${_nvEsc((x.agencia||'')+' / '+(x.conta||''))}</td>
+          <td style="padding:6px">${_nvEsc(x.descricao||'')}${x.origem==='arquivo'?' <span style="font-size:11px;color:var(--gray-5)">(extrato por arquivo)</span>':''}</td>
+          <td style="padding:6px;text-align:right;white-space:nowrap;font-weight:700;${st}">${x.ultimoSaldo?_fpMoeda(s.disponivel):'—'}</td><td style="padding:6px;text-align:right;white-space:nowrap">${s.bloqueado?_fpMoeda(s.bloqueado):'—'}</td>
+          <td style="padding:6px">${dt(s.data)}</td><td style="padding:6px;font-size:11.5px">${dt(x.ultimaAtualizacao)}</td></tr>`; }).join('')}
+        <tr style="border-top:2px solid var(--gray-6);font-weight:700"><td colspan="4" style="padding:6px">TOTAL DISPONÍVEL (${C.filter(x=>!x.foraDoSaldo).length} conta(s))</td><td style="padding:6px;text-align:right;white-space:nowrap">${_fpMoeda(soma)}</td><td colspan="3"></td></tr>
+      </tbody></table></div>`;
+  }catch(e){ if(el()) el().innerHTML=_fpErroHtml(e); }
+}
+function fpXmlAbrir(){
+  const h=new Date(), m0=h.toISOString().slice(0,7), m1=new Date(h.getFullYear(),h.getMonth()-1,15).toISOString().slice(0,7);
+  openModal('⬇ Buscar XMLs no FinPro',`<div style="font-size:13px;text-transform:none">
+      <div style="font-size:12px;color:var(--gray-5);margin-bottom:10px">Traz as NF-e <b>recebidas</b> pelas empresas da Pink Poá que o FinPro baixou da SEFAZ e importa em Compras, como se você tivesse selecionado os arquivos .xml. Nota que já está aqui é atualizada (não duplica); nota de outra empresa é ignorada.</div>
+      <label style="font-size:12px;font-weight:700">Mês de emissão</label>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 10px"><input type="month" id="fp-x-mes" class="form-control" style="max-width:180px" value="${m0}">
+        <button class="btn btn-secondary" style="padding:4px 10px;font-size:12px" onclick="document.getElementById('fp-x-mes').value='${m0}'">Este mês</button>
+        <button class="btn btn-secondary" style="padding:4px 10px;font-size:12px" onclick="document.getElementById('fp-x-mes').value='${m1}'">Mês anterior</button></div>
+      <div id="fp-x-res"></div></div>`,
+    '<button class="btn btn-secondary" onclick="closeModal()">Fechar</button><button class="btn btn-primary" id="fp-x-btn" onclick="fpXmlBuscar()">⬇ Buscar e importar</button>');
+}
+async function fpXmlBuscar(){
+  const mes=(document.getElementById('fp-x-mes')||{}).value||'', res=document.getElementById('fp-x-res'), btn=document.getElementById('fp-x-btn');
+  if(!/^\d{4}-\d{2}$/.test(mes)){ toast('Escolha o mês','error'); return; }
+  if(btn){ btn.disabled=true; btn.textContent='Buscando…'; }
+  _comprasLoad();
+  let ini=0, total=null, lidos=0, novos=0, atual=0, outra=0, erros=0, naoNfe=0; const errosL=[];
+  const pinta=f=>{ if(res) res.innerHTML=`<div style="font-size:12.5px;padding:8px 10px;border-radius:var(--radius);background:${f?'#f0fdf4':'var(--gray-1)'};border:1px solid ${f?'#86efac':'var(--gray-2)'}">
+      ${f?'✅ <b>Concluído</b>':'⏳ Buscando'} — ${total==null?'consultando o FinPro…':`${Math.min(ini,total)} de ${total} XML(s) do FinPro`}<br>
+      ${novos} nova(s) · ${atual} atualizada(s)${outra?` · ${outra} de outra empresa ignorada(s)`:''}${naoNfe?` · ${naoNfe} não são NF-e de compra`:''}${erros?` · <span style="color:var(--red)">${erros} com erro</span>`:''}
+      ${errosL.length?'<div style="font-size:11.5px;color:var(--gray-5);margin-top:4px">'+errosL.slice(0,5).map(_nvEsc).join('<br>')+'</div>':''}</div>`; };
+  try{
+    pinta(false);
+    for(let volta=0; volta<200; volta++){
+      const j=await _nvFetch(`/finpro/xmls?mes=${mes}&papel=recebida&limite=100&inicio=${ini}`);
+      total=j.total!=null?j.total:total; const D=j.documentos||[];
+      for(const d of D){
+        if(!d.xml){ naoNfe++; continue; }
+        const nota=parseNFeXML(d.xml);
+        if(!nota||!nota.chave){ erros++; errosL.push((d.chave||d.arquivo||'?')+': '+(window._nfeErr||'não é NF-e')); continue; }
+        if(!_cmpCiaOk(nota)){ outra++; continue; }
+        lidos++; const i=DB.compras.findIndex(n=>n.chave===nota.chave);
+        if(i>=0){ DB.compras[i]=nota; atual++; } else { DB.compras.push(nota); novos++; }
+      }
+      ini+=D.length; pinta(false);
+      if(j.proximo==null || !D.length) break; ini=j.proximo;
+    }
+    if(lidos) _comprasSave();
+    pinta(true); toast(`FinPro: ${novos} nota(s) nova(s), ${atual} atualizada(s)`);
+    if(lidos && typeof CURRENT_PAGE!=='undefined' && CURRENT_PAGE==='compras') renderCompras();
+  }catch(e){ if(res) res.innerHTML=_fpErroHtml(e); if(lidos) _comprasSave(); }
+  finally{ const b=document.getElementById('fp-x-btn'); if(b){ b.disabled=false; b.textContent='⬇ Buscar e importar'; } }
 }
 function _comprasDrop(e){ e.preventDefault(); e.stopPropagation(); const el=document.getElementById('cmp-drop'); if(el)el.style.background=''; if(e.dataTransfer&&e.dataTransfer.files) importarComprasArquivos(e.dataTransfer.files); }
 function _comprasDragOver(e){ e.preventDefault(); const el=document.getElementById('cmp-drop'); if(el)el.style.background='var(--gray-1)'; }
