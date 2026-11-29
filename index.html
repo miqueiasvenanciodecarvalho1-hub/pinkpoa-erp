@@ -564,7 +564,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.385</span>
+      ">v2.14.386</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -3093,6 +3093,7 @@ function renderFaturamento() {
               ${[['cli','por Cliente'],['fil','por Filial'],['rep','por Representante'],['nat','por Natureza'],['mes','por Mês'],['tp','por Tipo']].map(o=>`<option value="${o[0]}" ${window._fatConsol===o[0]?'selected':''}>${o[1]}</option>`).join('')}
             </select>
             ${(()=>{ const n=(DB.faturamento||[]).filter(f=>f.xmlDev).length; return n?`<button class="btn btn-secondary btn-sm" style="color:#b45309;border-color:#f0c27b" title="Devoluções emitidas pelo cliente (XML) que ainda não estão no ERP — pendentes" onclick="modalDevXmlPendentes()">⏳ Devol. XML pendentes no ERP (${n})</button>`:''; })()}
+            ${_nfPodeEmitidas()?`<button class="btn btn-secondary btn-sm" title="Notas fiscais emitidas e recebidas pelo FinPro — XML e PDF (DANFE)" onclick="modalNotasFinpro('emitida')">🧾 NF-e (FinPro)</button>`:''}
             <button class="btn btn-secondary btn-sm" onclick="modalEstornoCancelamentos()">🚫 Cancelamentos</button>
             <button class="btn btn-secondary btn-sm" style="color:var(--red)" onclick="gerarFatPDF()">🖨 PDF</button>
           </div>
@@ -12916,7 +12917,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.385","2026-11-29 10:00","API FinPro: só as contas da RM FASHION e da RK (pelo CNPJ da empresa); contas de outras empresas da chave ficam de fora e as da Pink já vêm marcadas"],
+const ALTERACOES=[["2.14.386","2026-11-29 12:00","🧾 NF-e (FinPro): notas emitidas (vendas, no Faturamento) e recebidas (compras, em Compras) da RM FASHION / RK, por mês — ⬇ XML de cada nota (ou todos), 📄 PDF (DANFE montado do XML) e Excel"],
+  ["2.14.385","2026-11-29 10:00","API FinPro: só as contas da RM FASHION e da RK (pelo CNPJ da empresa); contas de outras empresas da chave ficam de fora e as da Pink já vêm marcadas"],
   ["2.14.384","2026-11-28 22:30","FinPro: saldos das contas bancárias (Conciliação e Fluxo de Caixa) e busca das NF-e de compra (XML) em Compras, pela API do FinPro; passo a passo no manual da tela Automação"],["2.14.383","2026-11-24 15:00","usuários: botão 👁 Navegar como embaixo do nome (entra como o usuário e navega por todos os acessos dele); aviso 💰 Minha comissão com o nome do representante, no lugar de \"Comissões bloqueada\""],
   ["2.14.383","2026-11-24 15:00","usuários: botão 👁 Navegar como embaixo do nome (entra como o usuário e navega por todos os acessos dele); aviso 💰 Minha comissão com o nome do representante, no lugar de \"Comissões bloqueada\""],
   ["2.14.382","2026-11-24 14:00","usuários: Minha comissão — campo \"Comissão de:\" com os NOMES (quem tem comissão); o código certo é marcado sozinho"],
@@ -15498,7 +15500,7 @@ function _fpBarra(tela){
   const b=document.createElement('div'); b.id='fp-barra';
   b.style.cssText='display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px;padding:8px 12px;border:1px solid var(--gray-2);border-radius:var(--radius);background:var(--gray-1);font-size:12.5px;text-transform:none';
   b.innerHTML='<b>☁ FinPro</b><span style="color:var(--gray-5)">'+(xml?'notas de compra (XML) que o FinPro baixa da SEFAZ':'saldos das contas bancárias que o FinPro busca nos bancos')+'</span>'
-    +'<button class="btn btn-primary" style="margin-left:auto;padding:4px 12px;font-size:12px" onclick="'+(xml?'fpXmlAbrir()':'fpSaldosAbrir()')+'">'+(xml?'⬇ Buscar XMLs no FinPro':'🏦 Ver saldos no FinPro')+'</button>';
+    +(xml?'<button class="btn btn-secondary" style="margin-left:auto;padding:4px 12px;font-size:12px" onclick="modalNotasFinpro(\'recebida\')">🧾 Ver notas · XML e PDF</button>':'')+'<button class="btn btn-primary" style="'+(xml?'':'margin-left:auto;')+'padding:4px 12px;font-size:12px" onclick="'+(xml?'fpXmlAbrir()':'fpSaldosAbrir()')+'">'+(xml?'⬇ Buscar XMLs no FinPro':'🏦 Ver saldos no FinPro')+'</button>';
   c.prepend(b);
 }
 ['renderCompras','renderConciliacao','renderFluxo'].forEach(nm=>{ const f=window[nm]; if(typeof f!=='function') return;
@@ -15526,6 +15528,93 @@ async function fpSaldosAbrir(){
         <tr style="border-top:2px solid var(--gray-6);font-weight:700"><td colspan="4" style="padding:6px">TOTAL DISPONÍVEL (${C.filter(x=>!x.foraDoSaldo).length} conta(s))</td><td style="padding:6px;text-align:right;white-space:nowrap">${_fpMoeda(soma)}</td><td colspan="3"></td></tr>
       </tbody></table></div>`;
   }catch(e){ if(el()) el().innerHTML=_fpErroHtml(e); }
+}
+// v2.14.386: 🧾 NOTAS FISCAIS DO FINPRO — emitidas (vendas) e recebidas (compras) da RM FASHION / RK, com ⬇ XML e 📄 PDF (DANFE)
+// O FinPro entrega o XML; o PDF é montado aqui a partir do XML (DANFE simplificado, para conferência e impressão).
+function _nfPodeEmitidas(){ return _ehAdmin() || (!!_acoes('faturamento') && !((USER&&USER.permissoes&&USER.permissoes._reps)||[]).length); }
+function modalNotasFinpro(papel){
+  papel=papel==='emitida'&&_nfPodeEmitidas()?'emitida':(papel==='recebida'?'recebida':(_nfPodeEmitidas()?'emitida':'recebida'));
+  const h=new Date(), m0=h.toISOString().slice(0,7), m1=new Date(h.getFullYear(),h.getMonth()-1,15).toISOString().slice(0,7);
+  const mes=window._nfMes||m1;
+  openModal('🧾 Notas fiscais — FinPro', `<div style="font-size:13px;text-transform:none">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+      ${_nfPodeEmitidas()?`<select id="nf-papel" class="form-control" style="width:auto"><option value="emitida" ${papel==='emitida'?'selected':''}>Emitidas (vendas)</option><option value="recebida" ${papel==='recebida'?'selected':''}>Recebidas (compras)</option></select>`:'<input type="hidden" id="nf-papel" value="recebida"><b>Recebidas (compras)</b>'}
+      <input type="month" id="nf-mes" class="form-control" style="max-width:170px" value="${mes}">
+      <button class="btn btn-secondary btn-sm" onclick="document.getElementById('nf-mes').value='${m0}'">Este mês</button>
+      <button class="btn btn-secondary btn-sm" onclick="document.getElementById('nf-mes').value='${m1}'">Mês anterior</button>
+      <button class="btn btn-primary btn-sm" onclick="nfBuscarFinpro()">🔎 Buscar</button>
+      <input class="form-control" id="nf-filtro" placeholder="Filtrar: número, nome, CNPJ…" style="max-width:220px;margin-left:auto" oninput="_nfDesenhar()"></div>
+    <div id="nf-res" style="font-size:12.5px;color:var(--gray-5)">Escolha o mês e clique em Buscar. Só aparecem notas da RM FASHION e da RK.</div></div>`,
+    '<button class="btn btn-secondary" onclick="closeModal()">Fechar</button>', 'lg');
+}
+async function nfBuscarFinpro(){
+  const papel=document.getElementById('nf-papel').value, mes=document.getElementById('nf-mes').value, el=document.getElementById('nf-res');
+  if(!/^\d{4}-\d{2}$/.test(mes)) return toast('Escolha o mês','error'); window._nfMes=mes;
+  el.innerHTML='⏳ Buscando no FinPro…'; const L=[]; let ini=0, total=null;
+  try{
+    for(let v=0; v<100; v++){
+      const j=await _nvFetch(`/finpro/xmls?mes=${mes}&papel=${papel}&limite=100&inicio=${ini}`);
+      total=j.total!=null?j.total:total; const D=j.documentos||[];
+      for(const d of D){ if(!d.xml) continue; let n=null; try{ n=parseNFeXML(d.xml); }catch(e){}
+        if(!n||!n.chave||n.tipo==='frete') continue;
+        const cnpjs=[(n.forn||{}).cnpj,(n.dest||{}).cnpj].map(x=>String(x||'').replace(/\D/g,''));
+        if(!cnpjs.some(c=>c && (_BAPI_PINK_CNPJ||[]).some(p=>p.slice(0,8)===c.slice(0,8)))) continue;   // só RM FASHION / RK
+        L.push({n, xml:d.xml, papel}); }
+      ini+=D.length; el.innerHTML=`⏳ ${Math.min(ini,total||ini)} de ${total==null?'?':total} nota(s)…`;
+      if(j.proximo==null || !D.length) break; ini=j.proximo; }
+    window._nfLista=L.sort((a,b)=>String(a.n.dhEmi).localeCompare(String(b.n.dhEmi))||(+a.n.nNF||0)-(+b.n.nNF||0)); _nfDesenhar();
+  }catch(e){ el.innerHTML='<span style="color:var(--red)">'+_nvEsc(e.message)+'</span>'+(/FINPRO_API_KEY/.test(e.message)?'<div style="margin-top:4px">O administrador precisa cadastrar a chave do FinPro no servidor (Render → pinkpoa-api → Environment → FINPRO_API_KEY).</div>':''); }
+}
+function _nfDesenhar(){
+  const el=document.getElementById('nf-res'); if(!el || !window._nfLista) return;
+  const t=String((document.getElementById('nf-filtro')||{}).value||'').toUpperCase().trim();
+  const L=window._nfLista.map((x,i)=>Object.assign({i},x)).filter(x=>{ if(!t) return true; const n=x.n; return [n.nNF,n.chave,(n.forn||{}).nome,(n.forn||{}).cnpj,(n.dest||{}).nome,(n.dest||{}).cnpj].join(' ').toUpperCase().includes(t); });
+  const tot=L.reduce((a,x)=>a+(Number((x.n.totais||{}).vNF)||0),0), emi=x=>x.papel==='emitida';
+  el.innerHTML=!window._nfLista.length?'Nenhuma nota neste mês.':`<div style="margin-bottom:6px;color:var(--gray-6)"><b>${L.length}</b> nota(s) · total <b>${fmt(tot)}</b>
+      <button class="btn btn-secondary btn-sm" style="margin-left:8px" onclick="_nfExcel()">⬇ Excel</button><button class="btn btn-secondary btn-sm" onclick="_nfXmlTodos()">⬇ Todos os XML</button></div>
+    <div style="max-height:56vh;overflow:auto"><table style="width:100%;font-size:12px"><thead><tr><th>Nº / Série</th><th>Emissão</th><th>${L.some(emi)?'Destinatário (cliente)':'Emitente (fornecedor)'}</th><th>CNPJ</th><th>Natureza</th><th style="text-align:right">Valor</th><th></th></tr></thead><tbody>
+    ${L.map(x=>{ const n=x.n, o=emi(x)?(n.dest||{}):(n.forn||{}); return `<tr><td style="font-family:monospace;white-space:nowrap">${_nvEsc(n.nNF)}/${_nvEsc(n.serie)}</td><td>${fmtDate(String(n.dhEmi||'').slice(0,10))}</td><td>${_nvEsc(o.nome||'')}</td><td style="white-space:nowrap">${_nvEsc(_cnpjFmt?_cnpjFmt(o.cnpj||''):o.cnpj||'')}</td><td style="font-size:11px">${_nvEsc(n.natOp||'')}</td><td style="text-align:right;white-space:nowrap">${fmt((n.totais||{}).vNF)}</td>
+      <td style="white-space:nowrap"><button class="btn btn-secondary btn-sm" onclick="_nfBaixarXml(${x.i})">⬇ XML</button> <button class="btn btn-primary btn-sm" onclick="_nfDanfe(${x.i})">📄 PDF</button></td></tr>`; }).join('')}</tbody></table></div>`;
+}
+function _nfBaixarTexto(nome, txt, tipo){ const b=new Blob([txt],{type:tipo||'application/xml'}), a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=nome; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); }
+function _nfBaixarXml(i){ const x=(window._nfLista||[])[i]; if(x) _nfBaixarTexto(x.n.chave+'-nfe.xml', x.xml); }
+async function _nfXmlTodos(){ const L=window._nfLista||[]; if(!L.length) return;
+  if(!confirm(`Baixar ${L.length} arquivo(s) XML? O navegador pode pedir para permitir vários downloads.`)) return;
+  for(const x of L){ _nfBaixarTexto(x.n.chave+'-nfe.xml', x.xml); await new Promise(r=>setTimeout(r,250)); } }
+function _nfExcel(){ if(typeof XLSX==='undefined') return toast('Excel indisponível','error'); const L=window._nfLista||[];
+  const rows=[['PAPEL','NÚMERO','SÉRIE','EMISSÃO','EMITENTE','CNPJ EMITENTE','DESTINATÁRIO','CNPJ DESTINATÁRIO','NATUREZA','VALOR NF','CHAVE']].concat(L.map(x=>{ const n=x.n; return [x.papel, n.nNF, n.serie, String(n.dhEmi||'').slice(0,10), (n.forn||{}).nome, (n.forn||{}).cnpj, (n.dest||{}).nome, (n.dest||{}).cnpj, n.natOp, Number((n.totais||{}).vNF)||0, n.chave]; }));
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Notas'); XLSX.writeFile(wb, 'notas_finpro_'+(window._nfMes||'')+'.xlsx'); }
+function _nfDanfe(i){
+  const x=(window._nfLista||[])[i]; if(!x) return; const n=x.n, e=n.forn||{}, d=n.dest||{}, T=n.totais||{}, I=n.imp||{};
+  const E=v=>_nvEsc(v==null?'':String(v)), M=v=>(Number(v)||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const ch=String(n.chave||'').replace(/(\d{4})(?=\d)/g,'$1 '), dt=String(n.dhEmi||'').slice(0,10).split('-').reverse().join('/');
+  const box=(l,v,st)=>`<div class="bx" style="${st||''}"><div class="l">${l}</div><div class="v">${v}</div></div>`;
+  const venc=(n.vencimentos||[]).map(v=>`${E(v.n||'')} ${E(v.dVenc||'')} R$ ${M(v.v)}`).join(' &nbsp;·&nbsp; ');
+  // UF do destinatário e protocolo direto do XML (o leitor de compras não guarda)
+  let ufD='', prot=''; try{ const dx=new DOMParser().parseFromString(x.xml,'text/xml'); const g=(el,t)=>{ const k=el&&el.getElementsByTagName(t)[0]; return k?k.textContent:''; };
+    ufD=g(dx.getElementsByTagName('dest')[0],'UF'); prot=g(dx,'nProt'); }catch(e){}
+  const html=`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>DANFE ${E(n.nNF)}</title><style>
+    @page{size:A4;margin:8mm} html,body{background:#fff!important} body{font-family:Arial,Helvetica,sans-serif;font-size:9px;color:#000;margin:0;padding:8mm 0}
+    .pg{width:194mm;margin:0 auto;background:#fff} .row{display:flex;gap:0;border:0.6px solid #000;border-bottom:none} .row:last-child{border-bottom:0.6px solid #000}
+    .bx{flex:1;padding:2px 4px;border-right:0.6px solid #000;min-height:22px} .bx:last-child{border-right:none} .l{font-size:6.5px;text-transform:uppercase;color:#333} .v{font-size:9.5px;font-weight:700;margin-top:1px}
+    h1{font-size:14px;margin:0} .sec{font-size:7.5px;font-weight:700;margin:6px 0 1px;text-transform:uppercase}
+    table{width:100%;border-collapse:collapse} th,td{border:0.6px solid #000;padding:2px 3px;font-size:7.5px} th{background:#eee;font-size:6.5px;text-transform:uppercase} td.r{text-align:right}
+    .obs{font-size:7px;color:#555;margin-top:6px}</style></head><body><div class="pg">
+    <div class="row">${box('Emitente',`<span style="font-size:11px">${E(e.nome)}</span><br><span style="font-weight:400">CNPJ ${E(_cnpjFmt?_cnpjFmt(e.cnpj||''):e.cnpj)} · IE ${E(e.ie||'')} · ${E(e.uf||'')}</span>`,'flex:2.2')}
+      <div class="bx" style="flex:1;text-align:center"><h1>DANFE</h1><div style="font-size:7px">Documento Auxiliar da Nota Fiscal Eletrônica</div><div style="margin-top:3px">${n.tpNF==='0'?'0 - ENTRADA':'1 - SAÍDA'}</div><div class="v">Nº ${E(n.nNF)} · Série ${E(n.serie)}</div></div>
+      ${box('Chave de acesso',`<span style="font-family:monospace;font-size:9px">${E(ch)}</span><br><span style="font-weight:400;font-size:7px">Consulta de autenticidade: www.nfe.fazenda.gov.br/portal</span>`,'flex:1.8')}</div>
+    <div class="row">${box('Natureza da operação',E(n.natOp),'flex:2.2')}${box('Data de emissão',E(dt))}${box('Protocolo de autorização',E(prot||'—'))}</div>
+    <div class="sec">Destinatário / remetente</div>
+    <div class="row">${box('Nome / razão social',E(d.nome),'flex:2.5')}${box('CNPJ / CPF',E(_cnpjFmt?_cnpjFmt(d.cnpj||''):d.cnpj))}${box('UF',E(ufD||d.uf||''))}</div>
+    ${venc?`<div class="sec">Fatura / duplicatas</div><div class="row">${box('Vencimentos',venc,'flex:1')}</div>`:''}
+    <div class="sec">Cálculo do imposto</div>
+    <div class="row">${box('Valor dos produtos',M(T.vProd))}${box('Frete',M(T.vFrete))}${box('Desconto',M(T.vDesc))}${box('ICMS',M(I.icms))}${box('ICMS ST',M(I.st||T.vST))}${box('IPI',M(I.ipi||T.vIPI))}${box('PIS',M(I.pis))}${box('COFINS',M(I.cofins))}${box('Valor total da nota',`<span style="font-size:11px">${M(T.vNF)}</span>`)}</div>
+    <div class="sec">Dados dos produtos / serviços</div>
+    <table><thead><tr><th>Código</th><th>Descrição</th><th>NCM</th><th>CFOP</th><th>Un</th><th>Qtd</th><th>V. unit.</th><th>V. total</th></tr></thead><tbody>
+      ${(n.itens||[]).map(it=>`<tr><td>${E(it.cProd)}</td><td>${E(it.xProd)}</td><td>${E(it.ncm)}</td><td>${E(it.cfop)}</td><td>${E(it.uCom)}</td><td class="r">${(Number(it.qCom)||0).toLocaleString('pt-BR')}</td><td class="r">${M(it.vUnCom)}</td><td class="r">${M(it.vProd)}</td></tr>`).join('')}</tbody></table>
+    <div class="obs">DANFE simplificado gerado pelo Pink Poá a partir do XML autorizado (FinPro) — para conferência e impressão. O documento fiscal válido é o XML.</div>
+    </div></body></html>`;
+  abrirPDFOverlay(html);
 }
 function fpXmlAbrir(){
   const h=new Date(), m0=h.toISOString().slice(0,7), m1=new Date(h.getFullYear(),h.getMonth()-1,15).toISOString().slice(0,7);
