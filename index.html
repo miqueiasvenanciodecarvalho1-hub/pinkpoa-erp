@@ -564,7 +564,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.386</span>
+      ">v2.14.387</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -872,7 +872,7 @@ function _entrarSistema(user) {
   _aplicarPermissoes();
   navigate(_primeiraPagina() || 'dashboard');
   toast(`Bem-vinda, ${user.nome||user.email}! 🌸`);
-  try{ sessionStorage.removeItem('pinkpoa_minhacomi_ok'); }catch(e){} setTimeout(()=>_abrirMinhaComissao(0), 1500);
+  try{ sessionStorage.removeItem('pinkpoa_minhacomi_ok'); }catch(e){} setTimeout(()=>_abrirMinhaComissao(0), 1500); setTimeout(_fpStatus, 2500);
   _avisoSemDados();
   if(!_appSemDados() && _asBase===null) _asMarcarBase();   // v220: já tinha dados → ponto de partida do salvamento automático
 }
@@ -1881,9 +1881,14 @@ async function _conviteSalvar(){
 // ── v214: CONFIGURAÇÕES (só administrador) — servidor no Render: situação e opção de plano pago ──
 const _CFG_PLANO='pinkpoa_cfg_render_plano';   // 'gratis' | 'pago' (escolha do admin; vai na cópia como preferência)
 async function renderConfiguracoes(){
-  const c=document.getElementById('content');
+  const c=document.getElementById('content'); setTimeout(_fpCfgCarregar, 60);
   const plano=(()=>{ try{ return localStorage.getItem(_CFG_PLANO)||'gratis'; }catch(e){ return 'gratis'; } })();
   c.innerHTML=`<div style="text-transform:none;display:flex;flex-direction:column;gap:14px">
+    <div class="card" style="padding:18px;border:2px solid var(--pink)">
+      <h2 style="margin:0 0 4px">🔑 FinPro — chave da API</h2>
+      <div style="font-size:12px;color:var(--gray-5);margin-bottom:10px">Cole aqui a chave do FinPro (começa com <b>gf_live_</b>). Ela fica guardada no servidor, <b>criptografada</b>, e vale para <b>todo o sistema</b>: extrato, saldos, cobrança e notas fiscais (XML/PDF), em todos os usuários e computadores. Depois de gravada ninguém vê a chave — só o final.</div>
+      <div id="cfg-fp" style="font-size:13px">Consultando…</div>
+    </div>
     <div class="card" style="padding:18px">
       <h2 style="margin:0 0 4px">☁ Servidor (Render)</h2>
       <div style="font-size:12px;color:var(--gray-5);margin-bottom:12px">A API que liga o app ao MySQL roda no Render: ${_nvEsc(API)}</div>
@@ -9826,8 +9831,38 @@ const _bapiContas=()=>{ try{ return JSON.parse(localStorage.getItem(BAPI_CONTAS_
 const _bapiContasSet=a=>{ try{ localStorage.setItem(BAPI_CONTAS_KEY, JSON.stringify(a||[])); }catch(e){} };
 const _bp=(o,...ks)=>{ for(const k of ks){ if(o && o[k]!=null && o[k]!=='') return o[k]; } return ''; };
 const _bapiArr=j=>Array.isArray(j)?j:(j&&(j.dados||j.data||j.itens||j.lancamentos||j.contas||j.saldos||j.empresas||j.resultados||j.results||j.items))||[];
+// v2.14.387: CHAVE DO SISTEMA — a API do FinPro passa pelo nosso servidor, com a chave que o admin gravou em Configurações › FinPro.
+// Vale para todos os usuários e computadores. A chave do navegador (antiga) só é usada se o sistema ainda não tiver chave.
+async function _fpCfgCarregar(){
+  const el=document.getElementById('cfg-fp'); if(!el) return;
+  if(!_ehAdmin()){ el.innerHTML='Só o administrador grava a chave.'; return; }
+  let j; try{ j=await _nvFetch('/finpro/config'); }catch(e){ el.innerHTML='<span style="color:var(--red)">'+_nvEsc(e.message)+'</span>'; return; }
+  window._fpSistema=!!j.configurado;
+  const inf=j.info||{}, lista=(inf.lista||[]), so=lista.filter(e=>['60705616000190','05362103000115'].includes(String(e.cnpj||'').replace(/\D/g,'')));
+  el.innerHTML=`${j.configurado?`<div style="padding:8px 12px;border-radius:8px;background:${j.erro?'#fff5f5':'#eafaf0'};border:1px solid ${j.erro?'#f5c2c7':'#b7e1c4'};margin-bottom:10px">
+      ${j.erro?'❌ <b>Chave gravada, mas o FinPro recusou:</b> '+_nvEsc(j.erro):'✅ <b>Conectado ao FinPro</b>'} · chave <b>${_nvEsc(j.final)}</b>${inf.nome?` (“${_nvEsc(inf.nome)}”)`:''}${j.origem==='sistema'?` · gravada por ${_nvEsc(j.por||'—')}${j.atualizado_em?' em '+new Date(j.atualizado_em).toLocaleString('pt-BR'):''}`:j.origem==='variavel'?' · vem da variável do Render':''}
+      ${inf.escopos?`<div style="font-size:11.5px;color:var(--gray-5);margin-top:4px">Acessos: ${_nvEsc((inf.escopos||[]).join(', '))}</div>`:''}
+      ${lista.length?`<div style="font-size:11.5px;margin-top:4px">${lista.length>so.length?`⚠ A chave enxerga <b>${lista.length} empresas</b> — o sistema usa só a RM FASHION e a RK. No FinPro, deixe na chave só essas duas.`:'Empresas: '+so.map(e=>_nvEsc(e.sigla)).join(', ')}</div>`:''}</div>`
+    :'<div style="padding:8px 12px;border-radius:8px;background:#fff8ec;border:1px solid #f0c27b;margin-bottom:10px">⚠ Nenhuma chave gravada — extrato, saldos e notas pelo FinPro ficam desligados.</div>'}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="cfg-fp-ch" type="password" class="form-control" placeholder="Cole a chave gf_live_…" style="max-width:420px" autocomplete="off">
+      <button class="btn btn-primary" onclick="_fpCfgGravar()">💾 ${j.configurado?'Trocar a chave':'Gravar no sistema'}</button><span id="cfg-fp-msg" style="font-size:12px"></span></div>`;
+}
+async function _fpCfgGravar(){
+  const i=document.getElementById('cfg-fp-ch'), m=document.getElementById('cfg-fp-msg'), k=String(i&&i.value||'').trim();
+  if(!/^gf_live_/.test(k)){ m.style.color='var(--red)'; m.textContent='A chave começa com gf_live_'; return; }
+  m.style.color='var(--gray-5)'; m.textContent='Testando no FinPro e gravando…';
+  try{ const j=await _nvFetch('/finpro/config',{method:'POST',body:{chave:k}}); i.value=''; window._fpSistema=true; toast('Chave do FinPro gravada ✅ — vale para todo o sistema'); try{ localStorage.removeItem('pinkpoa_bapi_filtro_v'); }catch(e){} _fpCfgCarregar(); }
+  catch(e){ m.style.color='var(--red)'; m.textContent='❌ '+e.message; }
+}
+function _bapiTem(){ return !!window._fpSistema || !!_bapiChave(); }
+async function _fpStatus(){ try{ const j=await _nvFetch('/finpro/status'); window._fpSistema=!!j.configurado; }catch(e){} return !!window._fpSistema; }
+async function _bapiGarantirContas(){ if(!_bapiContas().length && _bapiTem()){ try{ await _bapiContasPink(); }catch(e){} } }
 async function _bapiGet(rota, params){
-  const ch=_bapiChave(); if(!ch) throw new Error('Informe a chave da API (🔌 Integração bancária)');
+  if(window._fpSistema!==false && typeof _nvFetch==='function' && _nvLer(NV_TOKEN)){
+    const qs=new URLSearchParams({rota}); Object.entries(params||{}).forEach(([k,v])=>{ if(v!==''&&v!=null) qs.set(k,v); });
+    try{ const j=await _nvFetch('/finpro/api?'+qs.toString()); window._fpSistema=true; return j; }
+    catch(e){ if(!/não foi configurada|sem_chave/i.test(e.message) || !_bapiChave()) throw e; window._fpSistema=false; } }
+  const ch=_bapiChave(); if(!ch) throw new Error('A chave do FinPro ainda não foi gravada — o administrador cola em Configurações › 🔑 FinPro');
   const u=new URL(_bapiUrl()+rota); Object.entries(params||{}).forEach(([k,v])=>{ if(v!==''&&v!=null) u.searchParams.set(k,v); });
   let r; try{ r=await fetch(u.toString(), {headers:{'Authorization':'Bearer '+ch, 'Accept':'application/json'}}); }
   catch(e){ throw new Error('Não conectou na API. Se o endereço estiver certo, o outro sistema precisa liberar o acesso pelo navegador (CORS) para https://www.pinkpoafinanceiro.com.br'); }
@@ -9864,6 +9899,7 @@ function _bapiParaAoa(conta, lancs){
   return aoa;
 }
 async function bapiBuscarExtratos(de, ate, silencioso){
+  await _bapiGarantirContas();
   const sel=_bapiContas().filter(c=>c.usar); if(!sel.length){ if(!silencioso) toast('Marque as contas da Pink Poá em 🔌 Integração bancária','error'); return 0; }
   let total=0; const res=[];
   for(const c of sel){
@@ -9883,6 +9919,7 @@ async function bapiBuscarExtratos(de, ate, silencioso){
 // v2.14.357: saldo por conta (último até a data) — usado na aba Extrato do banco e na lista de Bancos
 function _bapiChaveConta(c){ return (_bapiNomeBanco(c.banco,c.cod)+' '+(c.ag||'')+(c.ct?' / '+c.ct:'')).trim().toUpperCase(); }
 async function _bapiSaldosPorConta(ate){
+  await _bapiGarantirContas();
   const sel=_bapiContas().filter(c=>c.usar); const d0=new Date(ate+'T12:00'); d0.setDate(d0.getDate()-10);
   const arr=_bapiArr(await _bapiGet('/bancos/saldos',{de:d0.toISOString().slice(0,10), ate})); const out={};
   sel.forEach(c=>{ let saldo=null, dt='';
@@ -9895,7 +9932,8 @@ async function _bapiSaldosPorConta(ate){
 }
 // botão da aba Extrato do banco: extrato + saldo do período/conta do filtro
 async function bapiBuscarNaTela(){
-  if(!_bapiChave() || !_bapiContas().some(c=>c.usar)){ modalBancoApi('Configure a chave e marque as contas da Pink Poá para buscar pela API.'); return; }
+  await _bapiGarantirContas();
+  if(!_bapiTem() || !_bapiContas().some(c=>c.usar)){ modalBancoApi('Configure a chave e marque as contas da Pink Poá para buscar pela API.'); return; }
   const fMes=document.getElementById('ext-mes')?.value||'', fDe=document.getElementById('ext-de')?.value||'', fAte=document.getElementById('ext-ate')?.value||'';
   const hoje=new Date().toISOString().slice(0,10);
   let de=fDe, ate=fAte;
@@ -9910,7 +9948,7 @@ async function bapiBuscarNaTela(){
 }
 // ao abrir a aba: busca o que falta desde o último lançamento e o saldo de hoje (uma vez por sessão)
 function _bapiAutoTela(){
-  if(window._bapiAutoFeito || !_bapiChave() || !_bapiContas().some(c=>c.usar)) return; window._bapiAutoFeito=true;
+  if(window._bapiAutoFeito || !_bapiTem() || (_bapiContas().length && !_bapiContas().some(c=>c.usar))) return; window._bapiAutoFeito=true;
   setTimeout(async()=>{ try{ try{ if(localStorage.getItem('pinkpoa_bapi_filtro_v')!=='384') await _bapiContasPink(); }catch(e){}   // v2.14.384: tira contas de outras empresas
     await bapiSincronizar(); await _bapiSaldosPorConta(new Date().toISOString().slice(0,10)); window._bapiUltTela='✅ atualizado pela API em '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
     if(CURRENT_PAGE==='conciliacao' && window._concTab==='extrato') renderConciliacao(); }catch(e){ window._bapiUltTela='❌ '+e.message; } }, 400);
@@ -9938,7 +9976,8 @@ async function bapiAtualizarSaldos(ate){
 }
 // depois da importação: busca o que falta desde o último lançamento (silencioso)
 async function bapiSincronizar(){
-  if(!_bapiChave() || !_bapiContas().some(c=>c.usar)) return;
+  await _bapiGarantirContas();
+  if(!_bapiTem() || !_bapiContas().some(c=>c.usar)) return;
   const ult=(DB.extrato_banco||[]).reduce((m,x)=>x.data>m?x.data:m,'');
   const d=new Date((ult||new Date(Date.now()-35*86400000).toISOString().slice(0,10))+'T12:00'); d.setDate(d.getDate()-3);
   try{ await bapiBuscarExtratos(d.toISOString().slice(0,10), new Date().toISOString().slice(0,10), true); }catch(e){ console.warn('API bancos:', e.message); toast('🔌 API bancária: '+e.message,'error'); }
@@ -10086,7 +10125,7 @@ function modalCobrancaApi(){
       <div><label style="font-size:11px;color:var(--gray-5)">Período por</label><select id="cob-por" class="form-control">${[['vencimento','Vencimento'],['pagamento','Pagamento'],['emissao','Emissão']].map(([v,l])=>`<option value="${v}" ${(window._cobPor||'vencimento')===v?'selected':''}>${l}</option>`).join('')}</select></div>
       <div><label style="font-size:11px;color:var(--gray-5)">Situação</label><select id="cob-sit" class="form-control">${[['','Todas'],['EM ABERTO','Em aberto'],['LIQUIDADO','Liquidados'],['BAIXADO','Baixados']].map(([v,l])=>`<option value="${v}" ${(window._cobSit||'')===v?'selected':''}>${l}</option>`).join('')}</select></div>
       <button class="btn btn-primary btn-sm" onclick="_cobConsultar()">🔎 Consultar</button>
-      <span id="cob-msg" style="font-size:12px;color:var(--gray-5)">${_bapiChave()?'':'Configure a chave em 🔌 API bancária'}</span>
+      <span id="cob-msg" style="font-size:12px;color:var(--gray-5)">${_bapiTem()?'':'A chave do FinPro ainda não foi gravada (Configurações › 🔑 FinPro)'}</span>
     </div>${corpo}`,
     `<button class="btn btn-secondary" onclick="modalBancoApi()">⚙ Chave e contas</button><button class="btn btn-primary" onclick="closeModal()">Fechar</button>`, 'lg');
 }
@@ -10094,7 +10133,7 @@ async function _cobConsultar(){
   window._cobDe=document.getElementById('cob-de').value; window._cobAte=document.getElementById('cob-ate').value;
   const sit=document.getElementById('cob-sit').value, por=document.getElementById('cob-por').value, el=document.getElementById('cob-msg');
   window._cobSit=sit; window._cobPor=por;
-  if(!_bapiChave()){ modalBancoApi('Configure a chave para consultar a cobrança.'); return; }
+  if(!_bapiTem()){ modalBancoApi('Configure a chave para consultar a cobrança.'); return; }
   if(el){ el.style.color='var(--gray-5)'; el.textContent='Consultando a cobrança no banco…'; }
   try{ const r=await bapiConsultarCobranca(window._cobDe, window._cobAte, sit, por); window._cobLista=_cobCruzar(r.boletos); window._cobFiltro=''; modalCobrancaApi(); }
   catch(e){ if(el){ el.style.color='var(--red)'; el.textContent='❌ '+e.message; } }
@@ -11788,7 +11827,7 @@ function _extratoHtml(){
       <input id="ext-bus" class="form-control" style="width:170px" placeholder="Histórico ou doc. (Enter)" value="${fBus}"
         onkeydown="if(event.key==='Enter'){event.preventDefault();_extFiltro();}">
       <button class="btn btn-primary btn-sm" onclick="bapiBuscarNaTela()" title="Busca extrato e saldo deste período/conta direto na API do banco">🔌 Buscar pela API</button>
-      <span id="ext-api-st" style="font-size:11px;color:var(--gray-5)">${window._bapiUltTela||(_bapiChave()?'API conectada':'API não configurada')}</span>
+      <span id="ext-api-st" style="font-size:11px;color:var(--gray-5)">${window._bapiUltTela||(_bapiTem()?'API conectada':'API não configurada')}</span>
       <button class="btn btn-secondary btn-sm" onclick="['ext-mes','ext-de','ext-ate','ext-conta','ext-tipo','ext-cat','ext-st','ext-bus'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});_extFiltro()">✕ Limpar</button>
       ${_podeLote?`<button class="btn btn-secondary btn-sm" title="Marca como conciliados os lançamentos SEM PAR deste filtro (categoria ou busca)" onclick="_extConcLote()">✔ Conciliar ${_semPar.length} sem par do filtro</button>`:''}
         </div>
@@ -12917,7 +12956,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.386","2026-11-29 12:00","🧾 NF-e (FinPro): notas emitidas (vendas, no Faturamento) e recebidas (compras, em Compras) da RM FASHION / RK, por mês — ⬇ XML de cada nota (ou todos), 📄 PDF (DANFE montado do XML) e Excel"],
+const ALTERACOES=[["2.14.387","2026-11-29 15:00","🔑 FinPro: chave colada UMA vez em Configurações (só admin), guardada criptografada no servidor e valendo para todo o sistema — extrato, saldos, cobrança e notas (XML/PDF) em todos os usuários e computadores"],
+  ["2.14.386","2026-11-29 12:00","🧾 NF-e (FinPro): notas emitidas (vendas, no Faturamento) e recebidas (compras, em Compras) da RM FASHION / RK, por mês — ⬇ XML de cada nota (ou todos), 📄 PDF (DANFE montado do XML) e Excel"],
   ["2.14.385","2026-11-29 10:00","API FinPro: só as contas da RM FASHION e da RK (pelo CNPJ da empresa); contas de outras empresas da chave ficam de fora e as da Pink já vêm marcadas"],
   ["2.14.384","2026-11-28 22:30","FinPro: saldos das contas bancárias (Conciliação e Fluxo de Caixa) e busca das NF-e de compra (XML) em Compras, pela API do FinPro; passo a passo no manual da tela Automação"],["2.14.383","2026-11-24 15:00","usuários: botão 👁 Navegar como embaixo do nome (entra como o usuário e navega por todos os acessos dele); aviso 💰 Minha comissão com o nome do representante, no lugar de \"Comissões bloqueada\""],
   ["2.14.383","2026-11-24 15:00","usuários: botão 👁 Navegar como embaixo do nome (entra como o usuário e navega por todos os acessos dele); aviso 💰 Minha comissão com o nome do representante, no lugar de \"Comissões bloqueada\""],
@@ -17589,7 +17629,7 @@ try { _restaurarSessao(); } catch(e){ console.error('Sessão:', e); }
 try {
   if (TOKEN && USER) {
     navigate(_primeiraPagina() || 'dashboard');
-    setTimeout(()=>_abrirMinhaComissao(0), 2500);
+    setTimeout(()=>_abrirMinhaComissao(0), 2500); setTimeout(_fpStatus, 3500);
   } else {
     restaurarEmailLembrado();
     document.getElementById(localStorage.getItem(EMAIL_KEY) ? 'l-senha' : 'l-email')?.focus();
