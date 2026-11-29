@@ -9938,6 +9938,19 @@ function _bapiParaAoa(conta, lancs){
       _bp(l,'saldo')===''?'':fBR(_bp(l,'saldo')), String(_bp(l,'contraparte','favorecido','nome','pagador'))]); });
   return aoa;
 }
+// v2.14.403: o extrato da API não traz saldo por lançamento — calcula o saldo após cada um a partir do saldo diário do
+// FinPro (/bancos/saldos: saldo no fim de cada dia) e fecha cada dia no saldo do FinPro. Assim a Conciliação tem
+// "Saldo no fim", saldo dia a dia e o saldo dos bancos no fluxo.
+async function _bapiPorSaldo(c, lancs, de, ate){
+  const d0=new Date(de+'T12:00'); d0.setDate(d0.getDate()-1); const dAnt=d0.toISOString().slice(0,10);
+  const j=await _bapiGet('/bancos/saldos',{de:dAnt, ate, contaId:c.id}); const arr=_bapiArr(j).length?_bapiArr(j):(j&&j.contas)||[];
+  const sc=arr.find(x=>String(_bp(x,'id','contaId','conta_id'))===String(c.id))||arr[0]; if(!sc) return;
+  const dia={}; (sc.diario||sc.dias||[]).forEach(x=>{ const d=String(_bp(x,'data')).slice(0,10), v=_bp(x,'saldo'); if(d && v!=='' && v!=null) dia[d]=Number(v); });
+  const val=l=>{ let v=Number(_bp(l,'valor','value','montante'))||0; const dc=String(_bp(l,'tipo','dc','debitoCredito','natureza')).toUpperCase(); if(v>0 && /^D/.test(dc)) v=-v; if(v<0 && /^C/.test(dc)) v=-v; return v; };
+  const L=lancs.map((l,i)=>({l,i,d:String(_bp(l,'data','dataLancamento','date')).slice(0,10)})).sort((a,b)=>a.d.localeCompare(b.d)||a.i-b.i);
+  let s=dia[dAnt]; if(s==null && L.length && dia[L[0].d]!=null){ s=dia[L[0].d]-L.filter(x=>x.d===L[0].d).reduce((t,x)=>t+val(x.l),0); } if(s==null) return;
+  L.forEach((x,k)=>{ s+=val(x.l); if((k===L.length-1 || L[k+1].d!==x.d) && dia[x.d]!=null) s=dia[x.d]; x.l.saldo=+s.toFixed(2); });
+}
 async function bapiBuscarExtratos(de, ate, silencioso){
   await _bapiGarantirContas();
   const sel=_bapiContas().filter(c=>c.usar); if(!sel.length){ if(!silencioso) toast('Marque as contas da Pink Poá em 🔌 Integração bancária','error'); return 0; }
@@ -9947,6 +9960,7 @@ async function bapiBuscarExtratos(de, ate, silencioso){
       const j=await _bapiGet('/bancos/extratos',{de, ate, contaId:c.id, limite:500, pagina:pg}); const a=_bapiArr(j);
       lancs.push(...a); const tp=+(j&&(j.totalPaginas||j.paginas||j.total_paginas))||0; if(!a.length || a.length<500 || (tp && pg>=tp)) break; }
     if(!lancs.length){ res.push(`${c.nome||c.banco}: nenhum lançamento`); continue; }
+    try{ await _bapiPorSaldo(c, lancs, de, ate); }catch(e){ console.warn('saldo diário', e); }
     const r=processarExtratoBanco(_bapiParaAoa(c, lancs), 'API '+_bapiNomeBanco(c.banco,c.cod)+' '+c.ag+'-'+c.ct);
     if(r.erro){ res.push(`${c.nome||c.banco}: ${r.erro}`); continue; }
     total+=r.lancamentos; res.push(`${c.nome||c.banco}: ${r.lancamentos} lanç.`);
@@ -15907,7 +15921,7 @@ function renderBanco(){
 const _bkMesNome=m=>['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'][+m.slice(5,7)-1]+'/'+m.slice(2,4);
 // v2.14.401: aplicação/resgate (ContaMax automática, CDB, fundos…) = dinheiro que só troca de lugar dentro do banco
 const _BK_APLIC=/CONTAMAX|CONTA MAX|INVEST.?FACIL|AUTO.?INVEST|APLIC|RESGAT|RESG\b|RESG\.|CDB|RDB|LCI\b|LCA\b|FUNDO|COMPROMISSADA|POUPANCA/;
-function _bkEhAplic(h){ return _BK_APLIC.test(String(h||'').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'')); }
+function _bkEhAplic(h){ const t=String(h||'').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,''); if(/RENTAB|RENDIM|JUROS/.test(t)) return false; return _BK_APLIC.test(t); }
 async function _bkMeses(a){
   const B=window._bk, hoje=new Date().toISOString().slice(0,10), anoH=+hoje.slice(0,4); B.ano=B.ano||anoH; B.mdet=B.mdet!==false;
   a.innerHTML=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
@@ -15935,7 +15949,7 @@ async function _bkMeses(a){
       const ctD=dig(c.conta), ctS=ctD.slice(0,-1), agD=dig(c.agencia), loc={}, refX={};
       (DB.extrato_banco||[]).forEach(m=>{ const mc=dig(m.ct), ma=dig(m.ag);
         if(!mc || !(mc===ctD || mc===ctS || dig(String(m.ct||'').split('-')[0])===ctS)) return; if(ma && agD && ma!==agD) return;
-        const sv=Number(m.saldo); if(m.saldo!=null && m.saldo!=='' && isFinite(sv) && sv!==0) refX[m.data]=sv;   // último da lista do dia vence
+        const sv=Number(m.saldo); if(!/^API /.test(String(m.arq||'')) && m.saldo!=null && m.saldo!=='' && isFinite(sv) && sv!==0) refX[m.data]=sv;   // último da lista do dia vence
         const v=+m.valor||0; if(!v) return; add(loc[m.data]=loc[m.data]||novo(), v, m.hist); });
       const dia={}, fonte={}; Object.keys(loc).forEach(k=>{ dia[k]=loc[k]; fonte[k]='loc'; }); Object.keys(fp).forEach(k=>{ dia[k]=fp[k]; fonte[k]='fp'; });
       const us=c.ultimoSaldo||null, aD=us?String(us.data||hoje).slice(0,10):hoje;
