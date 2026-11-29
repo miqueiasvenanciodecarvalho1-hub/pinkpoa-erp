@@ -566,7 +566,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.407</span>
+      ">v2.14.408</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -12890,7 +12890,8 @@ function cardRoboAudience(){
           ['<b>🏦 Banco › 🔁 Pagamentos × saídas</b>','títulos pagos do Contas a Pagar × débitos do extrato: 1:1 (mesmo valor, ±N dias, prefere CNPJ), em lote (soma do dia), tarifas/aplicações à parte; saída sem pagamento e pago sem saída; Excel'],
           ['<b>📄 Notas fiscais · XML e DANFE</b>','NF-e emitidas e recebidas por período (de/até, vários meses); ⬇ XML e 📄 DANFE de cada nota; 💾 Salvar no PinkPoa (grava as recebidas em Compras, sem duplicar); resumo com somas por fornecedor, por dia/mês e por tipo de natureza (abre os fornecedores); filtro de natureza com seleção múltipla'],
           ['<b>🛒 Compras</b>','quadro <b>📥 Importar notas</b> com 3 grupos: 📄 Arquivos do computador (XML, PDF/DANFE, planilha, pasta), ☁ FinPro (Buscar e importar as NF-e recebidas; 🔁 busca automática a cada 30 min enquanto o PinkPoa estiver aberto) e 📈 Relatório; a <b>Empresa</b> (à direita) escolhe de qual empresa as notas são lidas, e o aviso amarelo mostra as notas de outras empresas já carregadas (🧹 Tirar do sistema). ▴ recolher deixa só a barra. Abaixo: 🔽 Filtros em cartões (Busca e fornecedor · Período · Tipo e custo · Grupo), com as etiquetas dos filtros ativos (✕ tira um, ✕ limpar tudo tira todos), e ⚡ Atalhos e 🛠 Ferramentas (Auditoria, Chaves em lote, Agrupar e Excluir fornecedor).'],
-          ['<b>🛒 Compras › 📂 Grupos</b>','cada item é classificado pelo <b>NCM e pela descrição</b> (tecidos, aviamentos, embalagem, produto acabado, ferramentas/máquinas, serviços, material de consumo). O que sobra em OUTROS aparece em <b>🔎 Revisar OUTROS</b>: escolha o grupo (e o subgrupo, se quiser) e se a regra vale para <b>esta descrição</b> ou <b>todo o NCM</b> — vale também para as notas que chegarem depois. <b>📋 Regras salvas</b> lista tudo, com ✕ para desfazer. As regras ficam no servidor (todos os usuários).']])}
+          ['<b>🛒 Compras › 📂 Grupos</b>','cada item é classificado pelo <b>NCM e pela descrição</b> (tecidos, aviamentos, embalagem, produto acabado, ferramentas/máquinas, serviços, material de consumo). O que sobra em OUTROS aparece em <b>🔎 Revisar OUTROS</b>: escolha o grupo (e o subgrupo, se quiser) e se a regra vale para <b>esta descrição</b> ou <b>todo o NCM</b> — vale também para as notas que chegarem depois. <b>📋 Regras salvas</b> lista tudo, com ✕ para desfazer. As regras ficam no servidor (todos os usuários).'],
+          ['<b>🛒 Compras › 🧵 Tecido por peça</b>','<b>quantos metros (e kg) de tecido vão em cada peça</b>: tecido comprado no período (notas, grupo TECIDOS) ÷ peças <b>faturadas</b> ou <b>vendidas</b> do arquivo <b>vp3577ex</b>, por <b>família de tecido</b> (a Família do produto no Audience, ex.: FT 2004, MALHA NOBU, SANDALO). A compra entra na família cujo nome aparece na descrição do item da nota; o que não for reconhecido aparece em ⚠ Tecido sem família identificada para ligar uma vez (fica salvo). Clique na família: notas de tecido × referências que usam o tecido. É média aproximada (compra antes da venda, estoque e perda no corte) — use períodos longos (12 meses ou a coleção).']])}
         <div style="font-size:12px;color:#92400e;margin-top:6px">⚠ Notas de <b>venda</b> (emitidas) da Pink Poá: a SEFAZ não devolve as notas emitidas pela própria empresa e o FinPro só lê as emitidas de uma pasta da rede (hoje a da Total Química). Para ter os XMLs de venda é preciso exportá-los do Audience (programa ainda a localizar — use o Windows Sandbox acima).</div>
         <div style="font-size:12px;color:var(--gray-5);margin-top:6px">Mensagens: "falta a chave"/"falta a variável FINPRO_API_KEY" = passo 2; "FinPro: chave não reconhecida/desativada" = chave errada ou revogada; "não tem o acesso…" = marcar o acesso na chave; nenhuma conta/nota = empresas da chave sem CNPJ no FinPro.</div>`)}
       ${sec('▶️ Rodar à mão', `Na máquina virtual, PowerShell:${bloco('powershell -ExecutionPolicy Bypass -File C:\\PINKPOA\\gerar_tudo.ps1               # rotina diária\npowershell -ExecutionPolicy Bypass -File C:\\PINKPOA\\gerar_tudo.ps1 -Completo     # todos os programas\npowershell -ExecutionPolicy Bypass -File C:\\PINKPOA\\gerar_tudo.ps1 -Somente vp1352ex')}
@@ -13036,7 +13037,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.407","2026-11-29 21:36","Compras: classificação pelos itens (mais regras de NCM e descrição; novo grupo Material de consumo) e 🔎 Revisar OUTROS na aba Grupos — classificar por descrição ou NCM, com regras salvas e desfazer"],
+const ALTERACOES=[["2.14.408","2026-11-29 21:41","Compras › 🧵 Tecido por peça: metros e kg de tecido comprados ÷ peças faturadas ou vendidas (vp3577ex) por família de tecido, R$ de tecido por peça, detalhe com notas e referências, e ligação manual de tecidos sem família"],
+  ["2.14.407","2026-11-29 21:36","Compras: classificação pelos itens (mais regras de NCM e descrição; novo grupo Material de consumo) e 🔎 Revisar OUTROS na aba Grupos — classificar por descrição ou NCM, com regras salvas e desfazer"],
   ["2.14.406","2026-11-29 13:38","Compras: filtros em cartões (busca e fornecedor, período, tipo e custo, grupo) com etiquetas dos filtros ativos (✕) e limpar tudo, no padrão das telas aprovadas"],
   ["2.14.405","2026-11-29 13:36","Compras: área de importação reorganizada (Arquivos | FinPro | Relatório, empresa à direita, aviso das notas de outras empresas) e filtros separados de atalhos e ferramentas"],
   ["2.14.404","2026-11-29 13:32","Banco: escolher as contas no topo — a conta desmarcada fica fora de todo o saldo, extratos, painel, pagamentos × saídas e da Conciliação"],
@@ -16799,6 +16801,100 @@ function importarComprasPlanilha(fileList){
 }
 
 /* ---- Classificação de item de compra: Grupo / Subgrupo (NCM primeiro) ---- */
+// ───────── v2.14.408: 🧵 TECIDO POR PEÇA — metros (e kg) de tecido comprados ÷ peças faturadas/vendidas (vp3577ex), por família de tecido ─────────
+// Família da peça = "Família" do produto no Audience (ex.: 013_MALHA NOBU → MALHA NOBU). A compra entra na família cujo nome aparece na descrição do
+// item da nota (o nome mais comprido vence); sem achar, pelo tipo do tecido (_tecFam); o resto fica em "sem família" para ligar à mão (DB.compras_tecfam).
+const _TP_GEN=new Set(['MALHA','TECIDO','TEC','PLANO','DE','DA','DO','COM','EST','ESTAMP','ESTAMPADO','LISO','FEM','FEMININO']);
+function _tpNorm(x){ return String(x||'').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Z0-9 ]+/g,' ').replace(/\s+/g,' ').trim(); }
+function _tpFamPeca(l){ const p=(window._tpProd=window._tpProd||{}); if(!p._ok){ (DB.produtos_vend||[]).forEach(x=>{ p[x.rz]=x.fa||''; }); p._ok=1; }
+  return String(l.fa||p[l.rz]||'').replace(/^\d+_/,'').trim().toUpperCase()||'SEM FAMÍLIA'; }
+function _tpUnid(u){ u=String(u||'').toUpperCase().replace(/[^A-Z]/g,''); return /^(M|MT|MTS|MTR|METRO|METROS|ML)$/.test(u)?'m':/^(KG|KGS|QUILO|KILO)$/.test(u)?'kg':'outra'; }
+function _tpFamCompra(xProd, fams){
+  const x=' '+_tpNorm(xProd)+' ', R=DB.compras_tecfam||{}, k=_cmpDescChave(xProd); if(R[k]) return {f:R[k], como:'manual'};
+  let best=null; fams.forEach(f=>{ const n=_tpNorm(f); if(!n||n==='SEM FAMILIA') return;
+    if(x.includes(' '+n+' ')){ if(!best||n.length>best.n.length) best={f,n,como:'nome'}; return; }
+    const tk=n.split(' ').filter(t=>t.length>=3 && !_TP_GEN.has(t)); if(tk.length && tk.every(t=>x.includes(' '+t+' ')) && (!best||best.como!=='nome') && (!best||n.length>best.n.length)) best={f,n,como:'palavra'}; });
+  if(best) return {f:best.f, como:best.como};
+  const t=(typeof _tecFam==='function')?_tecFam(String(xProd||'').toUpperCase()):''; if(t){ const fx=fams.find(f=>_tpNorm(f)===_tpNorm(t)); if(fx) return {f:fx, como:'tipo'}; }
+  return {f:'', como:''};
+}
+function _cmpTecPecaHtml(){
+  _comprasLoad(); const T=window._tp=window._tp||{}; const hoje=new Date().toISOString().slice(0,7);
+  const ad=(m,n)=>{ let y=+m.slice(0,4), mm=+m.slice(5,7)+n; while(mm<1){mm+=12;y--;} while(mm>12){mm-=12;y++;} return y+'-'+String(mm).padStart(2,'0'); };
+  T.de=T.de||ad(hoje,-11); T.ate=T.ate||hoje; T.base=T.base||'Faturamentos'; T.fam=T.fam||'';
+  window._tpProd=null;
+  const L=(DB.vendas_linhas||[]);
+  if(!L.length) return `<div class="empty-state" style="padding:30px"><div class="es-icon">🧵</div><div class="es-text">Sem as peças vendidas/faturadas — importe o vp3577ex (Importação → Vendas / Estoque).</div></div>`;
+  // peças por família no período (Faturamentos pela data do faturamento; Vendas pela data de entrega do pedido)
+  const P={}; L.forEach(l=>{ if(l.reg!==T.base) return; const m=T.base==='Faturamentos'?l.df:l.de; if(!m||m<T.de||m>T.ate) return; const f=_tpFamPeca(l);
+    const o=P[f]=P[f]||{q:0,v:0,R:{}}; o.q+=+l.qt||0; o.v+=+l.vl||0; const r=o.R[l.rz]=o.R[l.rz]||{rz:l.rz,ds:l.ds,gr:l.gr,q:0}; r.q+=+l.qt||0; });
+  const fams=Object.keys(P).filter(f=>f!=='SEM FAMÍLIA');
+  const todasFams=[...new Set(fams.concat((DB.produtos_vend||[]).map(p=>String(p.fa||'').replace(/^\d+_/,'').trim().toUpperCase()).filter(Boolean)))];
+  // compras de TECIDOS no período (pela emissão da nota); devolução ao fornecedor desconta
+  const C={}, sem={}; let nIt=0;
+  (DB.compras||[]).forEach(n=>{ if(n.cancelada || (n.tipo!=='compra' && n.tipo!=='devolucao')) return; const m=_cmpIso(n.dataBR).slice(0,7); if(!m||m<T.de||m>T.ate) return; const sg=n.tipo==='devolucao'?-1:1;
+    (n.itens||[]).forEach(it=>{ if(_classificarCompra(it.ncm,it.xProd,it.cProd).g!=='TECIDOS') return; nIt++;
+      const u=_tpUnid(it.uCom), q=sg*(Number(it.qCom)||0), v=sg*(Number(it.custoLiqItem)||Number(it.vProd)||0), r=_tpFamCompra(it.xProd, todasFams);
+      const reg={n, it, u, q, v, como:r.como};
+      if(!r.f){ const k=_cmpDescChave(it.xProd); const s=sem[k]=sem[k]||{k, desc:it.xProd, forn:(n.forn||{}).nome||'', m:0, kg:0, v:0, n:0}; if(u==='m') s.m+=q; else if(u==='kg') s.kg+=q; s.v+=v; s.n++; return; }
+      const o=C[r.f]=C[r.f]||{m:0,kg:0,out:0,v:0,itens:[]}; if(u==='m') o.m+=q; else if(u==='kg') o.kg+=q; else o.out+=q; o.v+=v; o.itens.push(reg); }); });
+  const linhas=[...new Set(Object.keys(C).concat(fams))].map(f=>{ const c=C[f]||{m:0,kg:0,out:0,v:0,itens:[]}, p=P[f]||{q:0,v:0,R:{}};
+    return {f, ...c, pc:p.q, fat:p.v, mpp:p.q?c.m/p.q:null, kpp:p.q?c.kg/p.q:null, rpp:p.q?c.v/p.q:null}; }).filter(x=>x.pc||x.v).sort((a,b)=>(b.v-a.v)||(b.pc-a.pc));
+  const semCompra=linhas.filter(x=>!x.v).length; const linhasVis=T.todas?linhas:linhas.filter(x=>x.v);
+  const tot=linhas.reduce((t,x)=>({m:t.m+x.m,kg:t.kg+x.kg,v:t.v+x.v,pc:t.pc+(C[x.f]?x.pc:0),pcAll:t.pcAll+x.pc}),{m:0,kg:0,v:0,pc:0,pcAll:0});
+  const semL=Object.values(sem).sort((a,b)=>b.v-a.v), semV=semL.reduce((t,s)=>t+s.v,0); window._tpSem=semL;
+  const n2=(v,d)=>v==null?'—':(+v).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+  const rot=m=>m.slice(5,7)+'/'+m.slice(0,4);
+  const opM=[]; { let m=ad(hoje,-36); while(m<=hoje){ opM.push(m); m=ad(m,1); } }
+  const sel=(id,val,on)=>`<select class="form-control" style="width:auto;display:inline-block" onchange="${on}">${opM.map(m=>`<option value="${m}" ${m===val?'selected':''}>${rot(m)}</option>`).join('')}</select>`;
+  const atal=(t,d,a)=>`<button class="btn btn-sm ${T.de===d&&T.ate===a?'btn-primary':'btn-secondary'}" onclick="window._tp.de='${d}';window._tp.ate='${a}';renderCompras()">${t}</button>`;
+  const det=T.fam && linhas.find(x=>x.f===T.fam);
+  const detHtml=det?(()=>{ const p=P[det.f]||{R:{}}; const R=Object.values(p.R).sort((a,b)=>b.q-a.q).slice(0,40);
+    return `<div style="border:1px solid var(--pink);border-radius:var(--radius);padding:10px 12px;margin-top:12px"><div style="display:flex;align-items:center;gap:8px"><b>🧵 ${_cesc(det.f)}</b><span style="color:var(--gray-5);font-size:12px">${n2(det.m,1)} m · ${n2(det.kg,1)} kg · ${_cf(det.v)} de tecido · ${det.pc.toLocaleString('pt-BR')} peças</span><button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="window._tp.fam='';renderCompras()">✕ fechar</button></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;margin-top:8px">
+      <div><div style="font-weight:700;font-size:12.5px;margin-bottom:4px">Notas de tecido (${det.itens.length})</div><div style="max-height:320px;overflow:auto"><table style="width:100%;font-size:12px"><thead><tr><th>Emissão</th><th>Fornecedor · item</th><th style="text-align:right">Qtd</th><th style="text-align:right">Valor</th></tr></thead><tbody>
+        ${det.itens.slice().sort((a,b)=>_cmpIso(b.n.dataBR).localeCompare(_cmpIso(a.n.dataBR))).map(r=>`<tr><td style="white-space:nowrap">${_cesc(r.n.dataBR||'')}</td><td>${_cesc((r.n.forn||{}).nome||'')}<div style="font-size:11px;color:var(--gray-5)">${_cesc(r.it.xProd||'')}${r.como==='tipo'?' <i>(pelo tipo)</i>':r.como==='manual'?' <i>(ligado à mão)</i>':''}</div></td><td style="text-align:right;white-space:nowrap">${n2(r.q,1)} ${r.u==='outra'?_cesc(r.it.uCom||''):r.u}</td><td style="text-align:right;white-space:nowrap">${_cf(r.v)}</td></tr>`).join('')||'<tr><td colspan="4" style="color:var(--gray-5)">nenhuma compra ligada a esta família no período</td></tr>'}</tbody></table></div></div>
+      <div><div style="font-weight:700;font-size:12.5px;margin-bottom:4px">Referências com este tecido (${Object.keys(p.R).length})</div><div style="max-height:320px;overflow:auto"><table style="width:100%;font-size:12px"><thead><tr><th>Ref.</th><th>Descrição</th><th>Grupo</th><th style="text-align:right">Peças</th></tr></thead><tbody>
+        ${R.map(r=>`<tr><td>${_cesc(r.rz)}</td><td>${_cesc(r.ds||'')}</td><td style="font-size:11px">${_cesc(r.gr||'')}</td><td style="text-align:right">${r.q.toLocaleString('pt-BR')}</td></tr>`).join('')}</tbody></table></div></div></div></div>`; })():'';
+  const kp=(t,v,sub,cor)=>`<div class="kpi-card" style="padding:12px;border-top:3px solid ${cor}"><div class="kpi-label" style="font-size:10px">${t}</div><div class="kpi-value" style="font-size:18px">${v}</div><div class="kpi-sub">${sub}</div></div>`;
+  return `<div style="text-transform:none">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 10px;font-size:12.5px">
+      <b>Período</b> ${sel('tp-de',T.de,"window._tp.de=this.value;renderCompras()")} até ${sel('tp-ate',T.ate,"window._tp.ate=this.value;renderCompras()")}
+      ${atal('12 meses',ad(hoje,-11),hoje)}${atal('6 meses',ad(hoje,-5),hoje)}${atal('Este ano',hoje.slice(0,4)+'-01',hoje)}${atal('Ano passado',(+hoje.slice(0,4)-1)+'-01',(+hoje.slice(0,4)-1)+'-12')}
+      <span style="margin-left:8px"><b>Peças</b></span><select class="form-control" style="width:auto" onchange="window._tp.base=this.value;renderCompras()"><option value="Faturamentos" ${T.base==='Faturamentos'?'selected':''}>faturadas (data do faturamento)</option><option value="Vendas" ${T.base==='Vendas'?'selected':''}>vendidas — pedidos (data de entrega)</option></select>
+      <label style="display:flex;gap:4px;align-items:center;cursor:pointer;margin-left:auto"><input type="checkbox" ${T.todas?'checked':''} onchange="window._tp.todas=this.checked;renderCompras()"> mostrar famílias sem compra de tecido no período${semCompra?' ('+semCompra+')':''}</label></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:10px">
+      ${kp('Metros de tecido comprados',n2(tot.m,0)+' m',nIt+' item(ns) de tecido','#c2185b')}
+      ${kp('Quilos de tecido comprados',n2(tot.kg,0)+' kg','malhas costumam vir em kg','#7c3aed')}
+      ${kp('Tecido comprado (R$)',_cf(tot.v),'devolução ao fornecedor desconta','#0f766e')}
+      ${kp('Peças '+(T.base==='Faturamentos'?'faturadas':'vendidas'),tot.pcAll.toLocaleString('pt-BR'),'arquivo vp3577ex','#1d6fb8')}
+      ${kp('Metros por peça',tot.pc?n2(tot.m/tot.pc,2)+' m':'—','só famílias com compra em metros e peças','#c2185b')}
+      ${kp('Tecido por peça (R$)',tot.pc?_cf(tot.v/tot.pc):'—','R$ de tecido ÷ peças das famílias com compra','#0f766e')}</div>
+    <div style="font-size:11.5px;color:var(--gray-6);background:var(--gray-1);border-radius:8px;padding:6px 10px;margin-bottom:8px">Como ler: tecido comprado no período ÷ peças do mesmo período, por família de tecido. É uma <b>média aproximada</b> — o tecido é comprado antes da peça ser vendida, sobra em estoque e tem perda no corte; períodos mais longos (12 meses, coleção inteira) dão um número mais estável. Clique na família para ver as notas e as referências.</div>
+    <div style="overflow:auto"><table style="width:100%;font-size:12.5px;border-collapse:collapse"><thead><tr style="background:var(--gray-1)">
+      <th style="text-align:left;padding:6px">Família de tecido</th><th style="text-align:right;padding:6px">Metros</th><th style="text-align:right;padding:6px">Kg</th><th style="text-align:right;padding:6px">Tecido (R$)</th><th style="text-align:right;padding:6px">Peças</th>
+      <th style="text-align:right;padding:6px;background:#fdf2f8">m / peça</th><th style="text-align:right;padding:6px;background:#f5f3ff">kg / peça</th><th style="text-align:right;padding:6px">R$ tecido / peça</th></tr></thead><tbody>
+      ${linhasVis.map(x=>`<tr style="border-top:1px solid var(--gray-2);cursor:pointer;${T.fam===x.f?'background:#fdf2f8':''}" onclick="window._tp.fam=window._tp.fam===this.dataset.f?'':this.dataset.f;renderCompras()" data-f="${_cesc(x.f)}">
+        <td style="padding:5px 6px;font-weight:600">${_cesc(x.f)}${!x.v?' <span style="font-size:11px;color:#92400e;font-weight:400">sem compra no período</span>':''}${x.v&&!x.pc?' <span style="font-size:11px;color:#92400e;font-weight:400">sem peças no período</span>':''}</td>
+        <td style="text-align:right;padding:5px 6px">${x.m?n2(x.m,1):'—'}</td><td style="text-align:right;padding:5px 6px">${x.kg?n2(x.kg,1):'—'}</td><td style="text-align:right;padding:5px 6px;white-space:nowrap">${x.v?_cf(x.v):'—'}</td>
+        <td style="text-align:right;padding:5px 6px">${x.pc?x.pc.toLocaleString('pt-BR'):'—'}</td>
+        <td style="text-align:right;padding:5px 6px;font-weight:700;background:#fdf2f8">${x.m&&x.pc?n2(x.mpp,2):'—'}</td><td style="text-align:right;padding:5px 6px;font-weight:700;background:#f5f3ff">${x.kg&&x.pc?n2(x.kpp,3):'—'}</td>
+        <td style="text-align:right;padding:5px 6px;white-space:nowrap">${x.v&&x.pc?_cf(x.rpp):'—'}</td></tr>`).join('')}
+      <tr style="border-top:2px solid var(--gray-3);font-weight:700;background:var(--gray-1)"><td style="padding:6px">TOTAL</td><td style="text-align:right;padding:6px">${n2(tot.m,0)}</td><td style="text-align:right;padding:6px">${n2(tot.kg,0)}</td><td style="text-align:right;padding:6px;white-space:nowrap">${_cf(tot.v)}</td><td style="text-align:right;padding:6px">${tot.pcAll.toLocaleString('pt-BR')}</td><td style="text-align:right;padding:6px">${tot.pc?n2(tot.m/tot.pc,2):'—'}</td><td style="text-align:right;padding:6px">${tot.pc?n2(tot.kg/tot.pc,3):'—'}</td><td style="text-align:right;padding:6px;white-space:nowrap">${tot.pc?_cf(tot.v/tot.pc):'—'}</td></tr>
+    </tbody></table></div>
+    ${detHtml}
+    ${semL.length?`<details style="border:1px solid #fcd34d;background:#fffbeb;border-radius:var(--radius);padding:8px 12px;margin-top:12px"><summary style="cursor:pointer;font-weight:700">⚠ Tecido sem família identificada — ${semL.length} descrição(ões) · ${_cf(semV)} <span style="font-weight:400;font-size:12px">ligue à família da peça (fica salvo)</span></summary>
+      <div style="max-height:360px;overflow:auto;margin-top:8px;background:#fff;border-radius:6px"><table style="width:100%;font-size:12px"><tbody>
+      ${semL.slice(0,120).map((s,i)=>`<tr style="border-top:1px solid var(--gray-2)"><td style="padding:4px 6px">${_cesc(s.desc)}<div style="font-size:11px;color:var(--gray-5)">${_cesc(s.forn)} · ${s.n} item(ns) · ${s.m?n2(s.m,1)+' m ':''}${s.kg?n2(s.kg,1)+' kg':''}</div></td><td style="text-align:right;padding:4px 6px;white-space:nowrap">${_cf(s.v)}</td>
+        <td style="padding:4px 6px;white-space:nowrap"><select id="tp-sf${i}" class="form-control" style="width:auto;padding:3px 6px;font-size:12px"><option value="">— família da peça —</option>${todasFams.slice().sort().map(f=>`<option>${_cesc(f)}</option>`).join('')}</select> <button class="btn btn-primary btn-sm" onclick="_tpLigar(${i})">✓</button></td></tr>`).join('')}</tbody></table></div></details>`:''}
+    ${Object.keys(DB.compras_tecfam||{}).length?`<div style="font-size:11.5px;color:var(--gray-5);margin-top:6px">${Object.keys(DB.compras_tecfam).length} ligação(ões) feitas à mão · <a href="#" onclick="event.preventDefault();if(confirm('Desfazer todas as ligações feitas à mão?')){DB.compras_tecfam={};_comprasSave&&_comprasSave();try{_asAgendar()}catch(e){};renderCompras()}">desfazer todas</a></div>`:''}
+  </div>`;
+}
+function _tpLigar(i){
+  const el=document.getElementById('tp-sf'+i), s=(window._tpSem||[])[i]; if(!el||!el.value||!s) return toast('Escolha a família','error');
+  DB.compras_tecfam=DB.compras_tecfam||{}; DB.compras_tecfam[s.k]=el.value; try{ _asAgendar(); }catch(e){}
+  toast('Ligado a '+el.value+' — vale para as próximas notas também'); renderCompras();
+}
 // v2.14.407: chave da descrição do item para as regras (sem números de tamanho/cor no fim, sem acento, espaços únicos)
 function _cmpDescChave(x){ return String(x||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Z0-9 ]+/g,' ').replace(/\s+/g,' ').trim().slice(0,60); }
 const _CMP_GRUPOS_STD=['TECIDOS','AVIAMENTOS','EMBALAGEM','PRODUTO ACABADO','FERRAMENTAS','SERVIÇOS','MATERIAL DE CONSUMO','OUTROS'];
@@ -17842,6 +17938,7 @@ function renderCompras(){
       ? `<div class="card-table"><table><thead><tr><th>Cód. Forn.</th><th>Descrição</th><th>Grupo/Subgrupo</th><th>Coleção</th><th>Cor</th><th style="text-align:center">Un</th><th style="text-align:right">Qtd</th><th style="text-align:right">Custo Médio</th><th style="text-align:right">Total</th><th style="text-align:center">Última</th><th style="text-align:center">Seu Produto</th></tr></thead><tbody>${rows}</tbody></table></div>`
       : `<div class="empty-state" style="padding:30px"><div class="es-icon">📦</div><div class="es-text">Sem itens de compra</div></div>`;
   }
+  else if(tab==='tecpeca'){ corpo=_cmpTecPecaHtml(); }
   else if(tab==='grupos'){
     const {grupos,total}=_comprasPorGrupo(notas);
     corpo = _cmpRevisarOutrosHtml(notas) + (grupos.length
@@ -17919,7 +18016,7 @@ function renderCompras(){
     <div class="card">
       <div class="card-header">
         <div style="display:flex;gap:6px;flex-wrap:wrap">
-          ${tabBtn('painel','📊 Painel')}${tabBtn('analise','📈 Análise')}${tabBtn('vsfat','💹 × Faturamento')}${tabBtn('notas','🧾 Notas')}${tabBtn('produtos','📦 Produtos')}${tabBtn('grupos','📂 Grupos')}${tabBtn('devolucoes','↩ Devoluções')}${tabBtn('conta','📒 Conta Corrente')}
+          ${tabBtn('painel','📊 Painel')}${tabBtn('analise','📈 Análise')}${tabBtn('vsfat','💹 × Faturamento')}${tabBtn('notas','🧾 Notas')}${tabBtn('produtos','📦 Produtos')}${tabBtn('grupos','📂 Grupos')}${tabBtn('devolucoes','↩ Devoluções')}${tabBtn('conta','📒 Conta Corrente')}${tabBtn('tecpeca','🧵 Tecido por peça')}
         </div>
       </div>
       <div style="padding:0 4px 4px">${corpo}</div>
