@@ -564,7 +564,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.387</span>
+      ">v2.14.388</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -1881,13 +1881,20 @@ async function _conviteSalvar(){
 // ── v214: CONFIGURAÇÕES (só administrador) — servidor no Render: situação e opção de plano pago ──
 const _CFG_PLANO='pinkpoa_cfg_render_plano';   // 'gratis' | 'pago' (escolha do admin; vai na cópia como preferência)
 async function renderConfiguracoes(){
-  const c=document.getElementById('content'); setTimeout(_fpCfgCarregar, 60);
+  const c=document.getElementById('content'); setTimeout(_fpCfgCarregar, 60); setTimeout(_fpLogCarregar, 120);
   const plano=(()=>{ try{ return localStorage.getItem(_CFG_PLANO)||'gratis'; }catch(e){ return 'gratis'; } })();
   c.innerHTML=`<div style="text-transform:none;display:flex;flex-direction:column;gap:14px">
     <div class="card" style="padding:18px;border:2px solid var(--pink)">
       <h2 style="margin:0 0 4px">🔑 FinPro — chave da API</h2>
       <div style="font-size:12px;color:var(--gray-5);margin-bottom:10px">Cole aqui a chave do FinPro (começa com <b>gf_live_</b>). Ela fica guardada no servidor, <b>criptografada</b>, e vale para <b>todo o sistema</b>: extrato, saldos, cobrança e notas fiscais (XML/PDF), em todos os usuários e computadores. Depois de gravada ninguém vê a chave — só o final.</div>
       <div id="cfg-fp" style="font-size:13px">Consultando…</div>
+    </div>
+    <div class="card" style="padding:18px">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">📡 Conexões com a API (FinPro)</h2>
+        <span style="font-size:12px;color:var(--gray-5)">cada busca de extrato, saldos, cobrança e notas que o sistema fez no FinPro</span>
+        <select id="cfg-fplog-f" class="form-control" style="width:auto;margin-left:auto" onchange="_fpLogDesenhar()"><option value="">Todas</option><option value="erro">Só com erro</option></select>
+        <button class="btn btn-secondary btn-sm" onclick="_fpLogCarregar()">↻ Atualizar</button></div>
+      <div id="cfg-fplog" style="font-size:13px;margin-top:10px">Consultando…</div>
     </div>
     <div class="card" style="padding:18px">
       <h2 style="margin:0 0 4px">☁ Servidor (Render)</h2>
@@ -9847,11 +9854,39 @@ async function _fpCfgCarregar(){
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="cfg-fp-ch" type="password" class="form-control" placeholder="Cole a chave gf_live_…" style="max-width:420px" autocomplete="off">
       <button class="btn btn-primary" onclick="_fpCfgGravar()">💾 ${j.configurado?'Trocar a chave':'Gravar no sistema'}</button><span id="cfg-fp-msg" style="font-size:12px"></span></div>`;
 }
+// v2.14.388: 📡 painel das conexões com a API do FinPro (registro feito no servidor)
+const _FP_ROTA={'/bancos/extratos':'🏦 Extrato','/bancos/saldos':'💰 Saldos','/bancos/contas':'Contas bancárias','/bancos/empresas':'Empresas','/bancos/cobrancas':'🔎 Cobrança','/bancos/boletos-pagos':'Boletos pagos','/bancos/comprovantes':'Comprovantes','/fiscal/xmls':'🧾 Notas fiscais (XML)','/':'🔑 Teste da chave'};
+async function _fpLogCarregar(){
+  const el=document.getElementById('cfg-fplog'); if(!el) return;
+  if(!_ehAdmin()){ el.innerHTML='Só o administrador vê as conexões.'; return; }
+  try{ window._fpLog=await _nvFetch('/finpro/log'); _fpLogDesenhar(); }
+  catch(e){ el.innerHTML='<span style="color:var(--red)">'+_nvEsc(e.message)+'</span>'; }
+}
+function _fpLogDesenhar(){
+  const el=document.getElementById('cfg-fplog'), J=window._fpLog; if(!el||!J) return;
+  const dt=v=>v?new Date(v).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+  const ha=v=>{ if(!v) return ''; const m=Math.round((Date.now()-new Date(v))/60000); return m<1?'agora':m<60?`há ${m} min`:m<1440?`há ${Math.round(m/60)} h`:`há ${Math.round(m/1440)} dia(s)`; };
+  const R={}; (J.resumo||[]).forEach(r=>R[r.rota]=r);
+  const tipos=['/bancos/extratos','/bancos/saldos','/bancos/cobrancas','/fiscal/xmls'];
+  const tiles=tipos.map(t=>{ const r=R[t]||{}, okRecente=r.ult_ok && (!r.ult_erro || new Date(r.ult_ok)>=new Date(r.ult_erro));
+    const cor=!r.n7?'var(--gray-4)':okRecente?'#1e7b45':'var(--red)';
+    return `<div style="border:1px solid var(--gray-2);border-left:4px solid ${cor};border-radius:10px;padding:10px 12px;background:#fff">
+      <div style="font-weight:700">${_FP_ROTA[t]}</div>
+      <div style="font-size:12px;margin-top:4px">${r.ult_ok?`✅ última ok: <b>${dt(r.ult_ok)}</b> <span style="color:var(--gray-5)">(${ha(r.ult_ok)})</span>`:'<span style="color:var(--gray-5)">nenhuma busca nos últimos 7 dias</span>'}</div>
+      ${r.ult_erro && !okRecente?`<div style="font-size:12px;color:var(--red)">❌ último erro: ${dt(r.ult_erro)}</div>`:''}
+      <div style="font-size:11px;color:var(--gray-5);margin-top:2px">${r.n7||0} conexão(ões) em 7 dias${+r.erros7?` · ${r.erros7} com erro`:''}</div></div>`; }).join('');
+  const f=(document.getElementById('cfg-fplog-f')||{}).value||'', L=(J.lista||[]).filter(x=>!f || !x.ok).slice(0,150);
+  el.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:12px">${tiles}</div>
+    ${L.length?`<div style="max-height:360px;overflow:auto"><table style="width:100%;font-size:12px"><thead><tr><th>Quando</th><th>Quem</th><th>O quê</th><th>Período</th><th>Resultado</th><th style="text-align:right">Itens</th><th style="text-align:right">Tempo</th></tr></thead><tbody>
+      ${L.map(x=>`<tr${x.ok?'':' style="background:#fff5f5"'}><td style="white-space:nowrap">${dt(x.em)}</td><td>${_nvEsc(x.quem||'')}</td><td>${_nvEsc(_FP_ROTA[x.rota]||x.rota)}</td><td style="font-size:11px;color:var(--gray-5)">${_nvEsc(x.params||'')}</td>
+        <td>${x.ok?'✅ ok':'<span style="color:var(--red)">❌ '+_nvEsc(x.erro||'erro')+'</span>'}</td><td style="text-align:right">${x.itens==null?'':Number(x.itens).toLocaleString('pt-BR')}</td><td style="text-align:right;white-space:nowrap">${x.ms!=null?(x.ms/1000).toFixed(1).replace('.',',')+' s':''}</td></tr>`).join('')}</tbody></table></div>`
+      :`<div style="color:var(--gray-5)">${f?'Nenhuma conexão com erro.':'Nenhuma conexão registrada ainda — aparecem aqui assim que o sistema buscar algo no FinPro.'}</div>`}`;
+}
 async function _fpCfgGravar(){
   const i=document.getElementById('cfg-fp-ch'), m=document.getElementById('cfg-fp-msg'), k=String(i&&i.value||'').trim();
   if(!/^gf_live_/.test(k)){ m.style.color='var(--red)'; m.textContent='A chave começa com gf_live_'; return; }
   m.style.color='var(--gray-5)'; m.textContent='Testando no FinPro e gravando…';
-  try{ const j=await _nvFetch('/finpro/config',{method:'POST',body:{chave:k}}); i.value=''; window._fpSistema=true; toast('Chave do FinPro gravada ✅ — vale para todo o sistema'); try{ localStorage.removeItem('pinkpoa_bapi_filtro_v'); }catch(e){} _fpCfgCarregar(); }
+  try{ const j=await _nvFetch('/finpro/config',{method:'POST',body:{chave:k}}); i.value=''; window._fpSistema=true; toast('Chave do FinPro gravada ✅ — vale para todo o sistema'); try{ localStorage.removeItem('pinkpoa_bapi_filtro_v'); }catch(e){} _fpCfgCarregar(); setTimeout(_fpLogCarregar, 800); }
   catch(e){ m.style.color='var(--red)'; m.textContent='❌ '+e.message; }
 }
 function _bapiTem(){ return !!window._fpSistema || !!_bapiChave(); }
@@ -12956,7 +12991,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.387","2026-11-29 15:00","🔑 FinPro: chave colada UMA vez em Configurações (só admin), guardada criptografada no servidor e valendo para todo o sistema — extrato, saldos, cobrança e notas (XML/PDF) em todos os usuários e computadores"],
+const ALTERACOES=[["2.14.388","2026-11-29 17:00","📡 Configurações: painel das conexões com a API do FinPro — última atualização de extrato, saldos, cobrança e notas, e a lista de cada busca (quando, quem, resultado, itens, tempo)"],
+  ["2.14.387","2026-11-29 15:00","🔑 FinPro: chave colada UMA vez em Configurações (só admin), guardada criptografada no servidor e valendo para todo o sistema — extrato, saldos, cobrança e notas (XML/PDF) em todos os usuários e computadores"],
   ["2.14.386","2026-11-29 12:00","🧾 NF-e (FinPro): notas emitidas (vendas, no Faturamento) e recebidas (compras, em Compras) da RM FASHION / RK, por mês — ⬇ XML de cada nota (ou todos), 📄 PDF (DANFE montado do XML) e Excel"],
   ["2.14.385","2026-11-29 10:00","API FinPro: só as contas da RM FASHION e da RK (pelo CNPJ da empresa); contas de outras empresas da chave ficam de fora e as da Pink já vêm marcadas"],
   ["2.14.384","2026-11-28 22:30","FinPro: saldos das contas bancárias (Conciliação e Fluxo de Caixa) e busca das NF-e de compra (XML) em Compras, pela API do FinPro; passo a passo no manual da tela Automação"],["2.14.383","2026-11-24 15:00","usuários: botão 👁 Navegar como embaixo do nome (entra como o usuário e navega por todos os acessos dele); aviso 💰 Minha comissão com o nome do representante, no lugar de \"Comissões bloqueada\""],
