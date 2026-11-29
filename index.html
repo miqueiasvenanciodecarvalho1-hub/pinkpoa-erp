@@ -566,7 +566,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.398</span>
+      ">v2.14.399</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -12995,7 +12995,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.398","2026-11-29 12:41","🏦 Banco › 📊 Painel do período (como o do FinPro): saldo inicial, entradas, saídas, resultado, saldo final e lançamentos; gráfico do saldo diário com entradas e saídas; maiores entradas e saídas por categoria (clique abre os lançamentos); por empresa"],
+const ALTERACOES=[["2.14.399","2026-11-29 12:49","📄 Notas fiscais: buscar vários meses (de/até e atalhos 3 meses, 6 meses, este ano); filtro de natureza com seleção múltipla (tipos agrupados e naturezas como vieram); quadro Por tipo de natureza abre os fornecedores de cada tipo; com vários meses, resumo por mês"],
+  ["2.14.398","2026-11-29 12:41","🏦 Banco › 📊 Painel do período (como o do FinPro): saldo inicial, entradas, saídas, resultado, saldo final e lançamentos; gráfico do saldo diário com entradas e saídas; maiores entradas e saídas por categoria (clique abre os lançamentos); por empresa"],
   ["2.14.397","2026-11-29 12:38","Banco › Saldo mês a mês: calculado de trás para frente a partir do saldo real de hoje, com os lançamentos do FinPro e, nos dias que ele não tem, do extrato importado na Conciliação; mês sem extrato mostra — (não repete mais o mesmo saldo)"],
   ["2.14.396","2026-11-29 12:32","correção: a v2.14.395 travava o login (erro na lista de alterações)"],
   ["2.14.395","2026-11-29 11:56","📄 Notas fiscais: 💾 Salvar no PinkPoa (grava as notas recebidas da lista em Compras, sem duplicar; selo ✓ salva), 📊 resumo (notas, total, fornecedores, valor médio, devoluções; por fornecedor, por dia e por natureza) e filtro por natureza; nome com e comercial (&) certo"],
@@ -15638,22 +15639,28 @@ function modalNotasFinpro(papel){
 }
 function _nfHtml(papel){
   const h=new Date(), m0=h.toISOString().slice(0,7), m1=new Date(h.getFullYear(),h.getMonth()-1,15).toISOString().slice(0,7);
-  const mes=window._nfMes||m1;
+  const mes=window._nfMes||m1, mesAte=window._nfMesAte||mes;
+  const ad=(m,n)=>{ const [y,mm]=m.split('-').map(Number); const d=new Date(y,mm-1+n,15); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); };
+  const at=(t,a,b)=>`<button class="btn btn-secondary btn-sm" onclick="document.getElementById('nf-mes').value='${a}';document.getElementById('nf-mes-ate').value='${b}'">${t}</button>`;
   return `<div style="font-size:13px;text-transform:none">
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
       ${_nfPodeEmitidas()?`<select id="nf-papel" class="form-control" style="width:auto"><option value="emitida" ${papel==='emitida'?'selected':''}>Emitidas (vendas)</option><option value="recebida" ${papel==='recebida'?'selected':''}>Recebidas (compras)</option></select>`:'<input type="hidden" id="nf-papel" value="recebida"><b>Recebidas (compras)</b>'}
-      <input type="month" id="nf-mes" class="form-control" style="max-width:170px" value="${mes}">
-      <button class="btn btn-secondary btn-sm" onclick="document.getElementById('nf-mes').value='${m0}'">Este mês</button>
-      <button class="btn btn-secondary btn-sm" onclick="document.getElementById('nf-mes').value='${m1}'">Mês anterior</button>
+      <span style="font-size:12px;color:var(--gray-5)">de</span><input type="month" id="nf-mes" class="form-control" style="max-width:165px" value="${mes}">
+      <span style="font-size:12px;color:var(--gray-5)">até</span><input type="month" id="nf-mes-ate" class="form-control" style="max-width:165px" value="${mesAte}">
+      ${at('Este mês',m0,m0)}${at('Mês anterior',m1,m1)}${at('Últimos 3 meses',ad(m0,-2),m0)}${at('Últimos 6 meses',ad(m0,-5),m0)}${at('Este ano',m0.slice(0,4)+'-01',m0)}
       <button class="btn btn-primary btn-sm" onclick="nfBuscarFinpro()">🔎 Buscar</button>
       <input class="form-control" id="nf-filtro" placeholder="Filtrar: número, nome, CNPJ…" style="max-width:220px;margin-left:auto" oninput="_nfDesenhar()"></div>
-    <div id="nf-res" style="font-size:12.5px;color:var(--gray-5)">Escolha o mês e clique em Buscar. Só aparecem notas da RM FASHION e da RK.</div></div>`;
+    <div id="nf-res" style="font-size:12.5px;color:var(--gray-5)">Escolha o mês (ou de/até para vários meses) e clique em Buscar. Só aparecem notas da RM FASHION e da RK.</div></div>`;
 }
 async function nfBuscarFinpro(){
-  const papel=document.getElementById('nf-papel').value, mes=document.getElementById('nf-mes').value, el=document.getElementById('nf-res');
-  if(!/^\d{4}-\d{2}$/.test(mes)) return toast('Escolha o mês','error'); window._nfMes=mes;
-  el.innerHTML='⏳ Buscando no FinPro…'; const L=[]; let ini=0, total=null;
+  const papel=document.getElementById('nf-papel').value, el=document.getElementById('nf-res');
+  let mes=document.getElementById('nf-mes').value, ate=(document.getElementById('nf-mes-ate')||{}).value||mes;
+  if(!/^\d{4}-\d{2}$/.test(mes)) return toast('Escolha o mês','error'); if(!/^\d{4}-\d{2}$/.test(ate)) ate=mes; if(ate<mes){ const t=mes; mes=ate; ate=t; }
+  const meses=[]; { let [y,m]=mes.split('-').map(Number); for(let k=0;k<36;k++){ const s=y+'-'+String(m).padStart(2,'0'); if(s>ate) break; meses.push(s); m++; if(m>12){ m=1; y++; } } }
+  window._nfMes=mes; window._nfMesAte=ate;
+  el.innerHTML='⏳ Buscando no FinPro…'; const L=[];
   try{
+   for(const [im,mes] of meses.entries()){ let ini=0, total=null;
     for(let v=0; v<100; v++){
       const j=await _nvFetch(`/finpro/xmls?mes=${mes}&papel=${papel}&limite=100&inicio=${ini}`);
       total=j.total!=null?j.total:total; const D=j.documentos||[];
@@ -15662,21 +15669,23 @@ async function nfBuscarFinpro(){
         const cnpjs=[(n.forn||{}).cnpj,(n.dest||{}).cnpj].map(x=>String(x||'').replace(/\D/g,''));
         if(!cnpjs.some(c=>c && (_BAPI_PINK_CNPJ||[]).some(p=>p.slice(0,8)===c.slice(0,8)))) continue;   // só RM FASHION / RK
         L.push({n, xml:d.xml, papel}); }
-      ini+=D.length; el.innerHTML=`⏳ ${Math.min(ini,total||ini)} de ${total==null?'?':total} nota(s)…`;
+      ini+=D.length; el.innerHTML=`⏳ ${meses.length>1?`mês ${im+1} de ${meses.length} (${mes.slice(5,7)}/${mes.slice(0,4)}) · `:''}${Math.min(ini,total||ini)} de ${total==null?'?':total} nota(s)… · ${L.length} no total`;
       if(j.proximo==null || !D.length) break; ini=j.proximo; }
+   }
     window._nfLista=L.sort((a,b)=>String(a.n.dhEmi).localeCompare(String(b.n.dhEmi))||(+a.n.nNF||0)-(+b.n.nNF||0)); _nfDesenhar();
   }catch(e){ el.innerHTML='<span style="color:var(--red)">'+_nvEsc(e.message)+'</span>'+(/FINPRO_API_KEY/.test(e.message)?'<div style="margin-top:4px">O administrador precisa cadastrar a chave do FinPro no servidor (Render → pinkpoa-api → Environment → FINPRO_API_KEY).</div>':''); }
 }
 function _nfDesenhar(){
   const el=document.getElementById('nf-res'); if(!el || !window._nfLista) return;
   const t=String((document.getElementById('nf-filtro')||{}).value||'').toUpperCase().trim();
-  const _nk=x=>String(x.n.natOp||'—').toUpperCase().trim(), nat=window._nfNat||'';
-  const natOps=[...new Set(window._nfLista.map(_nk))].sort();
-  if(nat && !natOps.includes(nat)) window._nfNat='';
-  const L=window._nfLista.map((x,i)=>Object.assign({i},x)).filter(x=>!window._nfNat || _nk(x)===window._nfNat).filter(x=>{ if(!t) return true; const n=x.n; return [n.nNF,n.chave,(n.forn||{}).nome,(n.forn||{}).cnpj,(n.dest||{}).nome,(n.dest||{}).cnpj].join(' ').toUpperCase().includes(t); });
+  const _nk=x=>String(x.n.natOp||'—').toUpperCase().trim(); if(!Array.isArray(window._nfNat)) window._nfNat=window._nfNat?[window._nfNat]:[];
+  const natOps=[...new Set(window._nfLista.map(_nk))].sort(), tipos=[...new Set(window._nfLista.map(x=>_nfTipo(x.n.natOp)))].sort();
+  window._nfNat=window._nfNat.filter(f=>f.startsWith('T:')?tipos.includes(f.slice(2)):natOps.includes(f));
+  const cntN={}, cntT={}; window._nfLista.forEach(x=>{ const k=_nk(x), tp=_nfTipo(x.n.natOp); cntN[k]=(cntN[k]||0)+1; cntT[tp]=(cntT[tp]||0)+1; });
+  const L=window._nfLista.map((x,i)=>Object.assign({i},x)).filter(x=>_nfNatOk(x)).filter(x=>{ if(!t) return true; const n=x.n; return [n.nNF,n.chave,(n.forn||{}).nome,(n.forn||{}).cnpj,(n.dest||{}).nome,(n.dest||{}).cnpj].join(' ').toUpperCase().includes(t); });
   const tot=L.reduce((a,x)=>a+(Number((x.n.totais||{}).vNF)||0),0), emi=x=>x.papel==='emitida';
-  el.innerHTML=!window._nfLista.length?'Nenhuma nota neste mês.':`<div style="margin-bottom:6px;color:var(--gray-6)"><b>${L.length}</b> nota(s) · total <b>${fmt(tot)}</b>
-      <select class="form-control" style="display:inline-block;width:auto;max-width:280px;margin-left:8px;padding:3px 8px;font-size:12px" title="Filtrar por tipo de natureza da operação" onchange="window._nfNat=this.value;_nfDesenhar()"><option value="">Todas as naturezas (${natOps.length})</option>${natOps.map(k=>`<option value="${_nvEsc(k)}" ${window._nfNat===k?'selected':''}>${_cesc(k)}</option>`).join('')}</select>
+  el.innerHTML=!window._nfLista.length?'Nenhuma nota no período.':`<div style="margin-bottom:6px;color:var(--gray-6)"><b>${L.length}</b> nota(s) · total <b>${fmt(tot)}</b>
+      ${_nfNatDropdown(tipos,natOps,cntT,cntN)}
       <button class="btn btn-secondary btn-sm" style="margin-left:8px" onclick="_nfExcel()">⬇ Excel</button><button class="btn btn-secondary btn-sm" onclick="_nfXmlTodos()">⬇ Todos os XML</button>${_nfPodeSalvar()&&L.some(x=>!emi(x))?(()=>{ const ja=_nfJaSalvas(); const falta=L.filter(x=>!emi(x)&&!ja.has(x.n.chave)).length;
         return `<button class="btn btn-primary btn-sm" style="margin-left:8px;background:#1e7b45;border-color:#1e7b45" title="Grava as notas recebidas desta lista no módulo Compras do PinkPoa (não duplica)" onclick="_nfSalvarCompras()">💾 Salvar no PinkPoa (Compras)</button>
           <span style="font-size:11.5px;margin-left:6px;color:${falta?'#92400e':'#1e7b45'}">${falta?falta+' ainda não salva(s)':'✓ todas já estão em Compras'}</span>`; })():''}</div>
@@ -15698,7 +15707,7 @@ function _nfPainel(L){
   const bar=(v,m,cor)=>`<div style="height:6px;background:var(--gray-1);border-radius:3px;margin-top:2px"><div style="height:6px;width:${m?Math.max(2,v/m*100):0}%;background:${cor||'var(--pink)'};border-radius:3px"></div></div>`;
   const tab=(tit,arr,lim,rot,clk,nclk)=>{ const mx=arr.length?arr[0].v:0, mxv=Math.max(...arr.map(a=>a.v),0);
     return `<div style="border:1px solid var(--gray-2);border-radius:var(--radius);padding:10px 12px;min-width:0"><div style="font-weight:700;margin-bottom:6px">${tit} <span style="font-weight:400;color:var(--gray-5);font-size:11.5px">(${arr.length})</span></div>
-      <div style="max-height:260px;overflow:auto"><table style="width:100%;font-size:11.5px"><tbody>${arr.slice(0,lim).map(a=>`<tr ${clk?`style="cursor:pointer" title="Filtrar a lista" onclick="_nfFiltrar('${_nvEsc(String(clk(a)).replace(/'/g,''))}')"`:nclk?`style="cursor:pointer" title="Filtrar por esta natureza" onclick="window._nfNat=window._nfNat===this.dataset.k?'':this.dataset.k;_nfDesenhar()" data-k="${_nvEsc(nclk(a))}"`:''}><td style="padding:3px 4px;overflow:hidden;text-overflow:ellipsis;max-width:260px;white-space:nowrap">${rot(a)}${bar(a.v,mxv)}</td><td style="text-align:right;padding:3px 4px;color:var(--gray-5)">${a.n}</td><td style="text-align:right;padding:3px 4px;white-space:nowrap;font-weight:600">${fmt(a.v)}</td><td style="text-align:right;padding:3px 4px;color:var(--gray-5);white-space:nowrap">${tot?(a.v/tot*100).toFixed(1).replace('.',','):'0'}%</td></tr>`).join('')}
+      <div style="max-height:260px;overflow:auto"><table style="width:100%;font-size:11.5px;table-layout:fixed"><colgroup><col><col style="width:30px"><col style="width:104px"><col style="width:46px"></colgroup><tbody>${arr.slice(0,lim).map(a=>`<tr ${clk?`style="cursor:pointer" title="Filtrar a lista" onclick="_nfFiltrar('${_nvEsc(String(clk(a)).replace(/'/g,''))}')"`:nclk?`style="cursor:pointer" title="Filtrar por esta natureza" onclick="_nfNatSo(this.dataset.k)" data-k="${_nvEsc(nclk(a))}"`:''}><td style="padding:3px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${_nvEsc(String(a.nome||a.k||''))}">${rot(a)}${bar(a.v,mxv)}</td><td style="text-align:right;padding:3px 4px;color:var(--gray-5)">${a.n}</td><td style="text-align:right;padding:3px 4px;white-space:nowrap;font-weight:600">${fmt(a.v)}</td><td style="text-align:right;padding:3px 4px;color:var(--gray-5);white-space:nowrap">${tot?(a.v/tot*100).toFixed(1).replace('.',','):'0'}%</td></tr>`).join('')}
       ${arr.length>lim?`<tr><td colspan="4" style="font-size:11px;color:var(--gray-5);padding:3px 4px">+ ${arr.length-lim} outro(s): ${fmt(arr.slice(lim).reduce((s,a)=>s+a.v,0))}</td></tr>`:''}</tbody></table></div></div>`; };
   const dtB=k=>k?k.slice(8,10)+'/'+k.slice(5,7):'—';
   return `<div style="margin:6px 0 12px">
@@ -15711,10 +15720,61 @@ function _nfPainel(L){
       ${card('Valor médio por nota',fmt(L.length?tot/L.length:0),'maior nota: '+fmt(V(maior)),'#0f766e')}
       ${card('Devoluções',fmt(vD),D.length+' nota(s) · '+(tot?(vD/tot*100).toFixed(1).replace('.',','):'0')+'%','var(--red)')}
       ${card('Sem devoluções',fmt(tot-vD),(L.length-D.length)+' nota(s)','#1e7b45')}</div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:10px">
       ${tab(emiL?'👥 Por cliente':'🏭 Por fornecedor',porQ,15,a=>_cesc(a.nome),a=>a.k)}
-      ${tab('📅 Por dia de emissão',porD,31,a=>dtB(a.k))}
-      ${tab('🏷️ Por natureza',porN,12,a=>_cesc(a.k),null,a=>a.k)}</div>`:''}</div>`;
+      ${new Set(porD.map(a=>a.k.slice(0,7))).size>1?tab('📅 Por mês de emissão',g(x=>String(x.n.dhEmi||'').slice(0,7)).sort((a,b)=>a.k.localeCompare(b.k)),36,a=>a.k.slice(5,7)+'/'+a.k.slice(0,4)):tab('📅 Por dia de emissão',porD,31,a=>dtB(a.k))}
+      ${_nfTiposHtml(L,tot,emiL)}</div>`:''}</div>`;
+}
+// v2.14.399: TIPO da natureza — cada fornecedor escreve de um jeito ("VENDA 5102", "6101 VENDAS…"); agrupa pelo sentido
+function _nfTipo(nat){ const t=String(nat||'').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  if(/DEVOL/.test(t)) return 'Devolução';
+  if(/RETORNO|RET\b|RET\.|RETORN/.test(t)) return 'Retorno';
+  if(/INDUSTRIALIZ|BENEFICIAMENTO|FACCAO|FACÇÃO|CONSERTO/.test(t)) return 'Industrialização / beneficiamento';
+  if(/BONIFIC|BRINDE|AMOSTRA|DOACAO|GRATUIT/.test(t)) return 'Bonificação / amostra';
+  if(/REMESSA|REM\b|REM\.|CONSIGNA|DEMONSTRA|EMPREST|COMODATO|TRANSFER/.test(t)) return 'Remessa / transferência';
+  if(/SERVI/.test(t)) return 'Serviço';
+  if(/VENDA|VENDAS|VDA|5101|5102|6101|6102|5405|6108|5403|6403|COMPRA/.test(t)) return 'Venda (compra de mercadoria)';
+  return 'Outros'; }
+function _nfNatOk(x){ const F=Array.isArray(window._nfNat)?window._nfNat:(window._nfNat?[window._nfNat]:[]); if(!F.length) return true;
+  const tp='T:'+_nfTipo(x.n.natOp), nk=String(x.n.natOp||'—').toUpperCase().trim(); return F.includes(tp) || F.includes(nk); }
+function _nfNatTem(k){ return Array.isArray(window._nfNat) && window._nfNat.includes(k); }
+function _nfNatTog(k, on){ const F=Array.isArray(window._nfNat)?window._nfNat.slice():[]; const i=F.indexOf(k); if(on&&i<0) F.push(k); if(!on&&i>=0) F.splice(i,1); window._nfNat=F; _nfDesenhar(); }
+function _nfNatSo(k){ window._nfNat=_nfNatTem(k)&&window._nfNat.length===1?[]:[k]; _nfDesenhar(); }
+function _nfNatBusca(t){ t=String(t||'').toUpperCase(); document.querySelectorAll('#nf-nat-dd label[data-t]').forEach(l=>l.style.display=!t||l.dataset.t.includes(t)?'':'none'); window._nfNatQ=t; }
+function _nfNatDropdown(tipos, natOps, cntT, cntN){
+  const F=window._nfNat||[], q=window._nfNatQ||'';
+  const item=(k,rot,n)=>`<label data-t="${_nvEsc(String(rot).toUpperCase())}" style="display:flex;gap:6px;align-items:center;padding:3px 4px;border-radius:4px;cursor:pointer;${q&&!String(rot).toUpperCase().includes(q)?'display:none':''}${F.includes(k)?';background:#fdf2f8':''}">
+      <input type="checkbox" ${F.includes(k)?'checked':''} onchange="_nfNatTog(this.dataset.k,this.checked)" data-k="${_nvEsc(k)}"><span style="flex:1;font-size:12px">${_cesc(rot)}</span><span style="font-size:11px;color:var(--gray-5)">${n}</span></label>`;
+  const rot=F.length?F.map(k=>k.startsWith('T:')?k.slice(2):k).slice(0,2).join(', ')+(F.length>2?` +${F.length-2}`:''):`Todas as naturezas (${natOps.length})`;
+  return `<details id="nf-nat-dd" style="display:inline-block;position:relative;margin-left:8px;vertical-align:middle" ${window._nfNatOpen?'open':''} ontoggle="window._nfNatOpen=this.open">
+    <summary class="form-control" style="display:inline-flex;gap:6px;align-items:center;cursor:pointer;padding:4px 10px;font-size:12px;list-style:none;max-width:320px;${F.length?'border-color:var(--pink);color:var(--pink);font-weight:600':''}">🏷️ <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${_nvEsc(rot)}</span> ▾</summary>
+    <div style="position:absolute;z-index:60;left:0;top:calc(100% + 4px);background:var(--white,#fff);border:1px solid var(--gray-2);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.15);padding:8px;width:440px;max-width:90vw">
+      <div style="display:flex;gap:6px;margin-bottom:6px"><input class="form-control" placeholder="Buscar natureza…" value="${_nvEsc(q)}" oninput="_nfNatBusca(this.value)" style="flex:1;padding:3px 8px;font-size:12px">
+        <button class="btn btn-secondary btn-sm" onclick="window._nfNat=[];_nfDesenhar()">Limpar</button><button class="btn btn-primary btn-sm" onclick="window._nfNatOpen=false;_nfDesenhar()">OK</button></div>
+      <div style="max-height:340px;overflow:auto">
+        <div style="font-size:11px;font-weight:700;color:var(--gray-5);text-transform:uppercase;margin:4px 0 2px">Tipo de natureza (agrupado)</div>
+        ${tipos.map(k=>item('T:'+k,k,cntT[k]||0)).join('')}
+        <div style="font-size:11px;font-weight:700;color:var(--gray-5);text-transform:uppercase;margin:8px 0 2px">Natureza como veio na nota</div>
+        ${natOps.map(k=>item(k,k,cntN[k]||0)).join('')}</div>
+      <div style="font-size:11px;color:var(--gray-5);margin-top:6px">Marque quantas quiser — a lista mostra as notas de qualquer uma delas.</div></div></details>`;
+}
+function _nfTiposHtml(L, tot, emiL){
+  const V=x=>Number((x.n.totais||{}).vNF)||0, quem=x=>x.papel==='emitida'?(x.n.dest||{}):(x.n.forn||{}), ab=window._nfTipoAb=window._nfTipoAb||{};
+  const T={}; L.forEach(x=>{ const k=_nfTipo(x.n.natOp); const o=T[k]=T[k]||{k, n:0, v:0, F:{}, N:new Set()}; o.n++; o.v+=V(x); o.N.add(String(x.n.natOp||'—').toUpperCase().trim());
+    const q=quem(x), fk=String(q.cnpj||q.nome||'?'); const f=o.F[fk]=o.F[fk]||{k:fk, nome:q.nome||'?', n:0, v:0}; f.n++; f.v+=V(x); });
+  const arr=Object.values(T).sort((a,b)=>b.v-a.v), mx=arr.length?arr[0].v:0, pc=v=>tot?(v/tot*100).toFixed(1).replace('.',','):'0';
+  const bar=(v,m,c)=>`<div style="height:6px;background:var(--gray-1);border-radius:3px;margin-top:2px"><div style="height:6px;width:${m?Math.max(2,v/m*100):0}%;background:${c};border-radius:3px"></div></div>`;
+  const selT=k=>_nfNatTem('T:'+k);
+  return `<div style="border:1px solid var(--gray-2);border-radius:var(--radius);padding:10px 12px;min-width:0"><div style="font-weight:700;margin-bottom:6px">🏷️ Por tipo de natureza ${emiL?'e cliente':'e fornecedor'} <span style="font-weight:400;color:var(--gray-5);font-size:11.5px">(${arr.length} tipos · clique para abrir)</span></div>
+    <div style="max-height:320px;overflow:auto"><table style="width:100%;font-size:11.5px;table-layout:fixed"><colgroup><col><col style="width:30px"><col style="width:104px"><col style="width:46px"></colgroup><tbody>
+    ${arr.map(o=>{ const aberto=!!ab[o.k], F=Object.values(o.F).sort((a,b)=>b.v-a.v);
+      return `<tr style="cursor:pointer;${selT(o.k)?'background:#fdf2f8':''}" title="Naturezas: ${_nvEsc([...o.N].join(' · '))}" onclick="window._nfTipoAb['${o.k}']=!window._nfTipoAb['${o.k}'];_nfDesenhar()">
+          <td style="padding:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600">${aberto?'▾':'▸'} ${_nvEsc(o.k)} <span style="font-weight:400;color:var(--gray-5);font-size:10.5px">${F.length} ${emiL?'cliente(s)':'fornec.'}</span>${bar(o.v,mx,'var(--pink)')}</td>
+          <td style="text-align:right;padding:4px;color:var(--gray-5)">${o.n}</td><td style="text-align:right;padding:4px;white-space:nowrap;font-weight:700">${fmt(o.v)}</td><td style="text-align:right;padding:4px;color:var(--gray-5)">${pc(o.v)}%</td></tr>
+        ${aberto?F.map(f=>`<tr style="cursor:pointer" title="Filtrar a lista por ${_nvEsc(f.nome)}" onclick="window._nfNat=['T:${o.k}'];_nfFiltrar('${_nvEsc(String(f.k).replace(/'/g,''))}')">
+          <td style="padding:2px 4px 2px 18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--gray-6)">${_cesc(f.nome)}${bar(f.v,o.v,'#a78bfa')}</td><td style="text-align:right;padding:2px 4px;color:var(--gray-5)">${f.n}</td><td style="text-align:right;padding:2px 4px;white-space:nowrap">${fmt(f.v)}</td><td style="text-align:right;padding:2px 4px;color:var(--gray-5)">${pc(f.v)}%</td></tr>`).join('')
+          +`<tr><td colspan="4" style="padding:2px 4px 6px 18px;font-size:10.5px;color:var(--gray-5)">Naturezas: ${_cesc([...o.N].slice(0,8).join(' · '))}${o.N.size>8?' …':''} &nbsp;<a href="#" onclick="event.preventDefault();event.stopPropagation();_nfNatTog('T:${o.k}',!_nfNatTem('T:${o.k}'))">${selT(o.k)?'✕ tirar do filtro':'＋ filtrar a lista por este tipo'}</a></td></tr>`:''}`; }).join('')}
+    </tbody></table></div></div>`;
 }
 // v2.14.395: 💾 salvar as notas RECEBIDAS da lista no módulo Compras (mesma regra do ☁ XML pela API: só RM FASHION/RK, não duplica)
 function _nfPodeSalvar(){ return _ehAdmin() || !!(_acoes('compras')||{}).incluir; }
@@ -15739,7 +15799,7 @@ async function _nfXmlTodos(){ const L=window._nfLista||[]; if(!L.length) return;
   if(!confirm(`Baixar ${L.length} arquivo(s) XML? O navegador pode pedir para permitir vários downloads.`)) return;
   for(const x of L){ _nfBaixarTexto(x.n.chave+'-nfe.xml', x.xml); await new Promise(r=>setTimeout(r,250)); } }
 function _nfExcel(){ if(typeof XLSX==='undefined') return toast('Excel indisponível','error'); const t=String((document.getElementById('nf-filtro')||{}).value||'').toUpperCase().trim();
-  const L=(window._nfLista||[]).filter(x=>!window._nfNat || String(x.n.natOp||'—').toUpperCase().trim()===window._nfNat).filter(x=>{ if(!t) return true; const n=x.n; return [n.nNF,n.chave,(n.forn||{}).nome,(n.forn||{}).cnpj,(n.dest||{}).nome,(n.dest||{}).cnpj].join(' ').toUpperCase().includes(t); });
+  const L=(window._nfLista||[]).filter(x=>_nfNatOk(x)).filter(x=>{ if(!t) return true; const n=x.n; return [n.nNF,n.chave,(n.forn||{}).nome,(n.forn||{}).cnpj,(n.dest||{}).nome,(n.dest||{}).cnpj].join(' ').toUpperCase().includes(t); });
   const rows=[['PAPEL','NÚMERO','SÉRIE','EMISSÃO','EMITENTE','CNPJ EMITENTE','DESTINATÁRIO','CNPJ DESTINATÁRIO','NATUREZA','VALOR NF','CHAVE']].concat(L.map(x=>{ const n=x.n; return [x.papel, n.nNF, n.serie, String(n.dhEmi||'').slice(0,10), (n.forn||{}).nome, (n.forn||{}).cnpj, (n.dest||{}).nome, (n.dest||{}).cnpj, n.natOp, Number((n.totais||{}).vNF)||0, n.chave]; }));
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Notas'); XLSX.writeFile(wb, 'notas_finpro_'+(window._nfMes||'')+'.xlsx'); }
 function _nfDanfe(i){
