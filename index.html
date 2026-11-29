@@ -565,7 +565,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.390</span>
+      ">v2.14.391</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -12993,7 +12993,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.390","2026-11-29 19:00","🏦 menu Banco: Saldos (por conta e empresa, dia a dia), Extratos (período, conta, entradas/saídas, Excel, levar para a Conciliação) e Notas fiscais (XML e DANFE) direto da API do FinPro — só RM FASHION e RK"],
+const ALTERACOES=[["2.14.391","2026-11-29 20:00","Compras: com milhares de notas a cópia extra no navegador não cabe mais — deixa de dar o erro 'Não consegui salvar compras (armazenamento cheio?)'; as notas continuam salvas no servidor e no aparelho"],
+  ["2.14.390","2026-11-29 19:00","🏦 menu Banco: Saldos (por conta e empresa, dia a dia), Extratos (período, conta, entradas/saídas, Excel, levar para a Conciliação) e Notas fiscais (XML e DANFE) direto da API do FinPro — só RM FASHION e RK"],
   ["2.14.389","2026-11-29 18:00","Compras: botão ☁ XML pela API (FinPro) e 🧾 Ver notas · XML e PDF junto de XML/PDF/Planilha; opção ▴ ocultar a área de importação (o sistema lembra)"],
   ["2.14.388","2026-11-29 17:00","📡 Configurações: painel das conexões com a API do FinPro — última atualização de extrato, saldos, cobrança e notas, e a lista de cada busca (quando, quem, resultado, itens, tempo)"],
   ["2.14.387","2026-11-29 15:00","🔑 FinPro: chave colada UMA vez em Configurações (só admin), guardada criptografada no servidor e valendo para todo o sistema — extrato, saldos, cobrança e notas (XML/PDF) em todos os usuários e computadores"],
@@ -15380,7 +15381,7 @@ function _devolXmlLoad(){
   mov.forEach(n=>{ n.tipo='devolucao_venda'; if(!ex.has(n.chave)){ DB.devol_vendas_xml.push(n); ex.add(n.chave); } else { const i=DB.devol_vendas_xml.findIndex(x=>x.chave===n.chave); DB.devol_vendas_xml[i]=n; } });
   DB.compras=DB.compras.filter(n=>n.tipo!=='devolucao_venda');
   try{ localStorage.setItem(_DEVXML_KEY, JSON.stringify(DB.devol_vendas_xml)); }catch(e){}
-  try{ localStorage.setItem(_COMPRAS_KEY, JSON.stringify(DB.compras)); }catch(e){}
+  _comprasLocalGrava();
   return mov.length;
 }
 function _sincronizarDevolXML(){
@@ -15438,9 +15439,18 @@ function _comprasLoad(){
     try{ DB.compras_forn_excluidos = JSON.parse(localStorage.getItem(_COMPRAS_EXCL_KEY)||'[]'); }catch(e){ DB.compras_forn_excluidos=[]; }
   }
 }
+// v2.14.391: as notas de Compras ficam em DB.compras (servidor + cópia do aparelho em IndexedDB). A cópia extra no
+// localStorage tem limite de ~5 MB; com milhares de notas não cabe — aí ela é esvaziada (nunca fica uma lista velha
+// que voltaria depois) e não aparece erro: nada se perde.
+function _comprasLocalGrava(){
+  try{ localStorage.setItem(_COMPRAS_KEY, JSON.stringify(DB.compras||[])); return true; }
+  catch(e){ try{ localStorage.setItem(_COMPRAS_KEY,'[]'); }catch(e2){ try{ localStorage.removeItem(_COMPRAS_KEY); }catch(e3){} }
+    console.info('Compras: '+(DB.compras||[]).length+' notas — grandes demais para a cópia extra do navegador; ficam no servidor e na cópia do aparelho');
+    return false; }
+}
 function _comprasSave(){
   try{ const nmv=_devolXmlLoad(); if(nmv && typeof toast==='function') setTimeout(()=>toast(`${nmv} devolução(ões) de CLIENTE foram para o Faturamento (não são compra)`),400); }catch(e){}
-  try{ localStorage.setItem(_COMPRAS_KEY, JSON.stringify(DB.compras||[])); }catch(e){ toast('Não consegui salvar compras (armazenamento cheio?)','error'); }
+  _comprasLocalGrava();
   try{ localStorage.setItem(_COMPRAS_MAP_KEY, JSON.stringify(DB.compras_map||{})); }catch(e){}
   try{ localStorage.setItem(_COMPRAS_GRP_KEY, JSON.stringify(DB.compras_grupos||{})); }catch(e){}
   try{ localStorage.setItem(_COMPRAS_FGRP_KEY, JSON.stringify(DB.compras_forn_grupos||{})); }catch(e){}
