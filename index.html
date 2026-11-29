@@ -486,6 +486,7 @@ License: MIT
     <div class="nav-item" onclick="navigate('pagar')"><span class="nav-icon">🧾</span> Contas a Pagar</div>
     <div class="nav-item" onclick="navigate('fluxo')"><span class="nav-icon">💵</span> Fluxo de Caixa</div>
     <div class="nav-item" onclick="navigate('banco')"><span class="nav-icon">🏦</span> Banco · saldos e extratos</div>
+    <div class="nav-item" onclick="navigate('notasfiscais')"><span class="nav-icon">📄</span> Notas fiscais · XML e DANFE</div>
   </div>
   <div class="nav-group">
     <div class="nav-label">Ferramentas</div>
@@ -565,7 +566,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.392</span>
+      ">v2.14.393</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -1189,6 +1190,7 @@ function _normAcoes(v){
 }
 function _acoes(mod){ if(!USER) return null; if(_ehAdmin()) return _normAcoes('editar'); return _normAcoes((USER.permissoes||{})[mod]); }
 function _perm(mod){ if(mod==='relatorios') return _relCatalogo().length?'ver':'';
+  if(mod==='notasfiscais') return (_ehAdmin() || _nfPodeEmitidas() || !!_acoes('compras'))?'ver':'';   // v2.14.393
   if(mod==='banco') return (_ehAdmin() || ((_acoes('conciliacao')||_acoes('fluxo')||_acoes('recebiveis')||_acoes('compras')) && !((USER&&USER.permissoes&&USER.permissoes._reps)||[]).length))?'ver':'';   // v2.14.390   // v259: central de relatórios — aparece se houver algum relatório liberado
   const a=_acoes(mod); return !a?'':(a.incluir||a.alterar||a.excluir)?'editar':'ver'; }   // compatível com o código antigo
 function _podeEditarAlgo(){ return _ehAdmin() || Object.keys((USER&&USER.permissoes)||{}).some(m=>_perm(m)==='editar'); }
@@ -2040,7 +2042,7 @@ async function _msSalvar(){
 
 // ── NAVEGAÇÃO ─────────────────────────────────────────────────
 const PAGE_TITLES = {
-  dashboard:'Dashboard', clientes:'Clientes', representantes:'Representantes', banco:'Banco (FinPro)',
+  dashboard:'Dashboard', clientes:'Clientes', representantes:'Representantes', banco:'Banco (FinPro)', notasfiscais:'Notas fiscais · XML e DANFE',
   usuarios:'Usuários e Acessos', configuracoes:'Configurações',
   produtos:'Produtos', faturamento:'Faturamento', comissoes:'Comissões',
   recebiveis:'Contas a Receber (Clientes)', pagar:'Contas a Pagar (Fornecedores)', fluxo:'Fluxo de Caixa Realizado', conciliacao:'Conciliação Bancária', vendas:'Análise de Vendas', estoques:'Gestão de Estoques', naturezas:'Naturezas de Operação', compras:'Compras', importacao:'Importação de Arquivos', automacao:'Automação', relatorios:'Relatórios'
@@ -2099,7 +2101,7 @@ function navigate(page) {
     representantes: renderRepresentantes, produtos: renderProdutos,
     faturamento: renderFaturamento, comissoes: renderComissoes,
     recebiveis: renderRecebiveis, pagar: renderPagar, fluxo: renderFluxo, conciliacao: renderConciliacao, vendas: renderVendas, estoques: renderEstoques, naturezas: renderNaturezas,
-    compras: renderCompras, banco: renderBanco,
+    compras: renderCompras, banco: renderBanco, notasfiscais: renderNotasFiscais,
     relatorios: renderRelatorios,
     importacao: renderImportacao,
     automacao: renderAutomacao,
@@ -12993,7 +12995,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.392","2026-11-29 11:26","Compras: 🔁 busca automática dos XMLs no FinPro a cada 30 min (notas do mês; nos 5 primeiros dias também do mês anterior), enquanto o PinkPoa estiver aberto — liga/desliga em ☁ XML pela API; ligada para o administrador"],
+const ALTERACOES=[["2.14.393","2026-11-29 11:29","📄 menu Notas fiscais · XML e DANFE (abaixo de Banco): notas emitidas e recebidas do FinPro por mês, com ⬇ XML e 📄 DANFE de cada nota e atalho para importar em Compras"],
+  ["2.14.392","2026-11-29 11:26","Compras: 🔁 busca automática dos XMLs no FinPro a cada 30 min (notas do mês; nos 5 primeiros dias também do mês anterior), enquanto o PinkPoa estiver aberto — liga/desliga em ☁ XML pela API; ligada para o administrador"],
   ["2.14.391","2026-11-29 20:00","Compras: com milhares de notas a cópia extra no navegador não cabe mais — deixa de dar o erro 'Não consegui salvar compras (armazenamento cheio?)'; as notas continuam salvas no servidor e no aparelho"],
   ["2.14.390","2026-11-29 19:00","🏦 menu Banco: Saldos (por conta e empresa, dia a dia), Extratos (período, conta, entradas/saídas, Excel, levar para a Conciliação) e Notas fiscais (XML e DANFE) direto da API do FinPro — só RM FASHION e RK"],
   ["2.14.389","2026-11-29 18:00","Compras: botão ☁ XML pela API (FinPro) e 🧾 Ver notas · XML e PDF junto de XML/PDF/Planilha; opção ▴ ocultar a área de importação (o sistema lembra)"],
@@ -15717,6 +15720,20 @@ async function _bkBase(){
   const okE=new Set(emps.filter(e=>_BAPI_PINK_CNPJ.some(c=>c.slice(0,8)===String(e.cnpj||'').replace(/\D/g,'').slice(0,8))).map(e=>String(e.id)));
   const sig={}; emps.forEach(e=>sig[e.id]=e.sigla||e.nome||e.id);
   window._bkCache={t:Date.now(), emps:emps.filter(e=>okE.has(String(e.id))), contas:contas.filter(c=>okE.has(String(c.empresaId))), sig}; return window._bkCache;
+}
+// v2.14.393: menu próprio "Notas fiscais · XML e DANFE" — mesma busca do FinPro (emitidas/recebidas, ⬇ XML, 📄 DANFE)
+function renderNotasFiscais(){
+  const el=document.getElementById('content'); const pode=_ehAdmin()||(_acoes('compras')||{}).incluir;
+  const c=(typeof _fpxCfg==='function')?_fpxCfg():{};
+  el.innerHTML=`<div style="text-transform:none">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;font-size:12.5px;color:var(--gray-5)">
+      📄 Notas fiscais eletrônicas (NF-e) que o FinPro baixou da SEFAZ — escolha <b>emitidas</b> (vendas) ou <b>recebidas</b> (compras), o mês, e baixe o <b>XML</b> ou o <b>DANFE</b> de cada nota.
+      <span style="margin-left:auto">☁ direto da API do FinPro · só RM FASHION e RK</span></div>
+    <div class="card" style="padding:16px">${_nfHtml(_nfPodeEmitidas()?'emitida':'recebida')}</div>
+    ${pode?`<div style="margin-top:12px;font-size:12px;color:var(--gray-5);display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      🛒 As notas de compra também entram no módulo Compras${c.on?` — 🔁 sozinhas a cada ${_FPX_MIN} min (última: ${_fpxQuando(c.ult)})`:''}.
+      <button class="btn btn-secondary btn-sm" onclick="fpXmlAbrir()">☁ Importar em Compras agora</button></div>`:''}</div>`;
+  setTimeout(()=>{ try{ nfBuscarFinpro(); }catch(e){} }, 50);   // já abre com o mês escolhido
 }
 function renderBanco(){
   const el=document.getElementById('content'); const B=window._bk=window._bk||{aba:'saldos'};
