@@ -566,7 +566,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.411</span>
+      ">v2.14.412</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -12925,10 +12925,10 @@ function cardRoboAudience(){
           ['<b>🏦 Banco › 📄 Extratos</b>','lançamentos por período/conta, Excel e <b>💾 Salvar na Conciliação</b>: grava o extrato em Conciliação › Extrato do banco <b>com o saldo após cada lançamento</b> (saldo diário do FinPro) — alimenta o Saldo no fim, o saldo dia a dia e o saldo dos bancos no fluxo; o mesmo período da mesma conta é substituído, sem duplicar. Atalhos de período (este mês, mês anterior, 30/90 dias, este ano); data final antes da inicial é trocada sozinha; até ~1 ano por consulta'],
           ['<b>🏦 Banco › 🔁 Pagamentos × saídas</b>','títulos pagos do Contas a Pagar × débitos do extrato: 1:1 (mesmo valor, ±N dias, prefere CNPJ), em lote (soma do dia), tarifas/aplicações à parte; saída sem pagamento e pago sem saída; Excel'],
           ['<b>📄 Notas fiscais · XML e DANFE</b>','NF-e emitidas e recebidas por período (de/até, vários meses); ⬇ XML e 📄 DANFE de cada nota; 💾 Salvar no PinkPoa (grava as recebidas em Compras, sem duplicar); resumo com somas por fornecedor, por dia/mês e por tipo de natureza (abre os fornecedores); filtro de natureza com seleção múltipla'],
-          ['<b>🛒 Compras</b>','quadro <b>📥 Importar notas</b> com 3 grupos: 📄 Arquivos do computador (XML, PDF/DANFE, planilha, pasta), ☁ FinPro (Buscar e importar as NF-e recebidas; 🔁 busca automática a cada 30 min enquanto o PinkPoa estiver aberto) e 📈 Relatório; a <b>Empresa</b> (à direita) escolhe de qual empresa as notas são lidas, e o aviso amarelo mostra as notas de outras empresas já carregadas (🧹 Tirar do sistema). ▴ recolher deixa só a barra. Abaixo: 🔽 Filtros em cartões (Busca e fornecedor · Período · Tipo e custo · Grupo), com as etiquetas dos filtros ativos (✕ tira um, ✕ limpar tudo tira todos), e ⚡ Atalhos e 🛠 Ferramentas (Auditoria, Chaves em lote, Agrupar e Excluir fornecedor).'],
+          ['<b>🛒 Compras</b>','quadro <b>📥 Importar notas</b> com 3 grupos: 📄 Arquivos do computador (XML, PDF/DANFE, planilha, pasta), ☁ FinPro (Buscar e importar as NF-e recebidas; ☁ Buscar o ano inteiro; 🔁 busca automática a cada 30 min enquanto o PinkPoa estiver aberto — na primeira vez de cada ano ela completa o ano inteiro sozinha, depois mantém o mês) e 📈 Relatório; a <b>Empresa</b> (à direita) escolhe de qual empresa as notas são lidas, e o aviso amarelo mostra as notas de outras empresas já carregadas (🧹 Tirar do sistema). ▴ recolher deixa só a barra. Abaixo: 🔽 Filtros em cartões (Busca e fornecedor · Período · Tipo e custo · Grupo), com as etiquetas dos filtros ativos (✕ tira um, ✕ limpar tudo tira todos), e ⚡ Atalhos e 🛠 Ferramentas (Auditoria, Chaves em lote, Agrupar e Excluir fornecedor).'],
           ['<b>🛒 Compras › 📂 Grupos</b>','cada item é classificado pelo <b>NCM e pela descrição</b> (tecidos, aviamentos, embalagem, produto acabado, ferramentas/máquinas, serviços, material de consumo). O que sobra em OUTROS aparece em <b>🔎 Revisar OUTROS</b>: escolha o grupo (e o subgrupo, se quiser) e se a regra vale para <b>esta descrição</b> ou <b>todo o NCM</b> — vale também para as notas que chegarem depois. <b>📋 Regras salvas</b> lista tudo, com ✕ para desfazer. As regras ficam no servidor (todos os usuários).'],
           ['<b>🛒 Compras › 🗂 Por coleção</b>','fecha as compras (tecido + aviamento, ou só tecido, ou tudo) <b>por coleção</b>: peças, R$ de tecido e aviamento, <b>R$ por peça</b>, metros e <b>m por peça</b>. Cada nota entra na coleção: marcada à mão › <b>coleção escrita na nota</b> ("COLECAO INVERNO 27") › <b>mesmo pedido do fornecedor</b> de uma nota com coleção › senão <b>rateio pelo histórico</b>: coleções que faturaram peças da mesma família de tecido de 1 a 4 meses depois da compra (prazo ajustável), na proporção das peças. A coluna "certa" mostra quanto do valor tem coleção certa. Clique na coleção: por família e as notas, com troca manual da coleção da nota. Botão <b>☁ Buscar o ano inteiro no FinPro</b> traz todas as notas de compra do ano, mês a mês (também no quadro Importar notas).'],
-          ['<b>🛒 Compras › ↩ Devoluções</b>','quantas devoluções e quanto, <b>por dia, mês ou ano</b> e <b>por fornecedor</b>, com % sobre as compras do mesmo período/fornecedor. Soma as notas de devolução recebidas por XML e as <b>devoluções para fornecedor emitidas pela Pink</b> no Audience (faturamento vp1252ex, naturezas DV1/DVP). Devolução de <b>cliente</b> não entra aqui: vai para o Faturamento.'],
+          ['<b>🛒 Compras › ↩ Devoluções</b>','quantas devoluções e quanto, <b>por dia, mês ou ano</b> e <b>por fornecedor</b>, com % sobre as compras do mesmo período/fornecedor. Soma as notas de devolução recebidas por XML e as <b>devoluções para fornecedor emitidas pela Pink</b> no Audience (faturamento vp1252ex, naturezas DV1/DVP). Devolução de <b>cliente</b> não entra aqui: vai para o Faturamento. Os quadros Devoluções e Líquido do topo de Compras usam as mesmas devoluções.'],
           ['<b>🛒 Compras › notas (XML)</b>','o leitor guarda as <b>observações da nota</b>, o <b>número do pedido</b> e a <b>coleção</b> quando o fornecedor escreve (ex.: "COLECAO INVERNO 27") — vale para as notas lidas a partir desta versão (as antigas ganham ao buscar de novo no FinPro).'],
           ['<b>🛒 Compras › 🧵 Tecido por peça</b>','<b>quantos metros (e kg) de tecido vão em cada peça</b>: tecido comprado no período (notas, grupo TECIDOS) ÷ peças <b>faturadas</b> ou <b>vendidas</b> do arquivo <b>vp3577ex</b>, por <b>família de tecido</b> (a Família do produto no Audience, ex.: FT 2004, MALHA NOBU, SANDALO). <b>Tecido</b>: <b>consumo</b> = saídas de estoque das matérias-primas (<b>vp3353ex</b>, importado em Importação › 🧵 Matérias-primas) — padrão quando houver o arquivo — ou <b>compras</b> = notas (malha comprada em kg é convertida para metros pelo rendimento do cadastro). Mostra também o estoque de tecido de hoje. O tecido entra na família cujo nome aparece na descrição (ou com nome parecido — marcado "confira"); o que não for reconhecido aparece em ⚠ Tecido sem família identificada para ligar uma vez (fica salvo). Clique na família: notas de tecido × referências que usam o tecido. É média aproximada (compra antes da venda, estoque e perda no corte) — use períodos longos (12 meses ou a coleção).']])}
         <div style="font-size:12px;color:#92400e;margin-top:6px">⚠ Notas de <b>venda</b> (emitidas) da Pink Poá: a SEFAZ não devolve as notas emitidas pela própria empresa e o FinPro só lê as emitidas de uma pasta da rede (hoje a da Total Química). Para ter os XMLs de venda é preciso exportá-los do Audience (programa ainda a localizar — use o Windows Sandbox acima).</div>
@@ -13076,7 +13076,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.411","2026-11-29 22:26","Compras: 🗂 Por coleção (compras fechadas por coleção pela coleção escrita na nota, pelo pedido, à mão ou rateio pelo histórico de vendas da mesma família de tecido; R$ e metros por peça) e ☁ Buscar o ano inteiro no FinPro"],
+const ALTERACOES=[["2.14.412","2026-11-29 22:30","Compras: quadros Devoluções e Líquido somam as devoluções para fornecedor emitidas pela Pink (DV1/DVP); busca automática do FinPro completa o ano inteiro sozinha na primeira vez e depois mantém o mês"],
+  ["2.14.411","2026-11-29 22:26","Compras: 🗂 Por coleção (compras fechadas por coleção pela coleção escrita na nota, pelo pedido, à mão ou rateio pelo histórico de vendas da mesma família de tecido; R$ e metros por peça) e ☁ Buscar o ano inteiro no FinPro"],
   ["2.14.410","2026-11-29 22:16","Compras: ↩ Devoluções com resumo por dia/mês/ano e por fornecedor (% sobre compras), somando as devoluções para fornecedor emitidas pela Pink (DV1/DVP); notas guardam observações, pedido e coleção quando o fornecedor informa"],
   ["2.14.409","2026-11-29 22:03","Importação: 🧵 Matérias-primas (vp3353ex: cadastro, rendimento, custos, estoque e movimentos); Tecido por peça com consumo real (saídas de estoque), kg convertido em metros e estoque de tecido; robô gera o vp3353ex todo dia"],
   ["2.14.408","2026-11-29 21:41","Compras › 🧵 Tecido por peça: metros e kg de tecido comprados ÷ peças faturadas ou vendidas (vp3577ex) por família de tecido, R$ de tecido por peça, detalhe com notas e referências, e ligação manual de tecidos sem família"],
@@ -16430,7 +16431,7 @@ function _fpxQuando(t){ return t?new Date(t).toLocaleString('pt-BR',{day:'2-digi
 function _fpxLinha(){ const c=_fpxCfg(); if(!_fpxPode()) return '';
   return `<label style="display:flex;gap:8px;align-items:flex-start;font-size:12.5px;padding:8px 10px;border:1px solid var(--gray-2);border-radius:var(--radius);margin-top:10px;cursor:pointer;text-transform:none">
     <input type="checkbox" ${c.on?'checked':''} onchange="_fpxLigar(this.checked)" style="margin-top:2px">
-    <span>🔁 <b>Buscar sozinho a cada ${_FPX_MIN} minutos</b> (notas do mês atual; nos 5 primeiros dias do mês, também do mês anterior), enquanto o PinkPoa estiver aberto neste computador.
+    <span>🔁 <b>Buscar sozinho a cada ${_FPX_MIN} minutos</b> — na primeira vez completa o <b>ano inteiro</b> (${c.anoOk===String(new Date().getFullYear())?'✅ '+c.anoOk+' já completo':'ainda não completo'}); depois o mês atual (nos 5 primeiros dias, também o anterior), enquanto o PinkPoa estiver aberto neste computador.
     <br><span style="color:var(--gray-5)">Última busca automática: <b>${_fpxQuando(c.ult)}</b>${c.res?' — '+_nvEsc(c.res):''}${c.on&&c.ult?' · próxima por volta de '+_fpxQuando(c.ult+_FPX_MIN*60000):''}</span></span></label>`; }
 function _fpxLigar(on){ const c=_fpxCfg(); c.on=on?1:0; _fpxGrava(c); toast(on?`Busca automática ligada — a cada ${_FPX_MIN} min`:'Busca automática desligada'); if(on) setTimeout(()=>_fpxRodar(true),500); }
 let _fpxRodando=false;
@@ -16442,11 +16443,14 @@ async function _fpxRodar(forcar){
   if(!forcar && c.ult && Date.now()-c.ult < _FPX_MIN*60000) return;
   _fpxRodando=true; c.ult=Date.now(); c.res='buscando…'; _fpxGrava(c);   // marca já (outra aba não repete)
   try{
-    const h=new Date(), meses=[h.toISOString().slice(0,7)];
+    const h=new Date(), ano=String(h.getFullYear()), hoje=h.toISOString().slice(0,7); let meses=[hoje];
     if(h.getDate()<=5) meses.unshift(new Date(h.getFullYear(),h.getMonth()-1,15).toISOString().slice(0,7));
-    let nv=0, at=0, er=0;
-    for(const m of meses){ const r=await _fpXmlImportar(m); nv+=r.novos; at+=r.atual; er+=r.erros; }
-    c.res=`${nv} nova(s), ${at} conferida(s)${er?`, ${er} com erro`:''}`; _fpxGrava(c);
+    // v2.14.412: na primeira vez do ano, completa o ANO INTEIRO sozinho (jan até hoje); depois segue só com o mês
+    const completar=c.anoOk!==ano; if(completar){ meses=[]; for(let m=1;m<=12;m++){ const k=ano+'-'+String(m).padStart(2,'0'); if(k<=hoje) meses.push(k); } }
+    let nv=0, at=0, er=0, falhou=false;
+    for(const m of meses){ try{ const r=await _fpXmlImportar(m); nv+=r.novos; at+=r.atual; er+=r.erros; }catch(e){ falhou=true; if(!completar) throw e; } }
+    if(completar && !falhou){ c.anoOk=ano; }
+    c.res=`${completar?'ano '+ano+' completo — ':''}${nv} nova(s), ${at} conferida(s)${er?`, ${er} com erro`:''}${falhou?' (algum mês falhou; tenta de novo na próxima)':''}`; _fpxGrava(c);
     if(nv){ toast(`🔁 FinPro: ${nv} nota(s) nova(s) em Compras`); if(typeof CURRENT_PAGE!=='undefined' && CURRENT_PAGE==='compras') renderCompras(); }
   }catch(e){ c.res='erro: '+(e&&e.message||e); _fpxGrava(c); console.warn('busca automática FinPro', e); }
   finally{ _fpxRodando=false; }
@@ -16518,11 +16522,18 @@ function _cmpFiltroTags(f, fornOpts){
     +`<button class="btn btn-secondary btn-sm" style="margin-left:4px" onclick="window._cmpFGrupo='';window._cmpFSub='';['cmp-f-busca','cmp-f-forn','cmp-f-ano','cmp-f-mes','cmp-f-mes-fim','cmp-f-tipo','cmp-f-custo','cmp-f-grupo','cmp-f-subgrupo'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});renderCompras()">✕ limpar tudo</button>`;
 }
 // v2.14.410: ↩ DEVOLUÇÕES — quantas e quanto, por dia / mês / ano e por fornecedor, com % sobre as compras (segue os filtros da tela)
+function _cmpDevFatLista(){
+  const f=_cmpFiltros(); if(f.tipo && f.tipo!=='devolucao') return [];
+  const cliNome=cod=>{ const c=(DB.clientes||[]).find(x=>String(x.codigo)===String(cod)); return c?{nome:c.razao_social||c.nome_fantasia||('Cód. '+cod), cnpj:String(c.cnpj||c.cpf_cnpj||'').replace(/\D/g,'')}:{nome:'Cód. '+cod, cnpj:''}; };
+  return (DB.faturamento||[]).filter(r=>{ if(r.tp!=='devol_compra' || r.sit==='C') return false; const d=String(r.dt||''), mm=d.slice(5,7);
+      if(f.ano && d.slice(0,4)!==String(f.ano)) return false;
+      if(f.mesFim){ const ini=f.mes||'01'; if(mm<ini||mm>f.mesFim) return false; } else if(f.mes && mm!==f.mes) return false;
+      if(f.busca||f.forn){ const c=cliNome(r.cli); const hay=(c.nome+' '+c.cnpj+' '+r.nf).toLowerCase(); if(f.busca && !hay.includes(f.busca)) return false; if(f.forn && _fornKey({nome:c.nome,cnpj:c.cnpj})!==f.forn) return false; }
+      return true; })
+    .map(r=>{ const c=cliNome(r.cli); return {fonte:'fat', chave:'fat_'+r.fil+'_'+r.nf, nNF:r.nf, dataBR:String(r.dt||'').split('-').reverse().join('/'), dhEmi:r.dt, natOp:r.nat, forn:{nome:c.nome, cnpj:c.cnpj}, totais:{vNF:Math.abs(+r.vn||+r.vb||0)}, itens:[]}; });
+}
 function _cmpDevolResumo(devol0, notas){
-  // + devoluções da Pink PARA o fornecedor, emitidas pelo Audience (faturamento vp1252ex, naturezas DV1/DVP → tp 'devol_compra')
-  const f=_cmpFiltros(), cliNome=cod=>{ const c=(DB.clientes||[]).find(x=>String(x.codigo)===String(cod)); return c?{nome:c.razao_social||c.nome_fantasia||('Cód. '+cod), cnpj:String(c.cnpj||c.cpf_cnpj||'').replace(/\D/g,'')}:{nome:'Cód. '+cod, cnpj:''}; };
-  const okF=r=>{ const d=String(r.dt||''); if(f.ano && d.slice(0,4)!==String(f.ano)) return false; if(f.busca){ const c=cliNome(r.cli); if(!(c.nome+' '+c.cnpj+' '+r.nf).toLowerCase().includes(f.busca)) return false; } return true; };
-  const fat=(DB.faturamento||[]).filter(r=>r.tp==='devol_compra' && r.sit!=='C' && okF(r)).map(r=>{ const c=cliNome(r.cli); return {fonte:'fat', chave:'fat_'+r.fil+'_'+r.nf, nNF:r.nf, dataBR:String(r.dt||'').split('-').reverse().join('/'), dhEmi:r.dt, natOp:r.nat, forn:{nome:c.nome, cnpj:c.cnpj}, totais:{vNF:Math.abs(+r.vn||+r.vb||0)}, itens:[]}; });
+  const fat=_cmpDevFatLista();
   const devol=devol0.concat(fat); window._cmpDevFat=fat;
   if(!devol.length) return '<div style="font-size:12px;color:var(--gray-5);margin:8px 0">Nenhuma devolução no filtro — nem nota de devolução recebida (XML), nem devolução para fornecedor emitida pelo Audience (naturezas DV1/DVP do faturamento).</div>';
   const D=window._cmpDv=window._cmpDv||{per:'mes'}; const per=D.per, V=n=>Number((n.totais||{}).vNF)||0;
@@ -17943,7 +17954,8 @@ function renderCompras(){
   const compras=notas.filter(n=>n.tipo==='compra' && _match(n));
   const devol=notas.filter(n=>n.tipo==='devolucao' && _match(n));
   const totComprado=compras.reduce((s,n)=>s+_nv(n),0);
-  const totDevol=devol.reduce((s,n)=>s+_nv(n),0);
+  const _devFat=_itemF?[]:_cmpDevFatLista();   // v2.14.412: devoluções para fornecedor emitidas pela Pink (DV1/DVP)
+  const totDevol=devol.reduce((s,n)=>s+_nv(n),0)+_devFat.reduce((s,n)=>s+n.totais.vNF,0);
   const totLiq=totComprado-totDevol;
   const cc=_comprasContaCorrente(notasCC);
   const nForn=new Set(notas.filter(_match).map(n=>_fornKey(n.forn))).size;
@@ -18220,7 +18232,7 @@ function renderCompras(){
     <div class="kpi-grid" style="grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:16px">
       <div class="kpi-card pink"><div class="kpi-label">Notas</div><div class="kpi-value">${_ci(notas.length)}</div><div class="kpi-sub">${_ci(compras.length)} compra · ${_ci(devol.length)} devol.${(()=>{const fr=notas.filter(n=>n.tipo==='frete');return fr.length?` · ${_ci(fr.length)} frete (${_cf(fr.reduce((a,n)=>a+((n.totais||{}).vNF||0),0))})`:'';})()}</div></div>
       <div class="kpi-card green"><div class="kpi-label">Total Comprado</div><div class="kpi-value" style="font-size:18px">${_cf(totComprado)}</div><div class="kpi-sub">custo real (NF-e)</div></div>
-      <div class="kpi-card amber"><div class="kpi-label">Devoluções</div><div class="kpi-value" style="font-size:18px">${_cf(totDevol)}</div><div class="kpi-sub">produto retornado</div></div>
+      <div class="kpi-card amber"><div class="kpi-label">Devoluções</div><div class="kpi-value" style="font-size:18px">${_cf(totDevol)}</div><div class="kpi-sub">${_devFat.length?(devol.length+_devFat.length)+' nota(s) · '+_devFat.length+' emitida(s) pela Pink':'produto retornado'}</div></div>
       <div class="kpi-card" style="border-left:3px solid #E8368F"><div class="kpi-label">Líquido</div><div class="kpi-value" style="font-size:18px;color:#E8368F">${_cf(totLiq)}</div><div class="kpi-sub">comprado − devol.</div></div>
       <div class="kpi-card blue"><div class="kpi-label">Fornecedores</div><div class="kpi-value">${_ci(nForn)}</div><div class="kpi-sub">na conta corrente</div></div>
       <div class="kpi-card"><div class="kpi-label">Custo Direto</div><div class="kpi-value" style="font-size:18px">${_cf(custoDir)}</div><div class="kpi-sub">${totComprado?(custoDir/totComprado*100).toFixed(0):0}% · tecido+aviam.</div></div>
