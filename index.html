@@ -566,7 +566,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.403</span>
+      ">v2.14.404</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -12882,6 +12882,7 @@ function cardRoboAudience(){
         </ol>
         <div style="font-weight:700;margin:10px 0 4px">O que usa o FinPro</div>
         ${tab(['Onde','O que faz'],[
+          ['<b>🏦 Banco › contas</b>','caixinhas no topo do Banco: a conta <b>desmarcada fica fora de tudo</b> — painel, saldos, saldo mês a mês, extratos, pagamentos × saídas e o que vai para a Conciliação (é a mesma marca "usar" da 🔌 Integração bancária). Vale para todos os usuários (salva no servidor).'],
           ['<b>🏦 Banco › 📊 Painel do período</b>','saldo inicial, entradas, saídas, resultado, saldo final; gráfico do saldo diário com entradas/saídas; maiores entradas e saídas por categoria (clique abre os lançamentos); por empresa'],
           ['<b>🏦 Banco › 💰 Saldos</b>','último saldo de cada conta (disponível, bloqueado, investido) e o saldo dia a dia'],
           ['<b>🏦 Banco › 📅 Saldo mês a mês</b>','abertura, entradas, saídas e fechamento de cada mês = <b>conta corrente + aplicações</b> (ContaMax, CDB, fundos). Aplicação e resgate não contam como entrada/saída (o rendimento creditado, ex. RENTAB.INVEST FACIL, conta como entrada). Calculado de trás para frente a partir do saldo de hoje; a conta corrente é <b>conferida com a coluna Saldo do extrato importado</b> na Conciliação (quadro 🔎 com saldo real × calculado). Mês sem extrato aparece "—".'],
@@ -13034,7 +13035,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.403","2026-11-29 13:27","Banco › Extratos: 💾 Salvar na Conciliação com o saldo após cada lançamento (saldo diário do FinPro) — também na busca automática da Conciliação; rendimento da Invest Fácil conta como entrada no saldo mês a mês"],
+const ALTERACOES=[["2.14.404","2026-11-29 13:32","Banco: escolher as contas no topo — a conta desmarcada fica fora de todo o saldo, extratos, painel, pagamentos × saídas e da Conciliação"],
+  ["2.14.403","2026-11-29 13:27","Banco › Extratos: 💾 Salvar na Conciliação com o saldo após cada lançamento (saldo diário do FinPro) — também na busca automática da Conciliação; rendimento da Invest Fácil conta como entrada no saldo mês a mês"],
   ["2.14.402","2026-11-29 13:19","Banco: saldo mês a mês conferido com o saldo real do extrato importado (quadro 🔎 real × calculado); atalhos de período e datas invertidas corrigidas em Extratos, Pagamentos × saídas e Painel; manual: Windows Sandbox (passo a passo + arquivos) e tudo que usa o FinPro"],
   ["2.14.401","2026-11-29 12:55","Banco › Saldo mês a mês: saldo = conta corrente + aplicações (ContaMax automática, CDB, fundos); aplicações e resgates não entram em Entradas e Saídas; linhas com conta corrente, aplicações e aplicado − resgatado no mês"],
   ["2.14.400","2026-11-29 12:51","atualizar a página (F5) mantém a tela em que você estava, em vez de voltar ao Dashboard"],
@@ -15879,11 +15881,33 @@ function _nfDanfe(i){
 }
 // v2.14.390: 🏦 MENU BANCO — saldos, extratos e notas fiscais (XML/DANFE) direto da API do FinPro (RM FASHION / RK)
 async function _bkBase(){
-  if(window._bkCache && Date.now()-window._bkCache.t<300000) return window._bkCache;
+  if(window._bkCache && Date.now()-window._bkCache.t<300000) return _bkFiltrada(window._bkCache);
   const emps=_bapiArr(await _bapiGet('/bancos/empresas',{})), contas=_bapiArr(await _bapiGet('/bancos/contas',{}));
   const okE=new Set(emps.filter(e=>_BAPI_PINK_CNPJ.some(c=>c.slice(0,8)===String(e.cnpj||'').replace(/\D/g,'').slice(0,8))).map(e=>String(e.id)));
   const sig={}; emps.forEach(e=>sig[e.id]=e.sigla||e.nome||e.id);
-  window._bkCache={t:Date.now(), emps:emps.filter(e=>okE.has(String(e.id))), contas:contas.filter(c=>okE.has(String(c.empresaId))), sig}; return window._bkCache;
+  window._bkCache={t:Date.now(), emps:emps.filter(e=>okE.has(String(e.id))), contas:contas.filter(c=>okE.has(String(c.empresaId))), sig}; return _bkFiltrada(window._bkCache);
+}
+// v2.14.404: conta desmarcada fica FORA de tudo (painel, saldos, mês a mês, extratos, pagamentos e a Conciliação)
+function _bkForaSet(){ return new Set((_bapiContas()||[]).filter(c=>c.usar===false).map(c=>String(c.id))); }
+function _bkFiltrada(b){ const fora=_bkForaSet(); return Object.assign({}, b, {todas:b.contas, contas:b.contas.filter(c=>!fora.has(String(c.id)))}); }
+async function _bkContaTog(id, on){
+  const todas=((window._bkCache||{}).contas||[]);
+  // a lista da Integração bancária precisa ter TODAS as contas (senão a Conciliação ficaria só com as que foram mexidas aqui)
+  if(todas.some(c=>!_bapiContas().some(x=>String(x.id)===String(c.id)))){ try{ await _bapiContasPink(); }catch(e){} }
+  const a=_bapiContas();
+  todas.forEach(c=>{ if(!a.some(x=>String(x.id)===String(c.id))) a.push({id:String(c.id), banco:c.banco||c.bancoNome||'', ag:c.agencia||'', ct:c.conta||'', nome:'', usar:true}); });
+  const o=a.find(x=>String(x.id)===String(id)); if(o) o.usar=!!on; _bapiContasSet(a);
+  if(!todas.some(c=>(a.find(x=>String(x.id)===String(c.id))||{}).usar!==false)) toast('Nenhuma conta marcada — marque pelo menos uma','error');
+  try{ _asAgendar(); }catch(e){}
+  renderBanco();
+}
+async function _bkContasSel(){
+  const el=document.getElementById('bk-contas-sel'); if(!el) return;
+  try{ const b=await _bkBase(), fora=_bkForaSet();
+    el.innerHTML=`<span style="font-size:12px;color:var(--gray-5)">🏦 Contas:</span>`+b.todas.map(c=>{ const on=!fora.has(String(c.id)), nome=(b.sig[c.empresaId]||'')+' · '+(c.bancoNome||c.banco||'')+' '+(c.agencia||'')+'/'+(c.conta||'');
+      return `<label title="${on?'Desmarque para deixar esta conta fora de todo o Banco e da Conciliação':'Fora do saldo, extratos e Conciliação — marque para voltar'}" style="display:inline-flex;gap:5px;align-items:center;font-size:12px;padding:3px 9px;border:1px solid ${on?'var(--pink)':'var(--gray-2)'};border-radius:14px;cursor:pointer;background:${on?'#fdf2f8':'var(--gray-1)'};${on?'':'color:var(--gray-4);text-decoration:line-through'}"><input type="checkbox" ${on?'checked':''} onchange="_bkContaTog('${_nvEsc(String(c.id))}',this.checked)">${_nvEsc(nome)}</label>`; }).join('')
+      +(fora.size?`<span style="font-size:11.5px;color:#92400e">${fora.size} conta(s) fora de todo o Banco e da Conciliação</span>`:'');
+  }catch(e){ el.innerHTML=''; }
 }
 // v2.14.393: menu próprio "Notas fiscais · XML e DANFE" — mesma busca do FinPro (emitidas/recebidas, ⬇ XML, 📄 DANFE)
 function renderNotasFiscais(){
@@ -15907,8 +15931,9 @@ function renderBanco(){
   el.innerHTML=`<div style="text-transform:none">
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">${abas.map(([k,t])=>`<button class="btn ${B.aba===k?'btn-primary':'btn-secondary'}" onclick="window._bk.aba='${k}';renderBanco()">${t}</button>`).join('')}
       <span style="margin-left:auto;font-size:12px;color:var(--gray-5)">☁ direto da API do FinPro · só RM FASHION e RK</span></div>
+    <div id="bk-contas-sel" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:-4px 0 12px"></div>
     <div class="card" style="padding:16px" id="bk-area">Carregando…</div></div>`;
-  const a=document.getElementById('bk-area');
+  const a=document.getElementById('bk-area'); _bkContasSel();
   if(B.aba==='notas'){ a.innerHTML=_nfHtml(_nfPodeEmitidas()?'emitida':'recebida')+((_ehAdmin()||(_acoes('compras')||{}).incluir)?`<div style="margin-top:12px;font-size:12px;color:var(--gray-5)">Para gravar as notas de compra no módulo Compras: <button class="btn btn-secondary btn-sm" onclick="fpXmlAbrir()">☁ Importar XML em Compras</button></div>`:''); return; }
   if(B.aba==='extratos') return _bkExtratos(a);
   if(B.aba==='meses') return _bkMeses(a);
