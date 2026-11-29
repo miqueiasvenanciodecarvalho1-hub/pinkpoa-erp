@@ -566,7 +566,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.404</span>
+      ">v2.14.405</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -12889,7 +12889,7 @@ function cardRoboAudience(){
           ['<b>🏦 Banco › 📄 Extratos</b>','lançamentos por período/conta, Excel e <b>💾 Salvar na Conciliação</b>: grava o extrato em Conciliação › Extrato do banco <b>com o saldo após cada lançamento</b> (saldo diário do FinPro) — alimenta o Saldo no fim, o saldo dia a dia e o saldo dos bancos no fluxo; o mesmo período da mesma conta é substituído, sem duplicar. Atalhos de período (este mês, mês anterior, 30/90 dias, este ano); data final antes da inicial é trocada sozinha; até ~1 ano por consulta'],
           ['<b>🏦 Banco › 🔁 Pagamentos × saídas</b>','títulos pagos do Contas a Pagar × débitos do extrato: 1:1 (mesmo valor, ±N dias, prefere CNPJ), em lote (soma do dia), tarifas/aplicações à parte; saída sem pagamento e pago sem saída; Excel'],
           ['<b>📄 Notas fiscais · XML e DANFE</b>','NF-e emitidas e recebidas por período (de/até, vários meses); ⬇ XML e 📄 DANFE de cada nota; 💾 Salvar no PinkPoa (grava as recebidas em Compras, sem duplicar); resumo com somas por fornecedor, por dia/mês e por tipo de natureza (abre os fornecedores); filtro de natureza com seleção múltipla'],
-          ['<b>🛒 Compras</b>','☁ XML pela API: importa as NF-e recebidas do mês; 🔁 busca automática a cada 30 min enquanto o PinkPoa estiver aberto (liga/desliga na mesma janela)']])}
+          ['<b>🛒 Compras</b>','quadro <b>📥 Importar notas</b> com 3 grupos: 📄 Arquivos do computador (XML, PDF/DANFE, planilha, pasta), ☁ FinPro (Buscar e importar as NF-e recebidas; 🔁 busca automática a cada 30 min enquanto o PinkPoa estiver aberto) e 📈 Relatório; a <b>Empresa</b> (à direita) escolhe de qual empresa as notas são lidas, e o aviso amarelo mostra as notas de outras empresas já carregadas (🧹 Tirar do sistema). ▴ recolher deixa só a barra. Abaixo: 🔎 Filtros, ⚡ Atalhos e 🛠 Ferramentas (Auditoria, Chaves em lote, Agrupar e Excluir fornecedor).']])}
         <div style="font-size:12px;color:#92400e;margin-top:6px">⚠ Notas de <b>venda</b> (emitidas) da Pink Poá: a SEFAZ não devolve as notas emitidas pela própria empresa e o FinPro só lê as emitidas de uma pasta da rede (hoje a da Total Química). Para ter os XMLs de venda é preciso exportá-los do Audience (programa ainda a localizar — use o Windows Sandbox acima).</div>
         <div style="font-size:12px;color:var(--gray-5);margin-top:6px">Mensagens: "falta a chave"/"falta a variável FINPRO_API_KEY" = passo 2; "FinPro: chave não reconhecida/desativada" = chave errada ou revogada; "não tem o acesso…" = marcar o acesso na chave; nenhuma conta/nota = empresas da chave sem CNPJ no FinPro.</div>`)}
       ${sec('▶️ Rodar à mão', `Na máquina virtual, PowerShell:${bloco('powershell -ExecutionPolicy Bypass -File C:\\PINKPOA\\gerar_tudo.ps1               # rotina diária\npowershell -ExecutionPolicy Bypass -File C:\\PINKPOA\\gerar_tudo.ps1 -Completo     # todos os programas\npowershell -ExecutionPolicy Bypass -File C:\\PINKPOA\\gerar_tudo.ps1 -Somente vp1352ex')}
@@ -13035,7 +13035,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.404","2026-11-29 13:32","Banco: escolher as contas no topo — a conta desmarcada fica fora de todo o saldo, extratos, painel, pagamentos × saídas e da Conciliação"],
+const ALTERACOES=[["2.14.405","2026-11-29 13:36","Compras: área de importação reorganizada (Arquivos | FinPro | Relatório, empresa à direita, aviso das notas de outras empresas) e filtros separados de atalhos e ferramentas"],
+  ["2.14.404","2026-11-29 13:32","Banco: escolher as contas no topo — a conta desmarcada fica fora de todo o saldo, extratos, painel, pagamentos × saídas e da Conciliação"],
   ["2.14.403","2026-11-29 13:27","Banco › Extratos: 💾 Salvar na Conciliação com o saldo após cada lançamento (saldo diário do FinPro) — também na busca automática da Conciliação; rendimento da Invest Fácil conta como entrada no saldo mês a mês"],
   ["2.14.402","2026-11-29 13:19","Banco: saldo mês a mês conferido com o saldo real do extrato importado (quadro 🔎 real × calculado); atalhos de período e datas invertidas corrigidas em Extratos, Pagamentos × saídas e Painel; manual: Windows Sandbox (passo a passo + arquivos) e tudo que usa o FinPro"],
   ["2.14.401","2026-11-29 12:55","Banco › Saldo mês a mês: saldo = conta corrente + aplicações (ContaMax automática, CDB, fundos); aplicações e resgates não entram em Entradas e Saídas; linhas com conta corrente, aplicações e aplicado − resgatado no mês"],
@@ -16445,6 +16446,38 @@ function _cmpCiaOk(nota){
   if(nota.origem==='planilha' && !d(nota.dest&&nota.dest.cnpj) && !(nota._cnpjs||[]).length) return true;   // planilha sem destinatário: não dá para saber
   return cs.includes(sel);
 }
+// v2.14.405: área de importação organizada — barra (título, empresa, recolher) + grupos Arquivos | FinPro | Relatório
+function _cmpImportHtml(notasAll){
+  let off=false; try{ off=localStorage.getItem('pinkpoa_cmp_drop_off')==='1'; }catch(e){}
+  const pode=_ehAdmin()||(_acoes('compras')||{}).incluir, sel=_cmpCiaSel(), L=_cmpCias();
+  const fora=sel?(DB.compras||[]).filter(n=>!_cmpCiaOk(n)).length:0;
+  const c=(typeof _fpxCfg==='function')?_fpxCfg():{};
+  const grp=(tit,corpo,extra)=>`<div style="border:1px solid var(--gray-2);border-radius:10px;padding:8px 10px;background:var(--white,#fff);display:flex;flex-direction:column;gap:6px;min-width:0${extra||''}">
+      <div style="font-size:10.5px;font-weight:700;letter-spacing:.04em;color:var(--gray-5);text-transform:uppercase">${tit}</div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${corpo}</div></div>`;
+  const empresa=`<label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--gray-6)" title="Ao ler XML, PDF, planilha ou a API, só entram as notas desta empresa (destinatária). Notas de outra empresa são ignoradas.">Empresa
+      <select class="form-control" style="width:auto;min-width:230px;padding:4px 8px;font-size:12.5px;${sel?'border-color:var(--pink);font-weight:700':''}" onchange="_cmpCiaSet(this.value)">
+        <option value="">Todas as empresas</option>${L.map(x=>`<option value="${x.cnpj}" ${sel===x.cnpj?'selected':''}>${x.sigla} — ${_cnpjFmt(x.cnpj)}</option>`).join('')}<option value="__novo">➕ Outro CNPJ…</option></select></label>`;
+  const finAuto=c.on?`<span style="font-size:11px;color:#1d6fb8;cursor:pointer;white-space:nowrap" title="Busca automática no FinPro — clique para mudar" onclick="fpXmlAbrir()">🔁 a cada ${_FPX_MIN} min · ${_fpxQuando(c.ult)}</span>`:'';
+  const barra=`<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <b style="font-size:14px">📥 Importar notas</b>
+      <span style="font-size:11.5px;color:var(--gray-5)">${off?'':'arraste XML, PDF ou planilha para este quadro'}</span>
+      ${off&&pode?`<button class="btn btn-primary btn-sm" style="background:#1d6fb8;border-color:#1d6fb8" onclick="fpXmlAbrir()">☁ Buscar no FinPro</button>${finAuto}`:''}
+      <div style="margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap">${empresa}
+        <button class="btn btn-secondary btn-sm" title="${off?'Mostrar':'Recolher'} a área de importação (o sistema lembra)" onclick="try{${off?"localStorage.removeItem('pinkpoa_cmp_drop_off')":"localStorage.setItem('pinkpoa_cmp_drop_off','1')"}}catch(e){};renderCompras()">${off?'▾ mostrar':'▴ recolher'}</button></div></div>`;
+  const aviso=fora?`<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:#92400e;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:6px 10px;margin-top:8px">⚠ <b>${fora.toLocaleString('pt-BR')}</b> nota(s) carregada(s) são de <b>outras empresas</b> e ficam fora das contas desta tela.
+      <button class="btn btn-secondary btn-sm" style="color:var(--red);margin-left:auto" onclick="_cmpTirarOutrasCias()">🧹 Tirar do sistema</button></div>`:'';
+  const inputs=`<input type="file" id="cmp-file" accept=".xml" multiple style="display:none" onchange="importarComprasXML(this.files)">
+      <input type="file" id="cmp-file-pdf" accept=".pdf" multiple style="display:none" onchange="importarComprasPDF(this.files)">
+      <input type="file" id="cmp-file-plan" accept=".xlsx,.xls,.csv" multiple style="display:none" onchange="importarComprasPlanilha(this.files)">
+      <input type="file" id="cmp-file-pasta" webkitdirectory multiple style="display:none" onchange="importarComprasArquivos(this.files)">`;
+  const grupos=off?'':`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-top:10px">
+      ${grp('📄 Arquivos do computador',`<button class="btn btn-secondary btn-sm" onclick="document.getElementById('cmp-file').click()">XML</button><button class="btn btn-secondary btn-sm" onclick="document.getElementById('cmp-file-pdf').click()">PDF (DANFE)</button><button class="btn btn-secondary btn-sm" onclick="document.getElementById('cmp-file-plan').click()">Planilha</button><button class="btn btn-secondary btn-sm" onclick="importarComprasPasta()">📁 Pasta inteira</button>`)}
+      ${grp('☁ FinPro · notas da SEFAZ',`${pode?`<button class="btn btn-primary btn-sm" style="background:#1d6fb8;border-color:#1d6fb8" title="Traz as NF-e recebidas que o FinPro baixa da SEFAZ e importa aqui (não duplica)" onclick="fpXmlAbrir()">☁ Buscar e importar</button>`:''}<button class="btn btn-secondary btn-sm" title="Lista as notas do FinPro com ⬇ XML e 📄 DANFE" onclick="navigate('notasfiscais')">🧾 Ver notas · XML e DANFE</button>${finAuto}`)}
+      ${grp('📈 Relatório',`${notasAll.length?`<button class="btn btn-secondary btn-sm" onclick="gerarRelatorioCompras()">PDF / Excel</button><button class="btn btn-secondary btn-sm" style="color:var(--red);margin-left:auto" title="Apaga todas as notas de compra do sistema" onclick="zerarCompras()">🗑 Zerar</button>`:'<span style="font-size:12px;color:var(--gray-5)">importe notas primeiro</span>'}`)}</div>`;
+  return `<div id="cmp-drop" ondrop="_comprasDrop(event)" ondragover="_comprasDragOver(event)" ondragleave="_comprasDragLeave(event)"
+      style="border:1px ${off?'solid':'dashed'} var(--gray-3);border-radius:var(--radius);padding:10px 14px;margin-bottom:12px;background:var(--gray-1);transition:background .15s">
+      ${inputs}${barra}${grupos}${aviso}</div>`;
+}
 function _cmpCiaHtml(){
   const sel=_cmpCiaSel(), L=_cmpCias();
   const fora=sel?(DB.compras||[]).filter(n=>!_cmpCiaOk(n)).length:0;
@@ -17540,8 +17573,9 @@ function renderCompras(){
   const cmpSubs = f.grupo && _gsSet[f.grupo] ? [..._gsSet[f.grupo]].sort(ordNome) : [];
 
   const filterBar = tab==='detalhe' ? '' : `
-    <div class="card" style="margin-bottom:12px"><div style="padding:10px 12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-      <input id="cmp-f-busca" class="form-control" style="width:180px" placeholder="Nº, chave, CNPJ, fornecedor ou produto (Enter)…" value="${_cesc(f.busca)}" onkeydown="if(event.key==='Enter'){event.preventDefault();renderCompras();}">
+    <div class="card" style="margin-bottom:12px"><div style="padding:10px 12px 8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+      <b style="font-size:13px;margin-right:4px">🔎 Filtros</b>
+      <input id="cmp-f-busca" class="form-control" style="flex:1;min-width:200px;max-width:320px" placeholder="Nº, chave, CNPJ, fornecedor ou produto (Enter)…" value="${_cesc(f.busca)}" onkeydown="if(event.key==='Enter'){event.preventDefault();renderCompras();}">
       <select id="cmp-f-forn" class="ord-az form-control" style="width:210px" onchange="renderCompras()"><option value="">Todos fornecedores</option>${fornOpts.map(([k,nm])=>`<option value="${_cesc(k)}" ${f.forn===k?'selected':''}>${_cesc(nm)}</option>`).join('')}</select>
       <select id="cmp-f-ano" class="form-control" style="width:88px" onchange="renderCompras()"><option value="">Ano</option>${anos.map(a=>`<option ${f.ano===a?'selected':''}>${a}</option>`).join('')}</select>
       <select id="cmp-f-mes" class="form-control" style="width:110px" onchange="renderCompras()"><option value="">Mês (de)</option>${meses.map(m=>`<option value="${m}" ${f.mes===m?'selected':''}>${_CMP_MES[m]||m}</option>`).join('')}</select><select id="cmp-f-mes-fim" class="form-control" style="width:100px" onchange="renderCompras()"><option value="">até…</option>${meses.map(m=>`<option value="${m}" ${f.mesFim===m?'selected':''}>${_CMP_MES[m]||m}</option>`).join('')}</select>
@@ -17550,15 +17584,18 @@ function renderCompras(){
       <select id="cmp-f-grupo" class="form-control" style="width:150px" onchange="window._cmpFGrupo=this.value;window._cmpFSub='';renderCompras()"><option value="">Todos os grupos</option>${cmpGrupos.map(g=>`<option value="${_cesc(g)}" ${f.grupo===g?'selected':''}>${_cesc(g)}</option>`).join('')}</select>
       <select id="cmp-f-subgrupo" class="form-control" style="width:170px" ${f.grupo?'':'disabled'} onchange="window._cmpFSub=this.value;renderCompras()"><option value="">${f.grupo?'Todos os subgrupos':'— subgrupo —'}</option>${cmpSubs.map(sg=>`<option value="${_cesc(sg)}" ${f.subgrupo===sg?'selected':''}>${_cesc(sg)}</option>`).join('')}</select>
       <button class="btn btn-secondary btn-sm" onclick="window._cmpFGrupo='';window._cmpFSub='';['cmp-f-busca','cmp-f-forn','cmp-f-ano','cmp-f-mes','cmp-f-tipo','cmp-f-custo','cmp-f-grupo','cmp-f-subgrupo'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});renderCompras()">✕ Limpar</button>
-      <span style="font-size:10px;color:#64748b;margin-left:2px">Atalhos:</span>
+      </div><div style="padding:8px 12px;border-top:1px solid var(--gray-2);display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:var(--gray-1);border-radius:0 0 var(--radius) var(--radius)">
+      <span style="font-size:10.5px;font-weight:700;letter-spacing:.04em;color:var(--gray-5);text-transform:uppercase">⚡ Atalhos</span>
       <button class="btn btn-secondary btn-sm" onclick="window._cmpFGrupo='AVIAMENTOS';window._cmpFSub='';renderCompras()">🧷 Aviamentos</button>
       <button class="btn btn-secondary btn-sm" onclick="window._cmpFGrupo='TECIDOS';window._cmpFSub='';renderCompras()">🧵 Só tecidos</button>
+      <span style="width:1px;height:20px;background:var(--gray-3);margin:0 6px"></span>
+      <span style="font-size:10.5px;font-weight:700;letter-spacing:.04em;color:var(--gray-5);text-transform:uppercase">🛠 Ferramentas</span>
       <button class="btn btn-secondary btn-sm" title="Auditar: subir planilha/XML/PDF e ver o que já está no banco e o que falta" onclick="auditarComprasAbrir()">🔍 Auditoria</button>
       <button class="btn btn-secondary btn-sm" title="Consultar várias chaves de acesso de uma vez (colar ou subir arquivo)" onclick="_cmpLoteAbrir()">🔑 Chaves em lote</button>
       <button class="btn btn-secondary btn-sm" title="Agrupar fornecedores (raiz de CNPJ ou nome parecido)" onclick="gerenciarFornecedores()">🏢 Agrupar fornec.</button>
       <button class="btn btn-secondary btn-sm" title="Excluir fornecedores de KPIs, gráficos, tabelas e relatório" onclick="_cmpGerenciarExcluir()">🚫 Excluir fornec.${(DB.compras_forn_excluidos&&DB.compras_forn_excluidos.length)?' ('+DB.compras_forn_excluidos.length+')':''}</button>
       ${(DB.compras_forn_excluidos&&DB.compras_forn_excluidos.length)?`<span style="font-size:11px;color:#a51c1c;display:flex;align-items:center;gap:5px">🚫 ${DB.compras_forn_excluidos.length} fora dos cálculos <button class="btn btn-secondary btn-sm" style="padding:1px 8px" onclick="_cmpLimparExcluir()">restaurar</button></span>`:''}
-      <label style="font-size:11px;display:flex;align-items:center;gap:4px;cursor:pointer" title="Consolidar filiais da mesma empresa"><input type="checkbox" ${window._cmpAgruparRaiz?'checked':''} onchange="window._cmpAgruparRaiz=this.checked;renderCompras()"> raiz CNPJ</label>
+      <label style="font-size:11.5px;display:flex;align-items:center;gap:4px;cursor:pointer;margin-left:auto" title="Consolidar filiais da mesma empresa"><input type="checkbox" ${window._cmpAgruparRaiz?'checked':''} onchange="window._cmpAgruparRaiz=this.checked;renderCompras()"> raiz CNPJ</label>
     </div></div>`;
 
   let corpo='';
@@ -17797,30 +17834,7 @@ function renderCompras(){
       <div class="kpi-card"><div class="kpi-label">Custo Direto</div><div class="kpi-value" style="font-size:18px">${_cf(custoDir)}</div><div class="kpi-sub">${totComprado?(custoDir/totComprado*100).toFixed(0):0}% · tecido+aviam.</div></div>
     </div>
 
-    ${(()=>{ let off=false; try{ off=localStorage.getItem('pinkpoa_cmp_drop_off')==='1'; }catch(e){}
-      const api=(_ehAdmin()||(_acoes('compras')||{}).incluir)?`<button class="btn btn-primary btn-sm" style="background:#1d6fb8;border-color:#1d6fb8" title="Traz os XML das NF-e de compra (RM FASHION / RK) que o FinPro baixa da SEFAZ e importa aqui" onclick="fpXmlAbrir()">☁ XML pela API (FinPro)</button>${(()=>{ const c=_fpxCfg(); return c.on?`<span style="font-size:11.5px;color:#1d6fb8;cursor:pointer" title="Busca automática a cada ${_FPX_MIN} min — última: ${_fpxQuando(c.ult)}${c.res?' ('+_nvEsc(c.res)+')':''}. Clique para mudar." onclick="fpXmlAbrir()">🔁 a cada ${_FPX_MIN} min · ${_fpxQuando(c.ult)}</span>`:''; })()}`:'';
-      const ver=`<button class="btn btn-secondary btn-sm" title="Lista as notas do FinPro com ⬇ XML e 📄 PDF (DANFE)" onclick="modalNotasFinpro('recebida')">🧾 Ver notas · XML e PDF</button>`;
-      return off?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px dashed var(--gray-3);border-radius:var(--radius);padding:6px 12px;margin-bottom:12px;font-size:12.5px;color:var(--gray-6)">📥 <b>Importação de notas</b> (oculta) ${api} ${ver}
-          <button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="try{localStorage.removeItem('pinkpoa_cmp_drop_off')}catch(e){};renderCompras()">▾ Mostrar</button></div>`
-        :`<div style="display:flex;justify-content:flex-end;margin-bottom:-8px"><span style="font-size:11.5px;color:var(--pink);cursor:pointer" title="Esconde a área de importação (o sistema lembra)" onclick="try{localStorage.setItem('pinkpoa_cmp_drop_off','1')}catch(e){};renderCompras()">▴ ocultar importação</span></div>
-    <div id="cmp-drop" ondrop="_comprasDrop(event)" ondragover="_comprasDragOver(event)" ondragleave="_comprasDragLeave(event)"
-      style="border:2px dashed var(--gray-3);border-radius:var(--radius);padding:14px;text-align:center;margin-bottom:12px;transition:background .15s">
-      <div style="font-size:13px;color:var(--gray-6)"><b>Arraste aqui as notas (XML, PDF ou planilha)</b> — uma ou várias — ou</div>`; })()}${(()=>{ let off=false; try{ off=localStorage.getItem('pinkpoa_cmp_drop_off')==='1'; }catch(e){} return off?'<div style="display:none">':''; })()}
-      <div style="margin-top:8px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
-        <input type="file" id="cmp-file" accept=".xml" multiple style="display:none" onchange="importarComprasXML(this.files)">
-        <input type="file" id="cmp-file-pdf" accept=".pdf" multiple style="display:none" onchange="importarComprasPDF(this.files)">
-        <input type="file" id="cmp-file-plan" accept=".xlsx,.xls,.csv" multiple style="display:none" onchange="importarComprasPlanilha(this.files)">
-        <input type="file" id="cmp-file-pasta" webkitdirectory multiple style="display:none" onchange="importarComprasArquivos(this.files)">
-        <button class="btn btn-primary btn-sm" onclick="document.getElementById('cmp-file').click()">📄 XML</button>
-        <button class="btn btn-primary btn-sm" onclick="document.getElementById('cmp-file-pdf').click()">📕 PDF</button>
-        <button class="btn btn-primary btn-sm" onclick="document.getElementById('cmp-file-plan').click()">📊 Planilha</button>
-        <button class="btn btn-secondary btn-sm" onclick="importarComprasPasta()">📁 Pasta inteira</button>
-        ${(_ehAdmin()||(_acoes('compras')||{}).incluir)?`<button class="btn btn-primary btn-sm" style="background:#1d6fb8;border-color:#1d6fb8" title="Traz os XML das NF-e de compra (RM FASHION / RK) que o FinPro baixa da SEFAZ e importa aqui" onclick="fpXmlAbrir()">☁ XML pela API (FinPro)</button>`:''}
-        <button class="btn btn-secondary btn-sm" title="Lista as notas do FinPro com ⬇ XML e 📄 PDF (DANFE)" onclick="modalNotasFinpro('recebida')">🧾 Ver notas · XML e PDF</button>
-        ${notasAll.length?`<button class="btn btn-secondary btn-sm" onclick="gerarRelatorioCompras()">📈 Relatório PDF/Excel</button><button class="btn btn-secondary btn-sm" style="color:var(--red)" onclick="zerarCompras()">🗑 Zerar</button>`:''}
-      </div>
-      ${_cmpCiaHtml()}
-    </div>
+    ${_cmpImportHtml(notasAll)}
 
     ${_comprasErroPanel()}
     ${filterBar}
