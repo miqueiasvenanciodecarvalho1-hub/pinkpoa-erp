@@ -566,7 +566,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.406</span>
+      ">v2.14.407</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -12889,7 +12889,8 @@ function cardRoboAudience(){
           ['<b>🏦 Banco › 📄 Extratos</b>','lançamentos por período/conta, Excel e <b>💾 Salvar na Conciliação</b>: grava o extrato em Conciliação › Extrato do banco <b>com o saldo após cada lançamento</b> (saldo diário do FinPro) — alimenta o Saldo no fim, o saldo dia a dia e o saldo dos bancos no fluxo; o mesmo período da mesma conta é substituído, sem duplicar. Atalhos de período (este mês, mês anterior, 30/90 dias, este ano); data final antes da inicial é trocada sozinha; até ~1 ano por consulta'],
           ['<b>🏦 Banco › 🔁 Pagamentos × saídas</b>','títulos pagos do Contas a Pagar × débitos do extrato: 1:1 (mesmo valor, ±N dias, prefere CNPJ), em lote (soma do dia), tarifas/aplicações à parte; saída sem pagamento e pago sem saída; Excel'],
           ['<b>📄 Notas fiscais · XML e DANFE</b>','NF-e emitidas e recebidas por período (de/até, vários meses); ⬇ XML e 📄 DANFE de cada nota; 💾 Salvar no PinkPoa (grava as recebidas em Compras, sem duplicar); resumo com somas por fornecedor, por dia/mês e por tipo de natureza (abre os fornecedores); filtro de natureza com seleção múltipla'],
-          ['<b>🛒 Compras</b>','quadro <b>📥 Importar notas</b> com 3 grupos: 📄 Arquivos do computador (XML, PDF/DANFE, planilha, pasta), ☁ FinPro (Buscar e importar as NF-e recebidas; 🔁 busca automática a cada 30 min enquanto o PinkPoa estiver aberto) e 📈 Relatório; a <b>Empresa</b> (à direita) escolhe de qual empresa as notas são lidas, e o aviso amarelo mostra as notas de outras empresas já carregadas (🧹 Tirar do sistema). ▴ recolher deixa só a barra. Abaixo: 🔽 Filtros em cartões (Busca e fornecedor · Período · Tipo e custo · Grupo), com as etiquetas dos filtros ativos (✕ tira um, ✕ limpar tudo tira todos), e ⚡ Atalhos e 🛠 Ferramentas (Auditoria, Chaves em lote, Agrupar e Excluir fornecedor).']])}
+          ['<b>🛒 Compras</b>','quadro <b>📥 Importar notas</b> com 3 grupos: 📄 Arquivos do computador (XML, PDF/DANFE, planilha, pasta), ☁ FinPro (Buscar e importar as NF-e recebidas; 🔁 busca automática a cada 30 min enquanto o PinkPoa estiver aberto) e 📈 Relatório; a <b>Empresa</b> (à direita) escolhe de qual empresa as notas são lidas, e o aviso amarelo mostra as notas de outras empresas já carregadas (🧹 Tirar do sistema). ▴ recolher deixa só a barra. Abaixo: 🔽 Filtros em cartões (Busca e fornecedor · Período · Tipo e custo · Grupo), com as etiquetas dos filtros ativos (✕ tira um, ✕ limpar tudo tira todos), e ⚡ Atalhos e 🛠 Ferramentas (Auditoria, Chaves em lote, Agrupar e Excluir fornecedor).'],
+          ['<b>🛒 Compras › 📂 Grupos</b>','cada item é classificado pelo <b>NCM e pela descrição</b> (tecidos, aviamentos, embalagem, produto acabado, ferramentas/máquinas, serviços, material de consumo). O que sobra em OUTROS aparece em <b>🔎 Revisar OUTROS</b>: escolha o grupo (e o subgrupo, se quiser) e se a regra vale para <b>esta descrição</b> ou <b>todo o NCM</b> — vale também para as notas que chegarem depois. <b>📋 Regras salvas</b> lista tudo, com ✕ para desfazer. As regras ficam no servidor (todos os usuários).']])}
         <div style="font-size:12px;color:#92400e;margin-top:6px">⚠ Notas de <b>venda</b> (emitidas) da Pink Poá: a SEFAZ não devolve as notas emitidas pela própria empresa e o FinPro só lê as emitidas de uma pasta da rede (hoje a da Total Química). Para ter os XMLs de venda é preciso exportá-los do Audience (programa ainda a localizar — use o Windows Sandbox acima).</div>
         <div style="font-size:12px;color:var(--gray-5);margin-top:6px">Mensagens: "falta a chave"/"falta a variável FINPRO_API_KEY" = passo 2; "FinPro: chave não reconhecida/desativada" = chave errada ou revogada; "não tem o acesso…" = marcar o acesso na chave; nenhuma conta/nota = empresas da chave sem CNPJ no FinPro.</div>`)}
       ${sec('▶️ Rodar à mão', `Na máquina virtual, PowerShell:${bloco('powershell -ExecutionPolicy Bypass -File C:\\PINKPOA\\gerar_tudo.ps1               # rotina diária\npowershell -ExecutionPolicy Bypass -File C:\\PINKPOA\\gerar_tudo.ps1 -Completo     # todos os programas\npowershell -ExecutionPolicy Bypass -File C:\\PINKPOA\\gerar_tudo.ps1 -Somente vp1352ex')}
@@ -13035,7 +13036,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.406","2026-11-29 13:38","Compras: filtros em cartões (busca e fornecedor, período, tipo e custo, grupo) com etiquetas dos filtros ativos (✕) e limpar tudo, no padrão das telas aprovadas"],
+const ALTERACOES=[["2.14.407","2026-11-29 21:36","Compras: classificação pelos itens (mais regras de NCM e descrição; novo grupo Material de consumo) e 🔎 Revisar OUTROS na aba Grupos — classificar por descrição ou NCM, com regras salvas e desfazer"],
+  ["2.14.406","2026-11-29 13:38","Compras: filtros em cartões (busca e fornecedor, período, tipo e custo, grupo) com etiquetas dos filtros ativos (✕) e limpar tudo, no padrão das telas aprovadas"],
   ["2.14.405","2026-11-29 13:36","Compras: área de importação reorganizada (Arquivos | FinPro | Relatório, empresa à direita, aviso das notas de outras empresas) e filtros separados de atalhos e ferramentas"],
   ["2.14.404","2026-11-29 13:32","Banco: escolher as contas no topo — a conta desmarcada fica fora de todo o saldo, extratos, painel, pagamentos × saídas e da Conciliação"],
   ["2.14.403","2026-11-29 13:27","Banco › Extratos: 💾 Salvar na Conciliação com o saldo após cada lançamento (saldo diário do FinPro) — também na busca automática da Conciliação; rendimento da Invest Fácil conta como entrada no saldo mês a mês"],
@@ -16797,9 +16799,42 @@ function importarComprasPlanilha(fileList){
 }
 
 /* ---- Classificação de item de compra: Grupo / Subgrupo (NCM primeiro) ---- */
+// v2.14.407: chave da descrição do item para as regras (sem números de tamanho/cor no fim, sem acento, espaços únicos)
+function _cmpDescChave(x){ return String(x||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Z0-9 ]+/g,' ').replace(/\s+/g,' ').trim().slice(0,60); }
+const _CMP_GRUPOS_STD=['TECIDOS','AVIAMENTOS','EMBALAGEM','PRODUTO ACABADO','FERRAMENTAS','SERVIÇOS','MATERIAL DE CONSUMO','OUTROS'];
+function _cmpRevisarOutrosHtml(notas){
+  const M={}; (notas||[]).forEach(n=>{ if(n.tipo!=='compra') return; (n.itens||[]).forEach(it=>{ const c=_classificarCompra(it.ncm,it.xProd,it.cProd); if(c.g!=='OUTROS') return;
+    const k=_cmpDescChave(it.xProd)||('NCM '+(it.ncm||'?')); const o=M[k]=M[k]||{k, desc:it.xProd||'', ncm:String(it.ncm||'').replace(/\D/g,''), v:0, q:0, n:0, F:{}}; o.v+=+(it.custoLiqItem||it.vProd||0); o.q+=+(it.qCom||0); o.n++; const fn=(n.forn||{}).nome||'?'; o.F[fn]=(o.F[fn]||0)+1; }); });
+  const L=Object.values(M).sort((a,b)=>b.v-a.v), tot=L.reduce((t,o)=>t+o.v,0); window._cmpOutL=L;
+  const R=DB.compras_grupos||{}, regras=Object.keys(R).filter(k=>/^(d|n|n4):/.test(k));
+  const gruposOpts=g=>[..._CMP_GRUPOS_STD].map(x=>`<option ${x===g?'selected':''}>${x}</option>`).join('');
+  const linhas=L.slice(0,150).map((o,i)=>{ const fn=Object.entries(o.F).sort((a,b)=>b[1]-a[1])[0][0];
+    return `<tr style="border-top:1px solid var(--gray-2)"><td style="padding:5px 6px">${_cesc(o.desc)}<div style="font-size:11px;color:var(--gray-5)">${_cesc(fn)}${Object.keys(o.F).length>1?' +'+(Object.keys(o.F).length-1):''} · ${o.n} item(ns)</div></td>
+      <td style="padding:5px 6px;font-family:monospace;font-size:11.5px">${_cesc(o.ncm||'—')}</td><td style="padding:5px 6px;text-align:right;white-space:nowrap;font-weight:600">${_cf(o.v)}</td>
+      <td style="padding:5px 6px;white-space:nowrap"><select id="cmp-ro-g${i}" class="form-control" style="width:auto;padding:3px 6px;font-size:12px">${gruposOpts('')}</select>
+        <input id="cmp-ro-s${i}" class="form-control" placeholder="subgrupo (opcional)" style="width:130px;padding:3px 6px;font-size:12px;display:inline-block">
+        <select id="cmp-ro-a${i}" class="form-control" style="width:auto;padding:3px 6px;font-size:12px" title="A quem a regra vale">
+          <option value="d">esta descrição</option>${o.ncm.length>=8?`<option value="n">todo o NCM ${o.ncm.slice(0,8)}</option>`:''}${o.ncm.length>=4?`<option value="n4">todo o NCM ${o.ncm.slice(0,4)}…</option>`:''}</select>
+        <button class="btn btn-primary btn-sm" onclick="_cmpOutSalvar(${i})">✓</button></td></tr>`; }).join('');
+  const nomeRegra=k=>k.startsWith('d:')?'descrição "'+k.slice(2)+'"':k.startsWith('n:')?'NCM '+k.slice(2):'NCM '+k.slice(3)+'…';
+  return `<details ${L.length?'open':''} style="border:1px solid #fcd34d;background:#fffbeb;border-radius:var(--radius);padding:10px 12px;margin-bottom:12px">
+      <summary style="cursor:pointer;font-weight:700">🔎 Revisar OUTROS — ${L.length} descrição(ões) · ${_cf(tot)} <span style="font-weight:400;font-size:12px;color:var(--gray-6)">escolha o grupo; a regra vale para as próximas notas também</span></summary>
+      ${L.length?`<div style="max-height:420px;overflow:auto;margin-top:8px;background:#fff;border-radius:6px"><table style="width:100%;font-size:12.5px;border-collapse:collapse"><thead><tr style="background:var(--gray-1)"><th style="text-align:left;padding:5px 6px">Item (descrição) · fornecedor</th><th style="text-align:left;padding:5px 6px">NCM</th><th style="text-align:right;padding:5px 6px">Valor</th><th style="text-align:left;padding:5px 6px">Classificar como</th></tr></thead><tbody>${linhas}</tbody></table></div>${L.length>150?`<div style="font-size:11.5px;color:var(--gray-5);margin-top:4px">Mostrando as 150 maiores; classifique e as próximas aparecem.</div>`:''}`:'<div style="margin-top:6px;color:#1e7b45">✅ Nenhum item em OUTROS.</div>'}
+    </details>
+    ${regras.length?`<details style="border:1px solid var(--gray-2);border-radius:var(--radius);padding:8px 12px;margin-bottom:12px"><summary style="cursor:pointer;font-weight:700">📋 Regras de classificação salvas (${regras.length})</summary>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${regras.map(k=>`<span style="display:inline-flex;gap:4px;align-items:center;font-size:12px;border:1px solid var(--gray-2);border-radius:12px;padding:2px 4px 2px 9px">${_cesc(nomeRegra(k))} → <b>${_cesc(R[k].g)}</b>${R[k].s&&R[k].s!=='—'?' › '+_cesc(R[k].s):''}<button title="Desfazer esta regra" style="border:none;background:none;cursor:pointer;color:var(--red);font-weight:700" onclick="_cmpRegraTirar(this.dataset.k)" data-k="${_cesc(k)}">✕</button></span>`).join('')}</div></details>`:''}`;
+}
+function _cmpOutSalvar(i){
+  const o=(window._cmpOutL||[])[i]; if(!o) return; _comprasLoad(); if(!DB.compras_grupos) DB.compras_grupos={};
+  const g=document.getElementById('cmp-ro-g'+i).value, sub=(document.getElementById('cmp-ro-s'+i).value||'').trim().toUpperCase(), a=document.getElementById('cmp-ro-a'+i).value;
+  const k=a==='n'?'n:'+o.ncm.slice(0,8):a==='n4'?'n4:'+o.ncm.slice(0,4):'d:'+o.k;
+  DB.compras_grupos[k]={g, s:sub||g}; _comprasSave(); toast(`Classificado como ${g}${a==='d'?'':' (todo o NCM)'}`); renderCompras();
+}
+function _cmpRegraTirar(k){ _comprasLoad(); if(DB.compras_grupos) delete DB.compras_grupos[k]; _comprasSave(); toast('Regra desfeita — volta à classificação automática'); renderCompras(); }
 function _classificarCompra(ncm, xProd, cProd){
   if(cProd && DB.compras_grupos && DB.compras_grupos[cProd]) return DB.compras_grupos[cProd];
   ncm=String(ncm||'').replace(/\D/g,''); const x=String(xProd||'').toUpperCase();
+  { const R=DB.compras_grupos||{}, dk='d:'+_cmpDescChave(xProd); if(R[dk]) return R[dk]; if(ncm.length>=8 && R['n:'+ncm.slice(0,8)]) return R['n:'+ncm.slice(0,8)]; if(ncm.length>=4 && R['n4:'+ncm.slice(0,4)]) return R['n4:'+ncm.slice(0,4)]; }
   const has=(...ks)=>ks.some(k=>x.includes(k));
   if(ncm.startsWith('9606')) return {g:'AVIAMENTOS',s:'BOTÃO'};
   if(ncm.startsWith('9607')) return {g:'AVIAMENTOS',s:'ZÍPER'};
@@ -16810,6 +16845,20 @@ function _classificarCompra(ncm, xProd, cProd){
   if(ncm.startsWith('5806')) return {g:'AVIAMENTOS',s:'FITA/VIÉS'};
   if(ncm.startsWith('5804')) return {g:'AVIAMENTOS',s:'RENDA'};
   if(/^(5903|5602|5601)/.test(ncm)) return {g:'AVIAMENTOS',s:'ENTRETELA'};
+  // v2.14.407: mais regras pelo NCM do item
+  if(/^(5605|5607|5609|5808)/.test(ncm)) return {g:'AVIAMENTOS',s:'CORDÃO/GALÃO'};
+  if(/^(5810|5811)/.test(ncm)) return {g:'AVIAMENTOS',s:'BORDADO/APLICAÇÃO'};
+  if(/^(7018|7117)/.test(ncm) && !/BRINCO|COLAR|PULSEIRA|ANEL|TIARA/.test(x)) return {g:'AVIAMENTOS',s:'APLICAÇÃO'};
+  if(/^(8308|7319|7317|8305)/.test(ncm)) return {g:'AVIAMENTOS',s:'METAL/PLÁSTICO'};
+  if(/^(8452|8451|8447|8445|8440)/.test(ncm)) return {g:'FERRAMENTAS',s:/PECA|PEÇA|PARTE|AGULHA|LANCADEIRA|GANCHO|CALCADOR/.test(x)||ncm.slice(4,6)==='90'?'PEÇAS DE MÁQUINA':'MÁQUINAS'};
+  if(/^(8213|8203|8205|8211|8214|9017|8467|8424)/.test(ncm)) return {g:'FERRAMENTAS',s:'FERRAMENTAS'};
+  if(/^(4202|6402|6403|6404|6405|6504|6505|6506|6214|6215|6117)/.test(ncm) || (/^7117/.test(ncm))) return {g:'PRODUTO ACABADO',s:'ACESSÓRIO'};
+  if(/^(3204|3205|3206|3212|3809|3402|3506)/.test(ncm)) return {g:'MATERIAL DE CONSUMO',s:/^3402/.test(ncm)?'LIMPEZA':'QUÍMICOS / TINTAS / COLAS'};
+  if(/^(4802|4820|9608|9609|9610|4817|8443|8471|8473|8528|8517)/.test(ncm)) return {g:'MATERIAL DE CONSUMO',s:/^(8443|8471|8473|8528|8517)/.test(ncm)?'INFORMÁTICA / ELETRÔNICOS':'ESCRITÓRIO'};
+  if(/^(2710|2711)/.test(ncm)) return {g:'MATERIAL DE CONSUMO',s:'COMBUSTÍVEL / GÁS'};
+  if(/^(4818|3401|9603|9616)/.test(ncm)) return {g:'MATERIAL DE CONSUMO',s:'LIMPEZA / HIGIENE'};
+  if(/^(9403|9401|9405|8539|8536|8544|7610|7308)/.test(ncm)) return {g:'MATERIAL DE CONSUMO',s:'MANUTENÇÃO / MÓVEIS / ELÉTRICA'};
+  if(/^(4823|4811|4808|4805|4804|6305|3920|3921|3919)/.test(ncm)) return {g:'EMBALAGEM',s:'EMBALAGEM'};
   if(/^(61|62)/.test(ncm)) return {g:'PRODUTO ACABADO',s:'CONFECÇÃO'};
   if(/^(50|51|52|53|54|55|56|57|58|59|60)/.test(ncm)){ return {g:'TECIDOS',s:_tecidoTipo(x)}; }
   if(/^(4819|3923|3926|4821)/.test(ncm)) return {g:'EMBALAGEM',s:'EMBALAGEM'};
@@ -16829,6 +16878,21 @@ function _classificarCompra(ncm, xProd, cProd){
   if(has('TAG ','LACRE','CARTELA')) return {g:'AVIAMENTOS',s:'ETIQUETA'};
   if(has('CABIDE','SACOLA','PAPEL SEDA','PAPELAO','PAPELÃO','FITILHO','ADESIV','EMBAL')) return {g:'EMBALAGEM',s:'EMBALAGEM'};
   { const _fam=(typeof _tecFam==='function')?_tecFam(x):''; if(_fam) return {g:'TECIDOS',s:_fam}; }
+  // v2.14.407: mais palavras da descrição do item
+  if(has('RENDA','TULE','LESE','LESIE','GUIPIR','BORDADO')) return {g:'AVIAMENTOS',s:'RENDA/BORDADO'};
+  if(has('ENTRETELA','FUSELINE','TERMOCOLANTE','ACOLCHOAD','MANTA ')) return {g:'AVIAMENTOS',s:'ENTRETELA'};
+  if(has('GOLA','PUNHO','RIBANA','RIB ')) return {g:'AVIAMENTOS',s:'GOLA/PUNHO/RIBANA'};
+  if(has('PINGENTE','ENFEITE','LACO ','LAÇO ','FLOR ','TACHA','SPIKE','METAL','CORRENTE','ARGOLA')) return {g:'AVIAMENTOS',s:'METAL/PLÁSTICO'};
+  if(has('MAQUINA','MÁQUINA','OVERLOCK','GALONEIRA','RETA ','INTERLOQUE','FERRO DE PASSAR','TESOURA','REGUA','RÉGUA','ESTILETE','CORTADOR','PEÇA PARA','PECA PARA','MOTOR ')) return {g:'FERRAMENTAS',s:'MÁQUINAS/FERRAMENTAS'};
+  if(has('PAPEL A4','SULFITE','CANETA','LAPIS','LÁPIS','GRAMPO','TONER','CARTUCHO','CADERNO','PASTA ','ENVELOPE')) return {g:'MATERIAL DE CONSUMO',s:'ESCRITÓRIO'};
+  if(has('DETERGENTE','DESINFET','ALCOOL','ÁLCOOL','SABAO','SABÃO','PAPEL TOALHA','PAPEL HIGI','VASSOURA','LIMPEZA')) return {g:'MATERIAL DE CONSUMO',s:'LIMPEZA / HIGIENE'};
+  if(has('TINTA','COLA ','SILK','PIGMENTO','CORANTE','SOLVENTE')) return {g:'MATERIAL DE CONSUMO',s:'QUÍMICOS / TINTAS / COLAS'};
+  if(has('GASOLINA','DIESEL','ETANOL','GAS ','GÁS ')) return {g:'MATERIAL DE CONSUMO',s:'COMBUSTÍVEL / GÁS'};
+  if(has('MANEQUIM','ARARA','ESPELHO','PRATELEIRA','LAMPADA','LÂMPADA','CABO ','TOMADA')) return {g:'MATERIAL DE CONSUMO',s:'MANUTENÇÃO / MÓVEIS / ELÉTRICA'};
+  if(has('BLUSA','VESTIDO','SAIA','CALCA','CALÇA','SHORT','CAMISA','CAMISETA','BLAZER','MACACAO','MACACÃO','CROPPED','BODY','JAQUETA','REGATA','BERMUDA','CONJUNTO')) return {g:'PRODUTO ACABADO',s:'CONFECÇÃO'};
+  if(has('BRINCO','COLAR','PULSEIRA','BOLSA','CINTO','CHAPEU','CHAPÉU','LENCO','LENÇO','SANDALIA','SANDÁLIA','TENIS','TÊNIS','BONE','BONÉ')) return {g:'PRODUTO ACABADO',s:'ACESSÓRIO'};
+  if(has('FRETE','TRANSPORTE')) return {g:'SERVIÇOS',s:'FRETE'};
+  if(has('SERVICO','SERVIÇO','CONSERTO','MANUTENCAO','MANUTENÇÃO')) return {g:'SERVIÇOS',s:'SERVIÇO'};
   return {g:'OUTROS',s:'OUTROS'};
 }
 
@@ -17780,7 +17844,7 @@ function renderCompras(){
   }
   else if(tab==='grupos'){
     const {grupos,total}=_comprasPorGrupo(notas);
-    corpo = grupos.length
+    corpo = _cmpRevisarOutrosHtml(notas) + (grupos.length
       ? grupos.map(g=>`
         <div style="margin-bottom:12px">
           <div style="display:flex;justify-content:space-between;align-items:center;background:var(--gray-1);padding:8px 12px;border-radius:6px">
@@ -17796,7 +17860,7 @@ function renderCompras(){
             </tr>`).join('')}
           </tbody></table>
         </div>`).join('') + `<div style="text-align:right;font-weight:700;border-top:2px solid var(--gray-3);padding-top:8px;margin-top:4px">Total comprado: ${_cf(total)}</div>`
-      : `<div class="empty-state" style="padding:30px"><div class="es-icon">📂</div><div class="es-text">Sem itens para agrupar (importe XML/PDF com detalhe)</div></div>`;
+      : `<div class="empty-state" style="padding:30px"><div class="es-icon">📂</div><div class="es-text">Sem itens para agrupar (importe XML/PDF com detalhe)</div></div>`);
   }
   else if(tab==='devolucoes'){
     const rows=devol.map(n=>`
