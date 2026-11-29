@@ -566,7 +566,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.397</span>
+      ">v2.14.398</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -12995,7 +12995,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.397","2026-11-29 12:38","Banco › Saldo mês a mês: calculado de trás para frente a partir do saldo real de hoje, com os lançamentos do FinPro e, nos dias que ele não tem, do extrato importado na Conciliação; mês sem extrato mostra — (não repete mais o mesmo saldo)"],
+const ALTERACOES=[["2.14.398","2026-11-29 12:41","🏦 Banco › 📊 Painel do período (como o do FinPro): saldo inicial, entradas, saídas, resultado, saldo final e lançamentos; gráfico do saldo diário com entradas e saídas; maiores entradas e saídas por categoria (clique abre os lançamentos); por empresa"],
+  ["2.14.397","2026-11-29 12:38","Banco › Saldo mês a mês: calculado de trás para frente a partir do saldo real de hoje, com os lançamentos do FinPro e, nos dias que ele não tem, do extrato importado na Conciliação; mês sem extrato mostra — (não repete mais o mesmo saldo)"],
   ["2.14.396","2026-11-29 12:32","correção: a v2.14.395 travava o login (erro na lista de alterações)"],
   ["2.14.395","2026-11-29 11:56","📄 Notas fiscais: 💾 Salvar no PinkPoa (grava as notas recebidas da lista em Compras, sem duplicar; selo ✓ salva), 📊 resumo (notas, total, fornecedores, valor médio, devoluções; por fornecedor, por dia e por natureza) e filtro por natureza; nome com e comercial (&) certo"],
   ["2.14.394","2026-11-29 11:38","🏦 Banco: 📅 Saldo mês a mês (abertura, entradas, saídas e fechamento de cada mês do ano, por conta e total, Excel) e 🔁 Pagamentos × saídas (títulos pagos do Contas a Pagar cruzados com os débitos do extrato: 1:1, em lote, tarifas; saída sem pagamento e pago sem saída; Excel)"],
@@ -15796,9 +15797,9 @@ function renderNotasFiscais(){
   setTimeout(()=>{ try{ nfBuscarFinpro(); }catch(e){} }, 50);   // já abre com o mês escolhido
 }
 function renderBanco(){
-  const el=document.getElementById('content'); const B=window._bk=window._bk||{aba:'saldos'};
+  const el=document.getElementById('content'); const B=window._bk=window._bk||{aba:'painel'};
   const podeNf=_nfPodeEmitidas() || !!_acoes('compras');
-  const abas=[['saldos','💰 Saldos'],['meses','📅 Saldo mês a mês'],['extratos','📄 Extratos']].concat((_ehAdmin()||_acoes('pagar'))?[['pagtos','🔁 Pagamentos × saídas']]:[]).concat(podeNf?[['notas','🧾 Notas fiscais (XML / DANFE)']]:[]);
+  const abas=[['painel','📊 Painel do período'],['saldos','💰 Saldos'],['meses','📅 Saldo mês a mês'],['extratos','📄 Extratos']].concat((_ehAdmin()||_acoes('pagar'))?[['pagtos','🔁 Pagamentos × saídas']]:[]).concat(podeNf?[['notas','🧾 Notas fiscais (XML / DANFE)']]:[]);
   if(!abas.some(a=>a[0]===B.aba)) B.aba='saldos';
   el.innerHTML=`<div style="text-transform:none">
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">${abas.map(([k,t])=>`<button class="btn ${B.aba===k?'btn-primary':'btn-secondary'}" onclick="window._bk.aba='${k}';renderBanco()">${t}</button>`).join('')}
@@ -15808,6 +15809,7 @@ function renderBanco(){
   if(B.aba==='notas'){ a.innerHTML=_nfHtml(_nfPodeEmitidas()?'emitida':'recebida')+((_ehAdmin()||(_acoes('compras')||{}).incluir)?`<div style="margin-top:12px;font-size:12px;color:var(--gray-5)">Para gravar as notas de compra no módulo Compras: <button class="btn btn-secondary btn-sm" onclick="fpXmlAbrir()">☁ Importar XML em Compras</button></div>`:''); return; }
   if(B.aba==='extratos') return _bkExtratos(a);
   if(B.aba==='meses') return _bkMeses(a);
+  if(B.aba==='painel') return _bkPainel(a);
   if(B.aba==='pagtos') return _bkPagtos(a);
   return _bkSaldos(a);
 }
@@ -15966,6 +15968,115 @@ function _bkPagExcel(){ const X=window._bkPag; if(!X) return toast('Clique em Cr
   const a1=[['DATA','CONTA','HISTÓRICO','CONTRAPARTE','CNPJ','SAÍDA','SITUAÇÃO','FORNECEDOR(ES)','NF/DOC','PAGO EM']].concat(X.S.map(s=>[s.d,s.conta,s.l.historico||'',s.l.contraparte||'',s.doc,s.v,sit[s.modo]||s.modo,s.pags.map(x=>x.p.forn).join(' | '),s.pags.map(x=>x.p.nf||x.p.doc||'').join(' | '),s.pags.map(x=>x.d).join(' | ')]));
   const a2=[['PAGO EM','EMPRESA','FORNECEDOR','CNPJ','NF/DOC','BANCO ERP','VALOR PAGO','SITUAÇÃO']].concat(X.P.map(x=>[x.d,x.p.emp,x.p.forn,x.p.cnpj,x.p.nf||x.p.doc||'',x.p.banco||'',x.v,x.saida!=null?'com saída no extrato':'sem saída no extrato']));
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(a1), 'Saidas do extrato'); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(a2), 'Pagamentos'); XLSX.writeFile(wb, 'pagamentos_x_saidas_'+X.de+'_'+X.ate+'.xlsx'); }
+// ───────── v2.14.398: 📊 PAINEL DO PERÍODO (como o do FinPro): saldo inicial/final, entradas, saídas, gráfico diário, categorias, por empresa ─────────
+const _BK_CATS=[
+  ['resdia','🔄 Resgate automático (ContaMax / diária)','C',/CONTAMAX|CONTA MAX|RESG.*AUTOM|RESGATE AUT|INVEST.*FACIL|AUTO.?INVEST/],
+  ['apdia','🔄 Aplicação automática (ContaMax / diária)','D',/CONTAMAX|CONTA MAX|APLIC.*AUTOM|APLICACAO AUT|INVEST.*FACIL|AUTO.?INVEST/],
+  ['resg','📈 Resgate de aplicação','C',/RESGATE|RESG\b|CDB|RDB|LCI|LCA|FUNDO/],
+  ['aplic','📈 Aplicação financeira','D',/APLICA|CDB|RDB|LCI|LCA|FUNDO/],
+  ['tarifa','🏷️ Tarifas bancárias','D',/TARIFA|TAR\b|CESTA|ANUIDADE|MENSALIDADE|MANUT.*CONTA|IOF/],
+  ['juros','💸 Juros e encargos','D',/JUROS|ENCARGO|MORA|MULTA/],
+  ['imposto','🏛️ Impostos e guias','D',/DARF|GPS|GARE|DAS\b|IMPOST|TRIBUT|SIMPLES NAC|FGTS|INSS/],
+  ['folha','👥 Folha e salários','D',/SALARIO|FOLHA|PAGTO SAL|PROVENTO|FERIAS|RESCIS/],
+  ['cartao','💳 Cartão / adquirente','C',/CIELO|REDE\b|STONE|GETNET|PAGAR\.?ME|PAGSEGURO|ADQUIR|CARTAO|CARTÃO/],
+  ['cobr','🧾 Cobrança / boletos recebidos','C',/COBRANCA|LIQUIDACAO|LIQ\b|BOLETO|TITULO/],
+  ['transf','🔁 Transferências','',/TRANSF|TED.*MESMA|MESMA TITULAR|ENTRE CONTAS/],
+  ['receb','📥 Recebimentos (PIX/TED/depósito)','C',/PIX|TED|DOC\b|DEPOSITO|DEP\b|RECEB|CREDITO/],
+  ['forn','📤 Pagamentos a fornecedores','D',/PAG|PGTO|BOLETO|TITULO|FORNEC|PIX|TED|DOC\b/]];
+function _bkCat(l){ const h=String((l.historico||'')+' '+(l.contraparte||'')).toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,''), cred=Number(l.valor)>0;
+  for(const [k,nome,lado,re] of _BK_CATS){ if(lado && (lado==='C')!==cred) continue; if(re.test(h)) return {k,nome}; }
+  return cred?{k:'outrasC',nome:'Outras entradas'}:{k:'outrasD',nome:'Outras saídas'}; }
+async function _bkPainel(a){
+  const B=window._bk, hoje=new Date().toISOString().slice(0,10);
+  B.gde=B.gde||_bkDiaMenos(hoje,30); B.gate=B.gate||hoje; B.gconta=B.gconta||''; B.gcat=B.gcat||''; B.gemp=B.gemp||'';
+  let base; try{ base=await _bkBase(); }catch(e){ a.innerHTML=_bkErro(e); return; }
+  const ini=hoje.slice(0,8)+'01', antI=(()=>{ const d=new Date(hoje.slice(0,7)+'-15T12:00'); d.setMonth(d.getMonth()-1); return d.toISOString().slice(0,8)+'01'; })();
+  const atal=[['Este mês',ini,hoje],['Mês anterior',antI,_bkFimMes(antI.slice(0,7))],['30 dias',_bkDiaMenos(hoje,30),hoje],['90 dias',_bkDiaMenos(hoje,90),hoje],['Este ano',hoje.slice(0,4)+'-01-01',hoje]];
+  a.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+      <input type="date" id="bk-g-de" class="form-control" style="width:auto" value="${B.gde}"> a <input type="date" id="bk-g-ate" class="form-control" style="width:auto" value="${B.gate}">
+      ${atal.map(([t,d1,d2])=>`<button class="btn btn-sm ${B.gde===d1&&B.gate===d2?'btn-primary':'btn-secondary'}" onclick="window._bk.gde='${d1}';window._bk.gate='${d2}';renderBanco()">${t}</button>`).join('')}
+      <select id="bk-g-conta" class="form-control" style="width:auto"><option value="">Todas as contas</option>${base.contas.map(c=>`<option value="${_nvEsc(c.id)}" ${B.gconta===String(c.id)?'selected':''}>${_nvEsc((base.sig[c.empresaId]||'')+' · '+(c.bancoNome||c.banco||'')+' '+(c.agencia||'')+'/'+(c.conta||''))}</option>`).join('')}</select>
+      <button class="btn btn-primary btn-sm" onclick="window._bk.gde=document.getElementById('bk-g-de').value;window._bk.gate=document.getElementById('bk-g-ate').value;window._bk.gconta=document.getElementById('bk-g-conta').value;window._bk.gcat='';renderBanco()">🔎 Ver</button></div>
+    <div id="bk-g-res">⏳ Buscando saldos e lançamentos no FinPro…</div>`;
+  const r=document.getElementById('bk-g-res');
+  try{
+    if(!B.gde||!B.gate||B.gde>B.gate){ r.innerHTML='<span style="color:var(--red)">Período inválido</span>'; return; }
+    const dAnt=_bkDiaMenos(B.gde,1);
+    const sj=await _bapiGet('/bancos/saldos',{de:dAnt, ate:B.gate});
+    const okC=base.contas.filter(c=>(!B.gconta || String(c.id)===B.gconta)).map(c=>String(c.id)), okS=new Set(okC);
+    const SC=(sj.contas||[]).filter(c=>okS.has(String(c.id)) && c.ativa!==false), soma=SC.filter(c=>!c.foraDoSaldo);
+    const L=[]; for(let pg=1; pg<=20; pg++){ const j=await _bapiGet('/bancos/extratos',{de:B.gde, ate:B.gate, contaId:B.gconta||'', limite:5000, pagina:pg});
+      (j.lancamentos||_bapiArr(j)).forEach(l=>{ if(okS.has(String(l.contaId))) L.push(l); }); if(!j.paginas || pg>=j.paginas) break; }
+    const empDe={}; base.contas.forEach(c=>empDe[c.id]=c.empresaId); const fora=new Set(SC.filter(c=>c.foraDoSaldo).map(c=>String(c.id)));
+    const saldoDia=(c,d)=>{ const x=(c.diario||[]).find(z=>z.data===d); return x&&x.saldo!=null?+x.saldo:null; };
+    const sIni=soma.reduce((t,c)=>t+(saldoDia(c,dAnt)||0),0), sFim=soma.reduce((t,c)=>t+(saldoDia(c,B.gate)??(c.ultimoSaldo?+c.ultimoSaldo.disponivel:0)),0);
+    const Lc=L.filter(l=>!fora.has(String(l.contaId)));
+    const ent=Lc.filter(l=>+l.valor>0), sai=Lc.filter(l=>+l.valor<0), vE=ent.reduce((t,l)=>t+(+l.valor),0), vS=-sai.reduce((t,l)=>t+(+l.valor),0);
+    // por dia
+    const dias=[]; for(let d=B.gde; d<=B.gate; d=_bkDiaMenos(d,-1)) dias.push(d);
+    const pd={}; dias.forEach(d=>pd[d]={e:0,s:0,saldo:soma.reduce((t,c)=>t+(saldoDia(c,d)||0),0)}); Lc.forEach(l=>{ const d=String(l.data).slice(0,10); if(!pd[d]) return; if(+l.valor>0) pd[d].e+=+l.valor; else pd[d].s+=-l.valor; });
+    // categorias
+    const cats={}; Lc.forEach(l=>{ const c=_bkCat(l), k=c.k; if(!cats[k]) cats[k]={k, nome:c.nome, cred:+l.valor>0, v:0, n:0, L:[]}; cats[k].v+=Math.abs(+l.valor); cats[k].n++; cats[k].L.push(l); });
+    const cE=Object.values(cats).filter(c=>c.cred).sort((x,y)=>y.v-x.v), cS=Object.values(cats).filter(c=>!c.cred).sort((x,y)=>y.v-x.v);
+    window._bkG={cats, L:Lc, base};
+    // por empresa
+    const pe={}; SC.forEach(c=>{ const e=empDe[c.id]; if(!pe[e]) pe[e]={e, sig:base.sig[e]||e, nome:((base.emps||[]).find(x=>String(x.id)===String(e))||{}).nome||'', ini:0, fim:0, ent:0, sai:0, n:0, contas:0};
+      const o=pe[e]; o.contas++; if(!c.foraDoSaldo){ o.ini+=saldoDia(c,dAnt)||0; o.fim+=saldoDia(c,B.gate)??(c.ultimoSaldo?+c.ultimoSaldo.disponivel:0); } });
+    Lc.forEach(l=>{ const o=pe[empDe[l.contaId]]; if(!o) return; o.n++; if(+l.valor>0) o.ent+=+l.valor; else o.sai+=-l.valor; });
+    const dt=d=>String(d||'').slice(0,10).split('-').reverse().join('/');
+    const card=(t,v,sub,cor)=>`<div class="kpi-card" style="padding:12px 14px"><div class="kpi-label">${t}</div><div class="kpi-value" style="font-size:21px;color:${cor||'inherit'}">${v}</div><div class="kpi-sub">${sub||''}</div></div>`;
+    const res=vE-vS, varS=sFim-sIni;
+    const barCat=(arr,cor)=>{ const mx=arr.length?arr[0].v:0; return arr.slice(0,8).map(c=>`<div style="margin:6px 0;cursor:pointer" title="Ver os lançamentos" onclick="window._bk.gcat=window._bk.gcat==='${c.k}'?'':'${c.k}';_bkPainelLista()"><div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px"><span>${_nvEsc(c.nome)} <span style="color:var(--gray-5);font-size:11px">(${c.n})</span></span><b>${fmt(c.v)}</b></div><div style="height:6px;background:var(--gray-1);border-radius:3px;margin-top:3px"><div style="height:6px;width:${mx?Math.max(2,c.v/mx*100):0}%;background:${cor};border-radius:3px"></div></div></div>`).join('')||'<div style="color:var(--gray-5);font-size:12px">Nada no período</div>'; };
+    r.innerHTML=`<div style="font-weight:700;font-size:15px;margin-bottom:8px">📊 Painel do período <span style="font-weight:400;color:var(--gray-5);font-size:12.5px">${dt(B.gde)} a ${dt(B.gate)} · ${SC.length} conta(s)${fora.size?` · ${fora.size} fora do saldo`:''}</span></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px">
+        ${card('Saldo inicial',fmt(sIni),'em '+dt(dAnt),'#1e7b45')}
+        ${card('Entradas',fmt(vE),ent.length+' crédito(s)','#1e7b45')}
+        ${card('Saídas',fmt(vS),sai.length+' débito(s)','var(--red)')}
+        ${card('Resultado do período',(res<0?'('+fmt(-res)+')':fmt(res)),'entradas − saídas',res<0?'var(--red)':'#1e7b45')}
+        ${card('Saldo final',fmt(sFim),'em '+dt(B.gate)+' · variação <span style="color:'+(varS<0?'var(--red)':'#1e7b45')+'">'+(varS<0?'('+fmt(-varS)+')':fmt(varS))+'</span>',sFim<0?'var(--red)':'#1e7b45')}
+        ${card('Lançamentos',Lc.length.toLocaleString('pt-BR'),SC.length+' conta(s) · '+Object.keys(pe).length+' empresa(s)')}</div>
+      <div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:12px;align-items:start">
+        <div style="border:1px solid var(--gray-2);border-radius:var(--radius);padding:10px 12px"><div style="font-weight:700;margin-bottom:4px">Saldo diário e movimento</div>${_bkGrafico(dias,pd)}</div>
+        <div style="border:1px solid var(--gray-2);border-radius:var(--radius);padding:10px 12px">
+          <div style="font-weight:700">⬆ Maiores entradas por categoria</div>${barCat(cE,'#0891b2')}
+          <div style="font-weight:700;margin-top:12px">⬇ Maiores saídas por categoria</div>${barCat(cS,'#b91c1c')}
+          <div style="font-size:11px;color:var(--gray-5);margin-top:6px">Clique numa categoria para ver os lançamentos.</div></div></div>
+      <div style="font-weight:700;margin:14px 0 6px">Por empresa</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px">${Object.values(pe).map(o=>`<div style="border:1px solid var(--gray-2);border-left:4px solid var(--pink);border-radius:var(--radius);padding:10px 12px;font-size:12.5px">
+          <div><b style="font-size:14px">${_nvEsc(o.sig)}</b> <span style="color:var(--gray-5);font-size:11px">${_nvEsc(o.nome)}</span></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:6px"><span>Saldo inicial</span><b style="text-align:right">${fmt(o.ini)}</b><span style="color:#1e7b45">Entradas</span><b style="text-align:right;color:#1e7b45">${fmt(o.ent)}</b>
+          <span style="color:var(--red)">Saídas</span><b style="text-align:right;color:var(--red)">${fmt(o.sai)}</b><span>Saldo final</span><b style="text-align:right">${fmt(o.fim)}</b></div>
+          <div style="font-size:11px;color:var(--gray-5);margin-top:4px">${o.contas} conta(s) · ${o.n} lançamento(s)</div></div>`).join('')}</div>
+      <div id="bk-g-lista"></div>`;
+    _bkPainelLista();
+  }catch(e){ r.innerHTML=_bkErro(e); }
+}
+function _bkPainelLista(){
+  const el=document.getElementById('bk-g-lista'), G=window._bkG; if(!el||!G) return; const k=window._bk.gcat;
+  if(!k || !G.cats[k]){ el.innerHTML=''; return; }
+  const c=G.cats[k], cn={}; G.base.contas.forEach(x=>cn[x.id]=(G.base.sig[x.empresaId]||'')+' · '+(x.bancoNome||x.banco||'')+' '+(x.conta||''));
+  el.innerHTML=`<div style="display:flex;align-items:center;gap:8px;margin:14px 0 6px"><b>${_nvEsc(c.nome)}</b> <span style="color:var(--gray-5)">${c.n} lançamento(s) · ${fmt(c.v)}</span><button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="window._bk.gcat='';_bkPainelLista()">✕ fechar</button></div>
+    <div style="max-height:50vh;overflow:auto"><table style="width:100%;font-size:12px"><thead><tr><th>Data</th><th>Conta</th><th>Histórico</th><th>Contraparte</th><th style="text-align:right">Valor</th></tr></thead><tbody>
+    ${c.L.slice().sort((x,y)=>String(x.data).localeCompare(String(y.data))).map(l=>`<tr><td style="white-space:nowrap">${String(l.data).slice(0,10).split('-').reverse().join('/')}</td><td style="font-size:11px;white-space:nowrap">${_nvEsc(cn[l.contaId]||'')}</td><td>${_nvEsc(l.historico||'')}</td><td style="font-size:11.5px">${_nvEsc(l.contraparte||'')}</td><td style="text-align:right;white-space:nowrap;color:${+l.valor<0?'var(--red)':'#1e7b45'}">${fmt(l.valor)}</td></tr>`).join('')}</tbody></table></div>`;
+  el.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+// gráfico em SVG: barras de entradas (verde, para cima) e saídas (vermelho, para baixo) + linha do saldo (eixo da direita)
+function _bkGrafico(dias, pd){
+  const W=760, H=280, ml=62, mr=70, mt=14, mb=30, w=W-ml-mr, h=H-mt-mb, n=dias.length||1;
+  const mxM=Math.max(1,...dias.map(d=>Math.max(pd[d].e,pd[d].s))), sal=dias.map(d=>pd[d].saldo);
+  let sMin=Math.min(...sal), sMax=Math.max(...sal); if(sMax-sMin<1){ sMin-=1; sMax+=1; } const pad=(sMax-sMin)*0.08; sMin-=pad; sMax+=pad;
+  const x=i=>ml+(i+0.5)*w/n, y0=mt+h/2, yM=v=>y0-v/mxM*(h/2), yS=v=>mt+h-(v-sMin)/(sMax-sMin)*h, bw=Math.max(2,Math.min(18,w/n*0.6));
+  const k=v=>{ const a=Math.abs(v); return (v<0?'−':'')+(a>=1e6?(a/1e6).toFixed(1).replace('.',',')+' mi':a>=1e3?(a/1e3).toFixed(1).replace('.',',')+' mil':a.toFixed(0)); };
+  const gl=[-1,-0.5,0,0.5,1].map(f=>`<line x1="${ml}" x2="${ml+w}" y1="${y0-f*h/2}" y2="${y0-f*h/2}" stroke="#e5e7eb"/><text x="${ml-6}" y="${y0-f*h/2+4}" font-size="10" text-anchor="end" fill="#6b7280">${k(f*mxM)}</text>`).join('');
+  const gr=[0,0.25,0.5,0.75,1].map(f=>{ const v=sMin+f*(sMax-sMin); return `<text x="${ml+w+6}" y="${yS(v)+4}" font-size="10" fill="#6b7280">${k(v)}</text>`; }).join('');
+  const passo=Math.ceil(n/12), lbl=dias.map((d,i)=>i%passo?'':`<text x="${x(i)}" y="${H-10}" font-size="10" text-anchor="middle" fill="#6b7280">${d.slice(8,10)}/${d.slice(5,7)}</text>`).join('');
+  const bars=dias.map((d,i)=>{ const e=pd[d].e, s=pd[d].s; return (e?`<rect x="${x(i)-bw/2}" y="${yM(e)}" width="${bw}" height="${y0-yM(e)}" fill="#22a06b" opacity=".85"><title>${d.split('-').reverse().join('/')} · entradas ${fmt(e)}</title></rect>`:'')+(s?`<rect x="${x(i)-bw/2}" y="${y0}" width="${bw}" height="${yM(-s)-y0}" fill="#dc4c4c" opacity=".85"><title>${d.split('-').reverse().join('/')} · saídas ${fmt(s)}</title></rect>`:''); }).join('');
+  const linha=dias.map((d,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+yS(pd[d].saldo).toFixed(1)).join(' ');
+  const pts=dias.map((d,i)=>`<circle cx="${x(i)}" cy="${yS(pd[d].saldo)}" r="6" fill="transparent"><title>${d.split('-').reverse().join('/')} · saldo ${fmt(pd[d].saldo)}</title></circle>`).join('');
+  return `<div style="display:flex;gap:14px;font-size:11.5px;justify-content:center;margin-bottom:2px"><span><span style="display:inline-block;width:14px;height:3px;background:#1f2937;vertical-align:middle"></span> Saldo</span><span><span style="display:inline-block;width:10px;height:10px;background:#22a06b"></span> Entradas</span><span><span style="display:inline-block;width:10px;height:10px;background:#dc4c4c"></span> Saídas</span></div>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${gl}${gr}${bars}<path d="${linha}" fill="none" stroke="#1f2937" stroke-width="2"/>${pts}${lbl}
+      <text x="12" y="${y0}" font-size="10" fill="#6b7280" transform="rotate(-90 12 ${y0})" text-anchor="middle">movimento</text><text x="${W-8}" y="${y0}" font-size="10" fill="#6b7280" transform="rotate(90 ${W-8} ${y0})" text-anchor="middle">saldo</text></svg>`;
+}
 const _bkErro=e=>'<div style="color:var(--red)">'+_nvEsc(e.message||e)+'</div>'+(/configurada|gf_live|chave/i.test(e.message||'')?'<div style="font-size:12px;color:var(--gray-5);margin-top:4px">O administrador grava a chave em Configurações › 🔑 FinPro.</div>':'');
 async function _bkSaldos(a){
   try{
