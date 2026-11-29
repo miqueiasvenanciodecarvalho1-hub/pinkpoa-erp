@@ -566,7 +566,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.394</span>
+      ">v2.14.395</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -12995,7 +12995,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.394","2026-11-29 11:38","🏦 Banco: 📅 Saldo mês a mês (abertura, entradas, saídas e fechamento de cada mês do ano, por conta e total, Excel) e 🔁 Pagamentos × saídas (títulos pagos do Contas a Pagar cruzados com os débitos do extrato: 1:1, em lote, tarifas; saída sem pagamento e pago sem saída; Excel)"],
+const ALTERACOES=[["2.14.395","2026-11-29 11:56","📄 Notas fiscais: 💾 Salvar no PinkPoa (grava as notas recebidas da lista em Compras, sem duplicar; selo ✓ salva), 📊 resumo (notas, total, fornecedores, valor médio, devoluções; por fornecedor, por dia e por natureza) e filtro por natureza; nome com const ALTERACOES=[["2.14.394" certo"],
+  ["2.14.394","2026-11-29 11:38","🏦 Banco: 📅 Saldo mês a mês (abertura, entradas, saídas e fechamento de cada mês do ano, por conta e total, Excel) e 🔁 Pagamentos × saídas (títulos pagos do Contas a Pagar cruzados com os débitos do extrato: 1:1, em lote, tarifas; saída sem pagamento e pago sem saída; Excel)"],
   ["2.14.393","2026-11-29 11:29","📄 menu Notas fiscais · XML e DANFE (abaixo de Banco): notas emitidas e recebidas do FinPro por mês, com ⬇ XML e 📄 DANFE de cada nota e atalho para importar em Compras"],
   ["2.14.392","2026-11-29 11:26","Compras: 🔁 busca automática dos XMLs no FinPro a cada 30 min (notas do mês; nos 5 primeiros dias também do mês anterior), enquanto o PinkPoa estiver aberto — liga/desliga em ☁ XML pela API; ligada para o administrador"],
   ["2.14.391","2026-11-29 20:00","Compras: com milhares de notas a cópia extra no navegador não cabe mais — deixa de dar o erro 'Não consegui salvar compras (armazenamento cheio?)'; as notas continuam salvas no servidor e no aparelho"],
@@ -15666,20 +15667,76 @@ async function nfBuscarFinpro(){
 function _nfDesenhar(){
   const el=document.getElementById('nf-res'); if(!el || !window._nfLista) return;
   const t=String((document.getElementById('nf-filtro')||{}).value||'').toUpperCase().trim();
-  const L=window._nfLista.map((x,i)=>Object.assign({i},x)).filter(x=>{ if(!t) return true; const n=x.n; return [n.nNF,n.chave,(n.forn||{}).nome,(n.forn||{}).cnpj,(n.dest||{}).nome,(n.dest||{}).cnpj].join(' ').toUpperCase().includes(t); });
+  const _nk=x=>String(x.n.natOp||'—').toUpperCase().trim(), nat=window._nfNat||'';
+  const natOps=[...new Set(window._nfLista.map(_nk))].sort();
+  if(nat && !natOps.includes(nat)) window._nfNat='';
+  const L=window._nfLista.map((x,i)=>Object.assign({i},x)).filter(x=>!window._nfNat || _nk(x)===window._nfNat).filter(x=>{ if(!t) return true; const n=x.n; return [n.nNF,n.chave,(n.forn||{}).nome,(n.forn||{}).cnpj,(n.dest||{}).nome,(n.dest||{}).cnpj].join(' ').toUpperCase().includes(t); });
   const tot=L.reduce((a,x)=>a+(Number((x.n.totais||{}).vNF)||0),0), emi=x=>x.papel==='emitida';
   el.innerHTML=!window._nfLista.length?'Nenhuma nota neste mês.':`<div style="margin-bottom:6px;color:var(--gray-6)"><b>${L.length}</b> nota(s) · total <b>${fmt(tot)}</b>
-      <button class="btn btn-secondary btn-sm" style="margin-left:8px" onclick="_nfExcel()">⬇ Excel</button><button class="btn btn-secondary btn-sm" onclick="_nfXmlTodos()">⬇ Todos os XML</button></div>
+      <select class="form-control" style="display:inline-block;width:auto;max-width:280px;margin-left:8px;padding:3px 8px;font-size:12px" title="Filtrar por tipo de natureza da operação" onchange="window._nfNat=this.value;_nfDesenhar()"><option value="">Todas as naturezas (${natOps.length})</option>${natOps.map(k=>`<option value="${_nvEsc(k)}" ${window._nfNat===k?'selected':''}>${_cesc(k)}</option>`).join('')}</select>
+      <button class="btn btn-secondary btn-sm" style="margin-left:8px" onclick="_nfExcel()">⬇ Excel</button><button class="btn btn-secondary btn-sm" onclick="_nfXmlTodos()">⬇ Todos os XML</button>${_nfPodeSalvar()&&L.some(x=>!emi(x))?(()=>{ const ja=_nfJaSalvas(); const falta=L.filter(x=>!emi(x)&&!ja.has(x.n.chave)).length;
+        return `<button class="btn btn-primary btn-sm" style="margin-left:8px;background:#1e7b45;border-color:#1e7b45" title="Grava as notas recebidas desta lista no módulo Compras do PinkPoa (não duplica)" onclick="_nfSalvarCompras()">💾 Salvar no PinkPoa (Compras)</button>
+          <span style="font-size:11.5px;margin-left:6px;color:${falta?'#92400e':'#1e7b45'}">${falta?falta+' ainda não salva(s)':'✓ todas já estão em Compras'}</span>`; })():''}</div>
+    ${_nfPainel(L)}
     <div style="max-height:56vh;overflow:auto"><table style="width:100%;font-size:12px"><thead><tr><th>Nº / Série</th><th>Emissão</th><th>${L.some(emi)?'Destinatário (cliente)':'Emitente (fornecedor)'}</th><th>CNPJ</th><th>Natureza</th><th style="text-align:right">Valor</th><th></th></tr></thead><tbody>
-    ${L.map(x=>{ const n=x.n, o=emi(x)?(n.dest||{}):(n.forn||{}); return `<tr><td style="font-family:monospace;white-space:nowrap">${_nvEsc(n.nNF)}/${_nvEsc(n.serie)}</td><td>${fmtDate(String(n.dhEmi||'').slice(0,10))}</td><td>${_nvEsc(o.nome||'')}</td><td style="white-space:nowrap">${_nvEsc(_cnpjFmt?_cnpjFmt(o.cnpj||''):o.cnpj||'')}</td><td style="font-size:11px">${_nvEsc(n.natOp||'')}</td><td style="text-align:right;white-space:nowrap">${fmt((n.totais||{}).vNF)}</td>
+    ${L.map(x=>{ const n=x.n, o=emi(x)?(n.dest||{}):(n.forn||{}); return `<tr><td style="font-family:monospace;white-space:nowrap">${_nvEsc(n.nNF)}/${_nvEsc(n.serie)}</td><td>${fmtDate(String(n.dhEmi||'').slice(0,10))}</td><td>${_cesc(o.nome||'')}${!emi(x)&&_nfJaSalvas().has(n.chave)?' <span title="Já está no módulo Compras" style="font-size:10.5px;color:#1e7b45;font-weight:700">✓ salva</span>':''}</td><td style="white-space:nowrap">${_nvEsc(_cnpjFmt?_cnpjFmt(o.cnpj||''):o.cnpj||'')}</td><td style="font-size:11px">${_nvEsc(n.natOp||'')}</td><td style="text-align:right;white-space:nowrap">${fmt((n.totais||{}).vNF)}</td>
       <td style="white-space:nowrap"><button class="btn btn-secondary btn-sm" onclick="_nfBaixarXml(${x.i})">⬇ XML</button> <button class="btn btn-primary btn-sm" onclick="_nfDanfe(${x.i})">📄 PDF</button></td></tr>`; }).join('')}</tbody></table></div>`;
+}
+// v2.14.395: 📊 painel das notas da lista (segue o filtro): cards, por fornecedor/cliente, por dia, por natureza
+function _nfFiltrar(t){ const f=document.getElementById('nf-filtro'); if(f){ f.value=t; _nfDesenhar(); } }
+function _nfPainel(L){
+  if(!L.length) return '';
+  const aberto=!window._nfPnOff, V=x=>Number((x.n.totais||{}).vNF)||0, emiL=L.some(x=>x.papel==='emitida');
+  const quem=x=>x.papel==='emitida'?(x.n.dest||{}):(x.n.forn||{}), dev=x=>/DEVOLU/i.test(x.n.natOp||'');
+  const tot=L.reduce((a,x)=>a+V(x),0), D=L.filter(dev), vD=D.reduce((a,x)=>a+V(x),0), maior=L.reduce((m,x)=>V(x)>V(m)?x:m,L[0]);
+  const g=(fk,fn)=>{ const o={}; L.forEach(x=>{ const k=fk(x); if(!o[k]) o[k]={k, nome:fn?fn(x):k, n:0, v:0}; o[k].n++; o[k].v+=V(x); }); return Object.values(o).sort((a,b)=>b.v-a.v); };
+  const porQ=g(x=>String(quem(x).cnpj||quem(x).nome||'?'), x=>quem(x).nome||'?'), porD=g(x=>String(x.n.dhEmi||'').slice(0,10)).sort((a,b)=>a.k.localeCompare(b.k)), porN=g(x=>String(x.n.natOp||'—').toUpperCase().trim());
+  const card=(t,v,sub,cor)=>`<div class="kpi-card" style="border-left:4px solid ${cor||'var(--pink)'};padding:10px 12px"><div class="kpi-label">${t}</div><div class="kpi-value" style="font-size:19px">${v}</div>${sub?`<div class="kpi-sub">${sub}</div>`:''}</div>`;
+  const bar=(v,m,cor)=>`<div style="height:6px;background:var(--gray-1);border-radius:3px;margin-top:2px"><div style="height:6px;width:${m?Math.max(2,v/m*100):0}%;background:${cor||'var(--pink)'};border-radius:3px"></div></div>`;
+  const tab=(tit,arr,lim,rot,clk,nclk)=>{ const mx=arr.length?arr[0].v:0, mxv=Math.max(...arr.map(a=>a.v),0);
+    return `<div style="border:1px solid var(--gray-2);border-radius:var(--radius);padding:10px 12px;min-width:0"><div style="font-weight:700;margin-bottom:6px">${tit} <span style="font-weight:400;color:var(--gray-5);font-size:11.5px">(${arr.length})</span></div>
+      <div style="max-height:260px;overflow:auto"><table style="width:100%;font-size:11.5px"><tbody>${arr.slice(0,lim).map(a=>`<tr ${clk?`style="cursor:pointer" title="Filtrar a lista" onclick="_nfFiltrar('${_nvEsc(String(clk(a)).replace(/'/g,''))}')"`:nclk?`style="cursor:pointer" title="Filtrar por esta natureza" onclick="window._nfNat=window._nfNat===this.dataset.k?'':this.dataset.k;_nfDesenhar()" data-k="${_nvEsc(nclk(a))}"`:''}><td style="padding:3px 4px;overflow:hidden;text-overflow:ellipsis;max-width:260px;white-space:nowrap">${rot(a)}${bar(a.v,mxv)}</td><td style="text-align:right;padding:3px 4px;color:var(--gray-5)">${a.n}</td><td style="text-align:right;padding:3px 4px;white-space:nowrap;font-weight:600">${fmt(a.v)}</td><td style="text-align:right;padding:3px 4px;color:var(--gray-5);white-space:nowrap">${tot?(a.v/tot*100).toFixed(1).replace('.',','):'0'}%</td></tr>`).join('')}
+      ${arr.length>lim?`<tr><td colspan="4" style="font-size:11px;color:var(--gray-5);padding:3px 4px">+ ${arr.length-lim} outro(s): ${fmt(arr.slice(lim).reduce((s,a)=>s+a.v,0))}</td></tr>`:''}</tbody></table></div></div>`; };
+  const dtB=k=>k?k.slice(8,10)+'/'+k.slice(5,7):'—';
+  return `<div style="margin:6px 0 12px">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="font-weight:700">📊 Resumo das notas</span><span style="font-size:11.5px;color:var(--gray-5)">segue o filtro da lista</span>
+      <button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="window._nfPnOff=!window._nfPnOff;_nfDesenhar()">${aberto?'▴ ocultar':'▾ mostrar'}</button></div>
+    ${aberto?`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:10px">
+      ${card('Notas',L.length.toLocaleString('pt-BR'),porD.length+' dia(s) com nota')}
+      ${card('Valor total',fmt(tot),'',emiL?'#1d6fb8':'var(--pink)')}
+      ${card(emiL?'Clientes':'Fornecedores',porQ.length.toLocaleString('pt-BR'),'maior: '+_cesc((porQ[0]||{}).nome||'—').slice(0,28),'#7c3aed')}
+      ${card('Valor médio por nota',fmt(L.length?tot/L.length:0),'maior nota: '+fmt(V(maior)),'#0f766e')}
+      ${card('Devoluções',fmt(vD),D.length+' nota(s) · '+(tot?(vD/tot*100).toFixed(1).replace('.',','):'0')+'%','var(--red)')}
+      ${card('Sem devoluções',fmt(tot-vD),(L.length-D.length)+' nota(s)','#1e7b45')}</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px">
+      ${tab(emiL?'👥 Por cliente':'🏭 Por fornecedor',porQ,15,a=>_cesc(a.nome),a=>a.k)}
+      ${tab('📅 Por dia de emissão',porD,31,a=>dtB(a.k))}
+      ${tab('🏷️ Por natureza',porN,12,a=>_cesc(a.k),null,a=>a.k)}</div>`:''}</div>`;
+}
+// v2.14.395: 💾 salvar as notas RECEBIDAS da lista no módulo Compras (mesma regra do ☁ XML pela API: só RM FASHION/RK, não duplica)
+function _nfPodeSalvar(){ return _ehAdmin() || !!(_acoes('compras')||{}).incluir; }
+let _nfJaCache=null;
+function _nfJaSalvas(){ if(_nfJaCache && _nfJaCache.n===(DB.compras||[]).length && Date.now()-_nfJaCache.t<3000) return _nfJaCache.s;
+  try{ _comprasLoad(); }catch(e){} const st=new Set((DB.compras||[]).map(n=>n.chave)); (DB.devol_vendas_xml||[]).forEach(n=>st.add(n.chave));
+  _nfJaCache={n:(DB.compras||[]).length, t:Date.now(), s:st}; return st; }
+function _nfSalvarCompras(){
+  if(!_nfPodeSalvar()) return toast('Sem permissão para incluir em Compras','error');
+  const L=(window._nfLista||[]).filter(x=>x.papel!=='emitida'); if(!L.length) return toast('Nenhuma nota recebida na lista','error');
+  _comprasLoad(); let novos=0, atual=0, outra=0, erros=0;
+  L.forEach(x=>{ let nota=null; try{ nota=parseNFeXML(x.xml); }catch(e){}
+    if(!nota||!nota.chave){ erros++; return; } if(!_cmpCiaOk(nota)){ outra++; return; }
+    const i=DB.compras.findIndex(n=>n.chave===nota.chave); if(i>=0){ DB.compras[i]=nota; atual++; } else { DB.compras.push(nota); novos++; } });
+  if(novos||atual) _comprasSave(); _nfJaCache=null;
+  toast(`💾 Compras: ${novos} nota(s) nova(s), ${atual} já estavam (atualizadas)${outra?`, ${outra} de outra empresa`:''}${erros?`, ${erros} com erro`:''}`);
+  _nfDesenhar();
 }
 function _nfBaixarTexto(nome, txt, tipo){ const b=new Blob([txt],{type:tipo||'application/xml'}), a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=nome; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); }
 function _nfBaixarXml(i){ const x=(window._nfLista||[])[i]; if(x) _nfBaixarTexto(x.n.chave+'-nfe.xml', x.xml); }
 async function _nfXmlTodos(){ const L=window._nfLista||[]; if(!L.length) return;
   if(!confirm(`Baixar ${L.length} arquivo(s) XML? O navegador pode pedir para permitir vários downloads.`)) return;
   for(const x of L){ _nfBaixarTexto(x.n.chave+'-nfe.xml', x.xml); await new Promise(r=>setTimeout(r,250)); } }
-function _nfExcel(){ if(typeof XLSX==='undefined') return toast('Excel indisponível','error'); const L=window._nfLista||[];
+function _nfExcel(){ if(typeof XLSX==='undefined') return toast('Excel indisponível','error'); const t=String((document.getElementById('nf-filtro')||{}).value||'').toUpperCase().trim();
+  const L=(window._nfLista||[]).filter(x=>!window._nfNat || String(x.n.natOp||'—').toUpperCase().trim()===window._nfNat).filter(x=>{ if(!t) return true; const n=x.n; return [n.nNF,n.chave,(n.forn||{}).nome,(n.forn||{}).cnpj,(n.dest||{}).nome,(n.dest||{}).cnpj].join(' ').toUpperCase().includes(t); });
   const rows=[['PAPEL','NÚMERO','SÉRIE','EMISSÃO','EMITENTE','CNPJ EMITENTE','DESTINATÁRIO','CNPJ DESTINATÁRIO','NATUREZA','VALOR NF','CHAVE']].concat(L.map(x=>{ const n=x.n; return [x.papel, n.nNF, n.serie, String(n.dhEmi||'').slice(0,10), (n.forn||{}).nome, (n.forn||{}).cnpj, (n.dest||{}).nome, (n.dest||{}).cnpj, n.natOp, Number((n.totais||{}).vNF)||0, n.chave]; }));
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Notas'); XLSX.writeFile(wb, 'notas_finpro_'+(window._nfMes||'')+'.xlsx'); }
 function _nfDanfe(i){
