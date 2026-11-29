@@ -1,0 +1,23 @@
+<Configuration>
+  <!-- Windows Sandbox do PinkPoa: abre o Audience isolado da área de trabalho do usuário.
+       C:\Audience do computador entra só para leitura; C:\PINKPOA\sandbox é a "ponte" (comandos e capturas de tela). -->
+  <Networking>Enable</Networking>
+  <vGPU>Disable</vGPU>
+  <ClipboardRedirection>Disable</ClipboardRedirection>
+  <MemoryInMB>3072</MemoryInMB>
+  <MappedFolders>
+    <MappedFolder>
+      <HostFolder>C:\Audience</HostFolder>
+      <SandboxFolder>C:\AudienceHost</SandboxFolder>
+      <ReadOnly>true</ReadOnly>
+    </MappedFolder>
+    <MappedFolder>
+      <HostFolder>C:\PINKPOA\sandbox</HostFolder>
+      <SandboxFolder>C:\ponte</SandboxFolder>
+      <ReadOnly>false</ReadOnly>
+    </MappedFolder>
+  </MappedFolders>
+  <LogonCommand>
+    <Command>powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File C:\ponte\iniciar.ps1</Command>
+  </LogonCommand>
+</Configuration>

@@ -566,7 +566,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.401</span>
+      ">v2.14.402</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -12845,14 +12845,38 @@ function cardRoboAudience(){
           [cod('login_audience.ps1'),'entra no Audience usando robo.conf + audience.cred',`<a class="btn btn-secondary" style="padding:3px 10px;font-size:12px" href="robo/login_audience.ps1" download>⬇ Baixar</a>`],
           [cod('robo.conf.exemplo'),'modelo do robo.conf (Empresa=, Usuario=, Filial=)',`<a class="btn btn-secondary" style="padding:3px 10px;font-size:12px" href="robo/robo.conf.exemplo" download>⬇ Baixar</a>`]])}
         <div style="font-size:12px;color:var(--gray-5)">Instalar sem a máquina virtual (num PC que fica livre no horário agendado): mesmo comando do passo 5, direto nesse PC.</div>`)}
+      ${sec('🧪 Windows Sandbox — Audience isolado (procurar programas sem travar a tela)', `
+        <p style="margin:0 0 6px">Um Windows <b>descartável</b> dentro de uma janela, com o Audience já aberto. Serve para procurar ou testar programas do Audience (ex.: a exportação dos XMLs das notas de venda) <b>sem mexer no mouse e no teclado</b> de quem usa o computador. Não precisa de imagem .iso nem de licença. Ao fechar, ele apaga tudo — para o robô de todo dia use a máquina virtual (seção acima).</p>
+        <ol style="margin:0;padding-left:20px">
+          <li><b>Ligar o Sandbox</b> (uma vez; administrador; reinicia o PC) — PowerShell como administrador:${bloco('Enable-WindowsOptionalFeature -Online -FeatureName Containers-DisposableClientVM -All')}</li>
+          <li>Baixar os 3 arquivos abaixo para ${cod('C:\PINKPOA\sandbox')} (o Audience precisa estar instalado em ${cod('C:\Audience')} neste computador).</li>
+          <li>Dar dois cliques em ${cod('audience.wsb')} (pode copiar para a Área de Trabalho). O Sandbox abre, copia o Audience para dentro dele e abre a tela de login.</li>
+          <li><b>Entrar no Audience</b> com usuário e senha <b>na janela do Sandbox</b> — a senha nunca passa pelos arquivos.</li>
+          <li>O ajudante (${cod('agente.ps1')}) fica rodando lá dentro: ele lê pedidos em ${cod('C:\PINKPOA\sandbox\cmd')} (tirar print, clicar, digitar, teclas) e grava as respostas e os prints em ${cod('C:\PINKPOA\sandbox\res')}. Tudo acontece dentro do Sandbox.</li>
+        </ol>
+        ${tab(['Arquivo','Para quê',''],[
+          [cod('audience.wsb'),'configuração do Sandbox: rede ligada, 3 GB de memória, '+cod('C:\Audience')+' só leitura e a pasta-ponte '+cod('C:\PINKPOA\sandbox'), `<a class="btn btn-secondary" style="padding:3px 10px;font-size:12px" href="robo/sandbox/audience.wsb" download>⬇ Baixar</a>`],
+          [cod('iniciar.ps1'),'roda ao abrir o Sandbox: copia o Audience, abre o programa e liga o ajudante', `<a class="btn btn-secondary" style="padding:3px 10px;font-size:12px" href="robo/sandbox/iniciar.ps1" download>⬇ Baixar</a>`],
+          [cod('agente.ps1'),'ajudante dentro do Sandbox: executa os pedidos da pasta-ponte (print, clique, digitar, teclas, janelas)', `<a class="btn btn-secondary" style="padding:3px 10px;font-size:12px" href="robo/sandbox/agente.ps1" download>⬇ Baixar</a>`]])}
+        <div style="font-size:12px;color:var(--gray-5)">O Sandbox precisa de ~3 GB de memória livre. Áreas de trabalho virtuais do Windows (Win+Ctrl+D) não servem: mouse e teclado são os mesmos.</div>`)}
       ${sec('☁ FinPro — saldos e XMLs das notas', `
         <p style="margin:0 0 6px">O PinkPoa lê do <b>FinPro</b> (Gestão Financeira) os <b>saldos das contas bancárias</b> (botão 🏦 em Conciliação e Fluxo de Caixa) e as <b>NF-e recebidas</b> que o FinPro baixa da SEFAZ (botão ⬇ em Compras, importa como os arquivos .xml). Quem conversa com o FinPro é o servidor do PinkPoa; a chave nunca fica no site.</p>
         <ol style="margin:0;padding-left:20px">
           <li>No FinPro, como administrador: menu <b>🔌 API para terceiros</b> → nova chave "PinkPoa", acessos <b>bancos.saldos</b>, <b>bancos.contas</b> e <b>fiscal.nfe</b>, empresas: <b>só as da Pink Poá</b> (R.K. Comércio e R.M. Fashion), liberação "livre". Copiar a chave inteira (aparece uma vez só).</li>
-          <li>No painel do servidor do PinkPoa (Render: serviço <b>pinkpoa-api</b> › Environment; e no Railway, projeto PINKPOA - API › Variables, se for usado), criar a variável ${cod('FINPRO_API_KEY')} com a chave e salvar — o servidor reinicia sozinho.</li>
-          <li>Testar: Conciliação › 🏦 Ver saldos no FinPro; Compras › ⬇ Buscar XMLs no FinPro (mês de emissão).</li>
+          <li>No PinkPoa, como administrador: <b>Configurações › 🔑 FinPro</b> → colar a chave (fica criptografada no servidor e vale para todo o sistema). Alternativa: variável ${cod('FINPRO_API_KEY')} no servidor (Render › pinkpoa-api › Environment; Railway › PINKPOA - API › Variables).</li>
+          <li>Testar: <b>Banco · saldos e extratos</b> e <b>Notas fiscais · XML e DANFE</b> (menu Financeiro).</li>
         </ol>
-        <div style="font-size:12px;color:var(--gray-5);margin-top:6px">Mensagens: "falta a variável FINPRO_API_KEY" = passo 2; "FinPro: chave não reconhecida/desativada" = chave errada ou revogada; "não tem o acesso…" = marcar o acesso na chave; nenhuma conta/nota = empresas da chave sem CNPJ no FinPro.</div>`)}
+        <div style="font-weight:700;margin:10px 0 4px">O que usa o FinPro</div>
+        ${tab(['Onde','O que faz'],[
+          ['<b>🏦 Banco › 📊 Painel do período</b>','saldo inicial, entradas, saídas, resultado, saldo final; gráfico do saldo diário com entradas/saídas; maiores entradas e saídas por categoria (clique abre os lançamentos); por empresa'],
+          ['<b>🏦 Banco › 💰 Saldos</b>','último saldo de cada conta (disponível, bloqueado, investido) e o saldo dia a dia'],
+          ['<b>🏦 Banco › 📅 Saldo mês a mês</b>','abertura, entradas, saídas e fechamento de cada mês = <b>conta corrente + aplicações</b> (ContaMax, CDB, fundos). Aplicação e resgate não contam como entrada/saída. Calculado de trás para frente a partir do saldo de hoje; a conta corrente é <b>conferida com a coluna Saldo do extrato importado</b> na Conciliação (quadro 🔎 com saldo real × calculado). Mês sem extrato aparece "—".'],
+          ['<b>🏦 Banco › 📄 Extratos</b>','lançamentos por período/conta, Excel e levar para a Conciliação. Atalhos de período (este mês, mês anterior, 30/90 dias, este ano); data final antes da inicial é trocada sozinha; até ~1 ano por consulta'],
+          ['<b>🏦 Banco › 🔁 Pagamentos × saídas</b>','títulos pagos do Contas a Pagar × débitos do extrato: 1:1 (mesmo valor, ±N dias, prefere CNPJ), em lote (soma do dia), tarifas/aplicações à parte; saída sem pagamento e pago sem saída; Excel'],
+          ['<b>📄 Notas fiscais · XML e DANFE</b>','NF-e emitidas e recebidas por período (de/até, vários meses); ⬇ XML e 📄 DANFE de cada nota; 💾 Salvar no PinkPoa (grava as recebidas em Compras, sem duplicar); resumo com somas por fornecedor, por dia/mês e por tipo de natureza (abre os fornecedores); filtro de natureza com seleção múltipla'],
+          ['<b>🛒 Compras</b>','☁ XML pela API: importa as NF-e recebidas do mês; 🔁 busca automática a cada 30 min enquanto o PinkPoa estiver aberto (liga/desliga na mesma janela)']])}
+        <div style="font-size:12px;color:#92400e;margin-top:6px">⚠ Notas de <b>venda</b> (emitidas) da Pink Poá: a SEFAZ não devolve as notas emitidas pela própria empresa e o FinPro só lê as emitidas de uma pasta da rede (hoje a da Total Química). Para ter os XMLs de venda é preciso exportá-los do Audience (programa ainda a localizar — use o Windows Sandbox acima).</div>
+        <div style="font-size:12px;color:var(--gray-5);margin-top:6px">Mensagens: "falta a chave"/"falta a variável FINPRO_API_KEY" = passo 2; "FinPro: chave não reconhecida/desativada" = chave errada ou revogada; "não tem o acesso…" = marcar o acesso na chave; nenhuma conta/nota = empresas da chave sem CNPJ no FinPro.</div>`)}
       ${sec('▶️ Rodar à mão', `Na máquina virtual, PowerShell:${bloco('powershell -ExecutionPolicy Bypass -File C:\\PINKPOA\\gerar_tudo.ps1               # rotina diária\npowershell -ExecutionPolicy Bypass -File C:\\PINKPOA\\gerar_tudo.ps1 -Completo     # todos os programas\npowershell -ExecutionPolicy Bypass -File C:\\PINKPOA\\gerar_tudo.ps1 -Somente vp1352ex')}
         Leva de 10 a 20 minutos (o vp3577ex sozinho ~8 min). Não mexer no mouse/teclado da máquina virtual enquanto roda.`)}
       ${sec('🛠️ Quando algo falha', tab(['Sintoma','O que fazer'],[
@@ -12996,7 +13020,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.401","2026-11-29 12:55","Banco › Saldo mês a mês: saldo = conta corrente + aplicações (ContaMax automática, CDB, fundos); aplicações e resgates não entram em Entradas e Saídas; linhas com conta corrente, aplicações e aplicado − resgatado no mês"],
+const ALTERACOES=[["2.14.402","2026-11-29 13:19","Banco: saldo mês a mês conferido com o saldo real do extrato importado (quadro 🔎 real × calculado); atalhos de período e datas invertidas corrigidas em Extratos, Pagamentos × saídas e Painel; manual: Windows Sandbox (passo a passo + arquivos) e tudo que usa o FinPro"],
+  ["2.14.401","2026-11-29 12:55","Banco › Saldo mês a mês: saldo = conta corrente + aplicações (ContaMax automática, CDB, fundos); aplicações e resgates não entram em Entradas e Saídas; linhas com conta corrente, aplicações e aplicado − resgatado no mês"],
   ["2.14.400","2026-11-29 12:51","atualizar a página (F5) mantém a tela em que você estava, em vez de voltar ao Dashboard"],
   ["2.14.399","2026-11-29 12:49","📄 Notas fiscais: buscar vários meses (de/até e atalhos 3 meses, 6 meses, este ano); filtro de natureza com seleção múltipla (tipos agrupados e naturezas como vieram); quadro Por tipo de natureza abre os fornecedores de cada tipo; com vários meses, resumo por mês"],
   ["2.14.398","2026-11-29 12:41","🏦 Banco › 📊 Painel do período (como o do FinPro): saldo inicial, entradas, saídas, resultado, saldo final e lançamentos; gráfico do saldo diário com entradas e saídas; maiores entradas e saídas por categoria (clique abre os lançamentos); por empresa"],
@@ -15907,24 +15932,34 @@ async function _bkMeses(a){
       const novo=()=>({e:0,s:0,apl:0,res:0});
       const add=(o,v,h)=>{ if(_bkEhAplic(h)){ if(v<0) o.apl+=-v; else o.res+=v; } else if(v>0) o.e+=v; else o.s+=-v; };
       const fp={}; LX.filter(l=>String(l.contaId)===String(c.id)).forEach(l=>{ const d=String(l.data).slice(0,10); add(fp[d]=fp[d]||novo(), +l.valor||0, (l.historico||'')+' '+(l.contraparte||'')); });
-      const ctD=dig(c.conta), ctS=ctD.slice(0,-1), agD=dig(c.agencia), loc={};
+      const ctD=dig(c.conta), ctS=ctD.slice(0,-1), agD=dig(c.agencia), loc={}, refX={};
       (DB.extrato_banco||[]).forEach(m=>{ const mc=dig(m.ct), ma=dig(m.ag);
         if(!mc || !(mc===ctD || mc===ctS || dig(String(m.ct||'').split('-')[0])===ctS)) return; if(ma && agD && ma!==agD) return;
+        const sv=Number(m.saldo); if(m.saldo!=null && m.saldo!=='' && isFinite(sv) && sv!==0) refX[m.data]=sv;   // último da lista do dia vence
         const v=+m.valor||0; if(!v) return; add(loc[m.data]=loc[m.data]||novo(), v, m.hist); });
       const dia={}, fonte={}; Object.keys(loc).forEach(k=>{ dia[k]=loc[k]; fonte[k]='loc'; }); Object.keys(fp).forEach(k=>{ dia[k]=fp[k]; fonte[k]='fp'; });
       const us=c.ultimoSaldo||null, aD=us?String(us.data||hoje).slice(0,10):hoje;
       const ancC=us&&us.disponivel!=null?+us.disponivel:null, ancI=us&&us.investido!=null?+us.investido:0;
       const soma=(p,q)=>{ const t=novo(); Object.keys(dia).forEach(d=>{ if(d>p && d<=q){ const o=dia[d]; t.e+=o.e; t.s+=o.s; t.apl+=o.apl; t.res+=o.res; } }); return t; };
       // saldo no fim do dia x: conta corrente = âncora − (e + res − s − apl) depois de x; aplicações = âncora − (apl − res) depois de x
-      const saldoEm=x=>{ if(ancC==null) return null; const t=x<aD?soma(x,aD):soma(aD,x), sg=x<aD?-1:1;
-        const cc=ancC+sg*(t.e+t.res-t.s-t.apl), ap=ancI+sg*(t.apl-t.res); return {cc, ap, tot:cc+ap}; };
+      const refs=Object.keys(refX).sort().map(d=>({d, v:refX[d]}));
+      const ccDe=(x,r)=>{ const t=x<r.d?soma(x,r.d):soma(r.d,x), sg=x<r.d?-1:1; return r.v+sg*(t.e+t.res-t.s-t.apl); };
+      const dd=(a,b)=>Math.abs(new Date(a+'T12:00')-new Date(b+'T12:00'));
+      const saldoEm=x=>{ if(ancC==null && !refs.length) return null;
+        const cands=refs.slice(); if(ancC!=null) cands.push({d:aD, v:ancC, hoje:true});
+        const r=cands.reduce((b,z)=>dd(z.d,x)<dd(b.d,x)?z:b, cands[0]);
+        const t=x<aD?soma(x,aD):soma(aD,x), sg=x<aD?-1:1;
+        const cc=ccDe(x,r), ap=ancI+sg*(t.apl-t.res); return {cc, ap, tot:cc+ap, ref:r}; };
+      // conferência: saldo real do extrato × calculado a partir do saldo de hoje (último dia de cada mês com saldo real)
+      const conf=[]; if(ancC!=null){ const porMes={}; refs.forEach(r=>porMes[r.d.slice(0,7)]=r);
+        Object.values(porMes).forEach(r=>{ const calc=ccDe(r.d,{d:aD, v:ancC}); conf.push({d:r.d, real:r.v, calc, dif:r.v-calc}); }); }
       const tem=k=>Object.keys(dia).some(d=>d.slice(0,7)===k);
       let corte=null; for(const k of [...new Set(meses.concat(_bkMesesAte(fimAno.slice(0,7),hoje.slice(0,7))))].sort().reverse()){ if(!tem(k) && k<hoje.slice(0,7)){ corte=k; break; } }
       const M=meses.map(m=>{ const fimM=_bkFimMes(m)>hoje?hoje:_bkFimMes(m), iniM=_bkDiaMenos(m+'-01',1), t=soma(iniM,fimM), conf=!corte || m>corte;
         const fs=Object.keys(fonte).filter(d=>d.slice(0,7)===m); const f=fs.some(d=>fonte[d]==='fp')?(fs.some(d=>fonte[d]==='loc')?'FinPro + extrato importado':'FinPro'):(fs.length?'extrato importado':'');
         const A=conf?saldoEm(iniM):null, F=conf?saldoEm(fimM):null;
         return {m, abre:A&&A.tot, ent:t.e, sai:t.s, fecha:F&&F.tot, ccA:A&&A.cc, ccF:F&&F.cc, apA:A&&A.ap, apF:F&&F.ap, apl:t.apl, res:t.res, semExt:!tem(m), fonte:f}; });
-      return {c, nome:(base.sig[c.empresaId]||'')+' · '+(c.bancoNome||c.banco||'')+' '+(c.agencia||'')+'/'+(c.conta||''), fora:!!c.foraDoSaldo, M, anc:{cc:ancC, ap:ancI, d:aD}, nLoc:Object.keys(loc).length}; });
+      return {c, conf, nRef:refs.length, nome:(base.sig[c.empresaId]||'')+' · '+(c.bancoNome||c.banco||'')+' '+(c.agencia||'')+'/'+(c.conta||''), fora:!!c.foraDoSaldo, M, anc:{cc:ancC, ap:ancI, d:aD}, nLoc:Object.keys(loc).length}; });
     window._bkMesDados={ano:B.ano, meses, linhas};
     _bkMesesDesenhar();
   }catch(e){ r.innerHTML=_bkErro(e); }
@@ -15948,6 +15983,13 @@ function _bkMesesDesenhar(){
       ${linhas.map(l=>bloco(l.nome,l.fora,X(l))).join('')}
       ${linhas.length>1?bloco('TOTAL (contas que somam no saldo)',false,T,true):''}</tbody></table></div>
     <div style="font-size:11.5px;color:var(--gray-6);margin-top:8px">Ponto de partida (saldos de hoje no banco): ${linhas.map(l=>`<b>${_nvEsc(l.nome)}</b> conta ${l.anc.cc==null?'—':fmt(l.anc.cc)} + aplicações ${fmt(l.anc.ap)} em ${l.anc.d.split('-').reverse().join('/')}${l.nLoc?` · ${l.nLoc} dia(s) do extrato importado`:''}`).join(' &nbsp;|&nbsp; ')}</div>
+    ${linhas.map(l=>{ if(!l.nRef) return `<div style="font-size:12px;margin-top:6px;padding:6px 10px;border:1px dashed var(--gray-3);border-radius:var(--radius);color:var(--gray-6)">🔎 <b>${_nvEsc(l.nome)}</b>: nenhum extrato importado com a coluna de saldo para esta conta — a conta corrente sai só do saldo de hoje. Importe o extrato do Bradesco (Excel) em <b>Conciliação › Extrato do banco</b> para conferir com o saldo real.</div>`;
+        const ok=l.conf.every(x=>Math.abs(x.dif)<1), dt=d=>d.split('-').reverse().join('/');
+        return `<div style="font-size:12px;margin-top:6px;padding:8px 10px;border:1px solid ${ok?'#86efac':'#fca5a5'};background:${ok?'#f0fdf4':'#fef2f2'};border-radius:var(--radius)">
+          🔎 <b>${_nvEsc(l.nome)}</b> — conta corrente conferida com o <b>saldo real do extrato importado</b> (${l.nRef} dia(s) com saldo). ${ok?'✅ O cálculo bate com o extrato.':'⚠ Há diferença entre o saldo real e o calculado a partir de hoje — a tabela usa o <b>saldo real</b> mais próximo de cada mês.'}
+          <table style="font-size:11.5px;margin-top:4px"><thead><tr><th style="text-align:left;padding:2px 8px">Dia</th><th style="text-align:right;padding:2px 8px">Saldo real (extrato)</th><th style="text-align:right;padding:2px 8px">Calculado a partir de hoje</th><th style="text-align:right;padding:2px 8px">Diferença</th></tr></thead><tbody>
+          ${l.conf.slice(-12).map(x=>`<tr><td style="padding:2px 8px">${dt(x.d)}</td><td style="text-align:right;padding:2px 8px">${fmt(x.real)}</td><td style="text-align:right;padding:2px 8px">${fmt(x.calc)}</td><td style="text-align:right;padding:2px 8px;${Math.abs(x.dif)<1?'color:#1e7b45':'color:var(--red);font-weight:700'}">${Math.abs(x.dif)<1?'—':fmt(x.dif)}</td></tr>`).join('')}</tbody></table>
+          ${ok?'':'<div style="font-size:11px;color:var(--gray-6);margin-top:4px">Diferença = lançamentos que faltam no FinPro ou saldo de hoje desatualizado. Se a diferença é igual em todos os meses, o problema é o saldo de hoje; se muda, faltam lançamentos naquele período.</div>'}</div>`; }).join('')}
     <div style="font-size:11.5px;color:var(--gray-5);margin-top:4px">O rendimento das aplicações não passa pelo extrato da conta: por isso o saldo das aplicações dos meses passados pode ficar um pouco diferente do extrato de investimentos do banco (a diferença é o rendimento do período).</div>
     ${faltam.length?`<div style="font-size:12px;color:#92400e;margin-top:6px;padding:8px 10px;background:#fffbeb;border:1px solid #fcd34d;border-radius:var(--radius)">⚠ <b>Meses sem extrato</b> (fundo amarelo): sem os lançamentos não dá para saber o saldo — aparece "—" (e nos meses antes deles também). Importe o extrato do Bradesco desses meses em <b>Importação</b> ou <b>Conciliação › Extrato do banco</b>.</div>`:''}
     ${linhas.some(l=>l.fora)?'<div style="font-size:11.5px;color:var(--gray-5);margin-top:4px">Conta riscada = marcada "fora do saldo" no FinPro (não entra no total).</div>':''}`;
@@ -15971,15 +16013,15 @@ async function _bkPagtos(a){
   a.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
       <b>Pagamento de</b> <input type="date" id="bk-p-de" class="form-control" style="width:auto" value="${B.pde}"> a <input type="date" id="bk-p-ate" class="form-control" style="width:auto" value="${B.pate}">
       <span>tolerância</span> <select id="bk-p-tol" class="form-control" style="width:auto">${[0,1,2,3,5,7,10].map(d=>`<option value="${d}" ${d===B.ptol?'selected':''}>±${d} dia(s)</option>`).join('')}</select>
-      <button class="btn btn-primary btn-sm" onclick="_bkPagBuscar()">🔎 Cruzar</button>
+      <button class="btn btn-primary btn-sm" onclick="_bkPagBuscar()">🔎 Cruzar</button>${_bkAtalhos('bk-p-de','bk-p-ate','_bkPagBuscar')}
       <button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="_bkPagExcel()">⬇ Excel</button></div>
     <div style="font-size:12px;color:var(--gray-5);margin-bottom:8px">Pagamentos = títulos <b>baixados</b> do Contas a Pagar (${nPg.toLocaleString('pt-BR')} títulos na base, vindos do ERP), pela data de pagamento · Saídas = débitos do extrato do FinPro das contas da RM FASHION e RK.</div>
     <div id="bk-p-res">${nPg?'Escolha o período e clique em Cruzar.':'<span style="color:var(--red)">O Contas a Pagar está vazio — importe a base do ERP primeiro.</span>'}</div>`;
   if(nPg && B.pauto!==false){ B.pauto=false; _bkPagBuscar(); }
 }
 async function _bkPagBuscar(){
-  const B=window._bk; B.pde=document.getElementById('bk-p-de').value; B.pate=document.getElementById('bk-p-ate').value; B.ptol=+document.getElementById('bk-p-tol').value||0;
-  const r=document.getElementById('bk-p-res'); if(!B.pde||!B.pate||B.pde>B.pate) return toast('Período inválido','error');
+  const B=window._bk, dts=_bkDatasOk('bk-p-de','bk-p-ate'); if(!dts) return; [B.pde,B.pate]=dts; B.ptol=+document.getElementById('bk-p-tol').value||0;
+  const r=document.getElementById('bk-p-res');
   r.innerHTML='⏳ Buscando o extrato no FinPro e cruzando…';
   try{
     const base=await _bkBase(), ok=new Set(base.contas.map(c=>String(c.id))), cn={}, empC={};
@@ -16073,7 +16115,7 @@ async function _bkPainel(a){
       <input type="date" id="bk-g-de" class="form-control" style="width:auto" value="${B.gde}"> a <input type="date" id="bk-g-ate" class="form-control" style="width:auto" value="${B.gate}">
       ${atal.map(([t,d1,d2])=>`<button class="btn btn-sm ${B.gde===d1&&B.gate===d2?'btn-primary':'btn-secondary'}" onclick="window._bk.gde='${d1}';window._bk.gate='${d2}';renderBanco()">${t}</button>`).join('')}
       <select id="bk-g-conta" class="form-control" style="width:auto"><option value="">Todas as contas</option>${base.contas.map(c=>`<option value="${_nvEsc(c.id)}" ${B.gconta===String(c.id)?'selected':''}>${_nvEsc((base.sig[c.empresaId]||'')+' · '+(c.bancoNome||c.banco||'')+' '+(c.agencia||'')+'/'+(c.conta||''))}</option>`).join('')}</select>
-      <button class="btn btn-primary btn-sm" onclick="window._bk.gde=document.getElementById('bk-g-de').value;window._bk.gate=document.getElementById('bk-g-ate').value;window._bk.gconta=document.getElementById('bk-g-conta').value;window._bk.gcat='';renderBanco()">🔎 Ver</button></div>
+      <button class="btn btn-primary btn-sm" onclick="const _d=_bkDatasOk('bk-g-de','bk-g-ate');if(!_d)return;window._bk.gde=_d[0];window._bk.gate=_d[1];window._bk.gconta=document.getElementById('bk-g-conta').value;window._bk.gcat='';renderBanco()">🔎 Ver</button></div>
     <div id="bk-g-res">⏳ Buscando saldos e lançamentos no FinPro…</div>`;
   const r=document.getElementById('bk-g-res');
   try{
@@ -16182,6 +16224,16 @@ function _bkDiario(i){
     <div style="font-size:11px;color:var(--gray-5)">${D.length} dia(s) · de ${String(D[0].d).split('-').reverse().join('/')} a ${String(D[D.length-1].d).split('-').reverse().join('/')} · passe o mouse nas barras para ver o saldo do dia</div>`:'<span style="color:var(--gray-5);font-size:12px">O FinPro não tem saldo diário desta conta no período.</span>';
   tr.style.display='';
 }
+// v2.14.402: atalhos de período e datas invertidas (troca sozinho e avisa)
+function _bkAtalhos(idDe, idAte, fn){ const hoje=new Date().toISOString().slice(0,10), ini=hoje.slice(0,8)+'01';
+  const ant=(()=>{ const d=new Date(hoje.slice(0,7)+'-15T12:00'); d.setMonth(d.getMonth()-1); return d.toISOString().slice(0,8)+'01'; })();
+  const L=[['Este mês',ini,hoje],['Mês anterior',ant,_bkFimMes(ant.slice(0,7))],['30 dias',_bkDiaMenos(hoje,30),hoje],['90 dias',_bkDiaMenos(hoje,90),hoje],['Este ano',hoje.slice(0,4)+'-01-01',hoje]];
+  return L.map(([t,a,b])=>`<button class="btn btn-secondary btn-sm" onclick="document.getElementById('${idDe}').value='${a}';document.getElementById('${idAte}').value='${b}';${fn}()">${t}</button>`).join(''); }
+function _bkDatasOk(idDe, idAte){ const e1=document.getElementById(idDe), e2=document.getElementById(idAte); if(!e1||!e2) return null;
+  let a=e1.value, b=e2.value; if(!a||!b){ toast('Preencha as duas datas do período','error'); return null; }
+  if(a>b){ const t=a; a=b; b=t; e1.value=a; e2.value=b; toast(`A data final era antes da inicial — troquei: ${a.split('-').reverse().join('/')} a ${b.split('-').reverse().join('/')}`); }
+  if(_bkDiaMenos(b,400)>a){ toast('Período muito longo: o FinPro aceita até ~1 ano por consulta','error'); return null; }
+  return [a,b]; }
 async function _bkExtratos(a){
   const B=window._bk, h=new Date(); B.de=B.de||h.toISOString().slice(0,8)+'01'; B.ate=B.ate||h.toISOString().slice(0,10);
   let base; try{ base=await _bkBase(); }catch(e){ a.innerHTML=_bkErro(e); return; }
@@ -16189,14 +16241,14 @@ async function _bkExtratos(a){
       <input type="date" id="bk-de" class="form-control" style="width:auto" value="${B.de}"> a <input type="date" id="bk-ate" class="form-control" style="width:auto" value="${B.ate}">
       <select id="bk-conta" class="form-control" style="width:auto"><option value="">Todas as contas</option>${base.contas.map(c=>`<option value="${_nvEsc(c.id)}" ${B.conta===String(c.id)?'selected':''}>${_nvEsc((base.sig[c.empresaId]||'')+' · '+(c.bancoNome||c.banco||'')+' '+(c.agencia||'')+'/'+(c.conta||''))}</option>`).join('')}</select>
       <select id="bk-tipo" class="form-control" style="width:auto" onchange="_bkDesenhar()"><option value="">Entradas e saídas</option><option value="c">Só entradas</option><option value="d">Só saídas</option></select>
-      <button class="btn btn-primary btn-sm" onclick="_bkBuscar()">🔎 Buscar</button>
+      <button class="btn btn-primary btn-sm" onclick="_bkBuscar()">🔎 Buscar</button>${_bkAtalhos('bk-de','bk-ate','_bkBuscar')}
       <input id="bk-busca" class="form-control" placeholder="Filtrar histórico, documento…" style="max-width:220px;margin-left:auto" oninput="_bkDesenhar()"></div>
     <div id="bk-res" style="font-size:12.5px;color:var(--gray-5)">Escolha o período e clique em Buscar.</div>`;
   if(B.conta || B.auto){ B.auto=false; _bkBuscar(); }
 }
 async function _bkBuscar(){
-  const B=window._bk; B.de=document.getElementById('bk-de').value; B.ate=document.getElementById('bk-ate').value; B.conta=document.getElementById('bk-conta').value;
-  const r=document.getElementById('bk-res'); if(!B.de||!B.ate||B.de>B.ate) return toast('Período inválido','error');
+  const B=window._bk, dts=_bkDatasOk('bk-de','bk-ate'); if(!dts) return; [B.de,B.ate]=dts; B.conta=document.getElementById('bk-conta').value;
+  const r=document.getElementById('bk-res');
   r.innerHTML='⏳ Buscando no FinPro…';
   try{ const base=await _bkBase(), ok=new Set(base.contas.map(c=>String(c.id))), L=[];
     for(let pg=1; pg<=20; pg++){ const j=await _bapiGet('/bancos/extratos',{de:B.de, ate:B.ate, contaId:B.conta||'', limite:5000, pagina:pg});
