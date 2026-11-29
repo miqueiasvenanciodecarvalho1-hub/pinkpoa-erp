@@ -565,7 +565,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.391</span>
+      ">v2.14.392</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -12993,7 +12993,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.391","2026-11-29 20:00","Compras: com milhares de notas a cópia extra no navegador não cabe mais — deixa de dar o erro 'Não consegui salvar compras (armazenamento cheio?)'; as notas continuam salvas no servidor e no aparelho"],
+const ALTERACOES=[["2.14.392","2026-11-29 11:26","Compras: 🔁 busca automática dos XMLs no FinPro a cada 30 min (notas do mês; nos 5 primeiros dias também do mês anterior), enquanto o PinkPoa estiver aberto — liga/desliga em ☁ XML pela API; ligada para o administrador"],
+  ["2.14.391","2026-11-29 20:00","Compras: com milhares de notas a cópia extra no navegador não cabe mais — deixa de dar o erro 'Não consegui salvar compras (armazenamento cheio?)'; as notas continuam salvas no servidor e no aparelho"],
   ["2.14.390","2026-11-29 19:00","🏦 menu Banco: Saldos (por conta e empresa, dia a dia), Extratos (período, conta, entradas/saídas, Excel, levar para a Conciliação) e Notas fiscais (XML e DANFE) direto da API do FinPro — só RM FASHION e RK"],
   ["2.14.389","2026-11-29 18:00","Compras: botão ☁ XML pela API (FinPro) e 🧾 Ver notas · XML e PDF junto de XML/PDF/Planilha; opção ▴ ocultar a área de importação (o sistema lembra)"],
   ["2.14.388","2026-11-29 17:00","📡 Configurações: painel das conexões com a API do FinPro — última atualização de extrato, saldos, cobrança e notas, e a lista de cada busca (quando, quem, resultado, itens, tempo)"],
@@ -13089,7 +13090,7 @@ function abrirAlteracoes(){
 setTimeout(_altBadge, 300);
 function _versaoApp(){ return ((document.getElementById('app-versao')||{}).textContent||'').trim().replace(/^v/,''); }
 // v212: login/sessão e o login antigo do app (com CPF) NUNCA entram nem saem da cópia
-const _LOCAL_FORA = k => k.indexOf('pinkpoa_nuvem_')===0 || ['pinkpoa_token','pinkpoa_user','pinkpoa_users_v1','pinkpoa_api_url','pinkpoa_email_lembrado','pinkpoa_fat_filtros','pinkpoa_fat_cols','pinkpoa_imp_auto','pinkpoa_pagarme_carteira','pinkpoa_pagarme_info','pinkpoa_alt_vista'].includes(k);
+const _LOCAL_FORA = k => k.indexOf('pinkpoa_nuvem_')===0 || ['pinkpoa_token','pinkpoa_user','pinkpoa_users_v1','pinkpoa_api_url','pinkpoa_email_lembrado','pinkpoa_fat_filtros','pinkpoa_fat_cols','pinkpoa_imp_auto','pinkpoa_pagarme_carteira','pinkpoa_pagarme_info','pinkpoa_alt_vista','pinkpoa_fp_xml_auto'].includes(k);
 function _montarBackup(){
   const backup = { _tipo:'PINKPOA_BACKUP', _versao:_versaoApp(), _data:new Date().toISOString(), db:{}, local:{} };
   Object.keys(DB).forEach(k=>{ try{ backup.db[k]=DB[k]; }catch(e){} });
@@ -15806,14 +15807,13 @@ function fpXmlAbrir(){
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 10px"><input type="month" id="fp-x-mes" class="form-control" style="max-width:180px" value="${m0}">
         <button class="btn btn-secondary" style="padding:4px 10px;font-size:12px" onclick="document.getElementById('fp-x-mes').value='${m0}'">Este mês</button>
         <button class="btn btn-secondary" style="padding:4px 10px;font-size:12px" onclick="document.getElementById('fp-x-mes').value='${m1}'">Mês anterior</button></div>
-      <div id="fp-x-res"></div></div>`,
+      <div id="fp-x-res"></div>${_fpxLinha()}</div>`,
     '<button class="btn btn-secondary" onclick="closeModal()">Fechar</button><button class="btn btn-primary" id="fp-x-btn" onclick="fpXmlBuscar()">⬇ Buscar e importar</button>');
 }
 async function fpXmlBuscar(){
   const mes=(document.getElementById('fp-x-mes')||{}).value||'', res=document.getElementById('fp-x-res'), btn=document.getElementById('fp-x-btn');
   if(!/^\d{4}-\d{2}$/.test(mes)){ toast('Escolha o mês','error'); return; }
   if(btn){ btn.disabled=true; btn.textContent='Buscando…'; }
-  _comprasLoad();
   let ini=0, total=null, lidos=0, novos=0, atual=0, outra=0, erros=0, naoNfe=0; const errosL=[];
   const pinta=f=>{ if(res) res.innerHTML=`<div style="font-size:12.5px;padding:8px 10px;border-radius:var(--radius);background:${f?'#f0fdf4':'var(--gray-1)'};border:1px solid ${f?'#86efac':'var(--gray-2)'}">
       ${f?'✅ <b>Concluído</b>':'⏳ Buscando'} — ${total==null?'consultando o FinPro…':`${Math.min(ini,total)} de ${total} XML(s) do FinPro`}<br>
@@ -15821,26 +15821,67 @@ async function fpXmlBuscar(){
       ${errosL.length?'<div style="font-size:11.5px;color:var(--gray-5);margin-top:4px">'+errosL.slice(0,5).map(_nvEsc).join('<br>')+'</div>':''}</div>`; };
   try{
     pinta(false);
-    for(let volta=0; volta<200; volta++){
-      const j=await _nvFetch(`/finpro/xmls?mes=${mes}&papel=recebida&limite=100&inicio=${ini}`);
-      total=j.total!=null?j.total:total; const D=j.documentos||[];
-      for(const d of D){
-        if(!d.xml){ naoNfe++; continue; }
-        const nota=parseNFeXML(d.xml);
-        if(!nota||!nota.chave){ erros++; errosL.push((d.chave||d.arquivo||'?')+': '+(window._nfeErr||'não é NF-e')); continue; }
-        if(!_cmpCiaOk(nota)){ outra++; continue; }
-        lidos++; const i=DB.compras.findIndex(n=>n.chave===nota.chave);
-        if(i>=0){ DB.compras[i]=nota; atual++; } else { DB.compras.push(nota); novos++; }
-      }
-      ini+=D.length; pinta(false);
-      if(j.proximo==null || !D.length) break; ini=j.proximo;
-    }
-    if(lidos) _comprasSave();
-    pinta(true); toast(`FinPro: ${novos} nota(s) nova(s), ${atual} atualizada(s)`);
-    if(lidos && typeof CURRENT_PAGE!=='undefined' && CURRENT_PAGE==='compras') renderCompras();
-  }catch(e){ if(res) res.innerHTML=_fpErroHtml(e); if(lidos) _comprasSave(); }
+    const r=await _fpXmlImportar(mes, x=>{ ini=x.ini; total=x.total; lidos=x.lidos; novos=x.novos; atual=x.atual; outra=x.outra; erros=x.erros; naoNfe=x.naoNfe; errosL.splice(0,errosL.length,...x.errosL); pinta(false); });
+    pinta(true); toast(`FinPro: ${r.novos} nota(s) nova(s), ${r.atual} atualizada(s)`);
+    if(r.lidos && typeof CURRENT_PAGE!=='undefined' && CURRENT_PAGE==='compras') renderCompras();
+  }catch(e){ if(res) res.innerHTML=_fpErroHtml(e); }
   finally{ const b=document.getElementById('fp-x-btn'); if(b){ b.disabled=false; b.textContent='⬇ Buscar e importar'; } }
 }
+// v2.14.392: núcleo da importação (usado pelo botão e pela busca automática). Grava mesmo se der erro no meio.
+async function _fpXmlImportar(mes, prog){
+  _comprasLoad();
+  const x={ini:0,total:null,lidos:0,novos:0,atual:0,outra:0,erros:0,naoNfe:0,errosL:[]};
+  try{
+    for(let volta=0; volta<200; volta++){
+      const j=await _nvFetch(`/finpro/xmls?mes=${mes}&papel=recebida&limite=100&inicio=${x.ini}`);
+      x.total=j.total!=null?j.total:x.total; const D=j.documentos||[];
+      for(const d of D){
+        if(!d.xml){ x.naoNfe++; continue; }
+        const nota=parseNFeXML(d.xml);
+        if(!nota||!nota.chave){ x.erros++; x.errosL.push((d.chave||d.arquivo||'?')+': '+(window._nfeErr||'não é NF-e')); continue; }
+        if(!_cmpCiaOk(nota)){ x.outra++; continue; }
+        x.lidos++; const i=DB.compras.findIndex(n=>n.chave===nota.chave);
+        if(i>=0){ if(JSON.stringify(DB.compras[i])!==JSON.stringify(nota)) DB.compras[i]=nota; x.atual++; } else { DB.compras.push(nota); x.novos++; }
+      }
+      x.ini+=D.length; if(prog) prog(x);
+      if(j.proximo==null || !D.length) break; x.ini=j.proximo;
+    }
+  } finally { if(x.lidos) _comprasSave(); }
+  return x;
+}
+// v2.14.392: BUSCA AUTOMÁTICA dos XMLs a cada 30 min, enquanto o PinkPoa estiver aberto neste aparelho
+// (mês atual; nos 5 primeiros dias também o mês anterior). Ligada por aparelho; padrão: ligada para o administrador.
+const _FPX_AUTO_KEY='pinkpoa_fp_xml_auto', _FPX_MIN=30;
+function _fpxCfg(){ let c=null; try{ c=JSON.parse(localStorage.getItem(_FPX_AUTO_KEY)||'null'); }catch(e){}
+  if(!c) c={on:(typeof _ehAdmin==='function' && _ehAdmin())?1:0, ult:0, res:''}; return c; }
+function _fpxGrava(c){ try{ localStorage.setItem(_FPX_AUTO_KEY, JSON.stringify(c)); }catch(e){} }
+function _fpxPode(){ return typeof USER!=='undefined' && USER && (_ehAdmin() || (_acoes('compras')||{}).incluir); }
+function _fpxQuando(t){ return t?new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—'; }
+function _fpxLinha(){ const c=_fpxCfg(); if(!_fpxPode()) return '';
+  return `<label style="display:flex;gap:8px;align-items:flex-start;font-size:12.5px;padding:8px 10px;border:1px solid var(--gray-2);border-radius:var(--radius);margin-top:10px;cursor:pointer;text-transform:none">
+    <input type="checkbox" ${c.on?'checked':''} onchange="_fpxLigar(this.checked)" style="margin-top:2px">
+    <span>🔁 <b>Buscar sozinho a cada ${_FPX_MIN} minutos</b> (notas do mês atual; nos 5 primeiros dias do mês, também do mês anterior), enquanto o PinkPoa estiver aberto neste computador.
+    <br><span style="color:var(--gray-5)">Última busca automática: <b>${_fpxQuando(c.ult)}</b>${c.res?' — '+_nvEsc(c.res):''}${c.on&&c.ult?' · próxima por volta de '+_fpxQuando(c.ult+_FPX_MIN*60000):''}</span></span></label>`; }
+function _fpxLigar(on){ const c=_fpxCfg(); c.on=on?1:0; _fpxGrava(c); toast(on?`Busca automática ligada — a cada ${_FPX_MIN} min`:'Busca automática desligada'); if(on) setTimeout(()=>_fpxRodar(true),500); }
+let _fpxRodando=false;
+async function _fpxRodar(forcar){
+  if(_fpxRodando || !_fpxPode() || window._previaAtiva) return;
+  if(typeof _asRodando!=='undefined' && _asRodando) return;
+  if(typeof window._nvRef==='undefined' || !window._nvRef) return;          // cópia do servidor ainda não carregou
+  const c=_fpxCfg(); if(!c.on) return;
+  if(!forcar && c.ult && Date.now()-c.ult < _FPX_MIN*60000) return;
+  _fpxRodando=true; c.ult=Date.now(); c.res='buscando…'; _fpxGrava(c);   // marca já (outra aba não repete)
+  try{
+    const h=new Date(), meses=[h.toISOString().slice(0,7)];
+    if(h.getDate()<=5) meses.unshift(new Date(h.getFullYear(),h.getMonth()-1,15).toISOString().slice(0,7));
+    let nv=0, at=0, er=0;
+    for(const m of meses){ const r=await _fpXmlImportar(m); nv+=r.novos; at+=r.atual; er+=r.erros; }
+    c.res=`${nv} nova(s), ${at} conferida(s)${er?`, ${er} com erro`:''}`; _fpxGrava(c);
+    if(nv){ toast(`🔁 FinPro: ${nv} nota(s) nova(s) em Compras`); if(typeof CURRENT_PAGE!=='undefined' && CURRENT_PAGE==='compras') renderCompras(); }
+  }catch(e){ c.res='erro: '+(e&&e.message||e); _fpxGrava(c); console.warn('busca automática FinPro', e); }
+  finally{ _fpxRodando=false; }
+}
+setInterval(()=>{ try{ _fpxRodar(false); }catch(e){} }, 60000);
 function _comprasDrop(e){ e.preventDefault(); e.stopPropagation(); const el=document.getElementById('cmp-drop'); if(el)el.style.background=''; if(e.dataTransfer&&e.dataTransfer.files) importarComprasArquivos(e.dataTransfer.files); }
 function _comprasDragOver(e){ e.preventDefault(); const el=document.getElementById('cmp-drop'); if(el)el.style.background='var(--gray-1)'; }
 function _comprasDragLeave(e){ const el=document.getElementById('cmp-drop'); if(el)el.style.background=''; }
@@ -17243,7 +17284,7 @@ function renderCompras(){
     </div>
 
     ${(()=>{ let off=false; try{ off=localStorage.getItem('pinkpoa_cmp_drop_off')==='1'; }catch(e){}
-      const api=(_ehAdmin()||(_acoes('compras')||{}).incluir)?`<button class="btn btn-primary btn-sm" style="background:#1d6fb8;border-color:#1d6fb8" title="Traz os XML das NF-e de compra (RM FASHION / RK) que o FinPro baixa da SEFAZ e importa aqui" onclick="fpXmlAbrir()">☁ XML pela API (FinPro)</button>`:'';
+      const api=(_ehAdmin()||(_acoes('compras')||{}).incluir)?`<button class="btn btn-primary btn-sm" style="background:#1d6fb8;border-color:#1d6fb8" title="Traz os XML das NF-e de compra (RM FASHION / RK) que o FinPro baixa da SEFAZ e importa aqui" onclick="fpXmlAbrir()">☁ XML pela API (FinPro)</button>${(()=>{ const c=_fpxCfg(); return c.on?`<span style="font-size:11.5px;color:#1d6fb8;cursor:pointer" title="Busca automática a cada ${_FPX_MIN} min — última: ${_fpxQuando(c.ult)}${c.res?' ('+_nvEsc(c.res)+')':''}. Clique para mudar." onclick="fpXmlAbrir()">🔁 a cada ${_FPX_MIN} min · ${_fpxQuando(c.ult)}</span>`:''; })()}`:'';
       const ver=`<button class="btn btn-secondary btn-sm" title="Lista as notas do FinPro com ⬇ XML e 📄 PDF (DANFE)" onclick="modalNotasFinpro('recebida')">🧾 Ver notas · XML e PDF</button>`;
       return off?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px dashed var(--gray-3);border-radius:var(--radius);padding:6px 12px;margin-bottom:12px;font-size:12.5px;color:var(--gray-6)">📥 <b>Importação de notas</b> (oculta) ${api} ${ver}
           <button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="try{localStorage.removeItem('pinkpoa_cmp_drop_off')}catch(e){};renderCompras()">▾ Mostrar</button></div>`
