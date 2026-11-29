@@ -566,7 +566,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.402</span>
+      ">v2.14.403</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -12884,8 +12884,8 @@ function cardRoboAudience(){
         ${tab(['Onde','O que faz'],[
           ['<b>🏦 Banco › 📊 Painel do período</b>','saldo inicial, entradas, saídas, resultado, saldo final; gráfico do saldo diário com entradas/saídas; maiores entradas e saídas por categoria (clique abre os lançamentos); por empresa'],
           ['<b>🏦 Banco › 💰 Saldos</b>','último saldo de cada conta (disponível, bloqueado, investido) e o saldo dia a dia'],
-          ['<b>🏦 Banco › 📅 Saldo mês a mês</b>','abertura, entradas, saídas e fechamento de cada mês = <b>conta corrente + aplicações</b> (ContaMax, CDB, fundos). Aplicação e resgate não contam como entrada/saída. Calculado de trás para frente a partir do saldo de hoje; a conta corrente é <b>conferida com a coluna Saldo do extrato importado</b> na Conciliação (quadro 🔎 com saldo real × calculado). Mês sem extrato aparece "—".'],
-          ['<b>🏦 Banco › 📄 Extratos</b>','lançamentos por período/conta, Excel e levar para a Conciliação. Atalhos de período (este mês, mês anterior, 30/90 dias, este ano); data final antes da inicial é trocada sozinha; até ~1 ano por consulta'],
+          ['<b>🏦 Banco › 📅 Saldo mês a mês</b>','abertura, entradas, saídas e fechamento de cada mês = <b>conta corrente + aplicações</b> (ContaMax, CDB, fundos). Aplicação e resgate não contam como entrada/saída (o rendimento creditado, ex. RENTAB.INVEST FACIL, conta como entrada). Calculado de trás para frente a partir do saldo de hoje; a conta corrente é <b>conferida com a coluna Saldo do extrato importado</b> na Conciliação (quadro 🔎 com saldo real × calculado). Mês sem extrato aparece "—".'],
+          ['<b>🏦 Banco › 📄 Extratos</b>','lançamentos por período/conta, Excel e <b>💾 Salvar na Conciliação</b>: grava o extrato em Conciliação › Extrato do banco <b>com o saldo após cada lançamento</b> (saldo diário do FinPro) — alimenta o Saldo no fim, o saldo dia a dia e o saldo dos bancos no fluxo; o mesmo período da mesma conta é substituído, sem duplicar. Atalhos de período (este mês, mês anterior, 30/90 dias, este ano); data final antes da inicial é trocada sozinha; até ~1 ano por consulta'],
           ['<b>🏦 Banco › 🔁 Pagamentos × saídas</b>','títulos pagos do Contas a Pagar × débitos do extrato: 1:1 (mesmo valor, ±N dias, prefere CNPJ), em lote (soma do dia), tarifas/aplicações à parte; saída sem pagamento e pago sem saída; Excel'],
           ['<b>📄 Notas fiscais · XML e DANFE</b>','NF-e emitidas e recebidas por período (de/até, vários meses); ⬇ XML e 📄 DANFE de cada nota; 💾 Salvar no PinkPoa (grava as recebidas em Compras, sem duplicar); resumo com somas por fornecedor, por dia/mês e por tipo de natureza (abre os fornecedores); filtro de natureza com seleção múltipla'],
           ['<b>🛒 Compras</b>','☁ XML pela API: importa as NF-e recebidas do mês; 🔁 busca automática a cada 30 min enquanto o PinkPoa estiver aberto (liga/desliga na mesma janela)']])}
@@ -13034,7 +13034,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.402","2026-11-29 13:19","Banco: saldo mês a mês conferido com o saldo real do extrato importado (quadro 🔎 real × calculado); atalhos de período e datas invertidas corrigidas em Extratos, Pagamentos × saídas e Painel; manual: Windows Sandbox (passo a passo + arquivos) e tudo que usa o FinPro"],
+const ALTERACOES=[["2.14.403","2026-11-29 13:27","Banco › Extratos: 💾 Salvar na Conciliação com o saldo após cada lançamento (saldo diário do FinPro) — também na busca automática da Conciliação; rendimento da Invest Fácil conta como entrada no saldo mês a mês"],
+  ["2.14.402","2026-11-29 13:19","Banco: saldo mês a mês conferido com o saldo real do extrato importado (quadro 🔎 real × calculado); atalhos de período e datas invertidas corrigidas em Extratos, Pagamentos × saídas e Painel; manual: Windows Sandbox (passo a passo + arquivos) e tudo que usa o FinPro"],
   ["2.14.401","2026-11-29 12:55","Banco › Saldo mês a mês: saldo = conta corrente + aplicações (ContaMax automática, CDB, fundos); aplicações e resgates não entram em Entradas e Saídas; linhas com conta corrente, aplicações e aplicado − resgatado no mês"],
   ["2.14.400","2026-11-29 12:51","atualizar a página (F5) mantém a tela em que você estava, em vez de voltar ao Dashboard"],
   ["2.14.399","2026-11-29 12:49","📄 Notas fiscais: buscar vários meses (de/até e atalhos 3 meses, 6 meses, este ano); filtro de natureza com seleção múltipla (tipos agrupados e naturezas como vieram); quadro Por tipo de natureza abre os fornecedores de cada tipo; com vários meses, resumo por mês"],
@@ -16278,7 +16279,7 @@ function _bkDesenhar(){
   const ent=L.reduce((s,l)=>s+Math.max(0,Number(l.valor)||0),0), sai=L.reduce((s,l)=>s+Math.min(0,Number(l.valor)||0),0);
   window._bkVis=L;
   r.innerHTML=`<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:8px;color:var(--gray-6)"><span><b>${L.length}</b> lançamento(s)</span><span style="color:#1e7b45">Entradas <b>${fmt(ent)}</b></span><span style="color:var(--red)">Saídas <b>${fmt(sai)}</b></span><span>Resultado <b>${fmt(ent+sai)}</b></span>
-      <button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="_bkExcel()">⬇ Excel</button>${_ehAdmin()||(_acoes('conciliacao')||{}).incluir?`<button class="btn btn-secondary btn-sm" title="Grava estes lançamentos na Conciliação › Extrato do banco" onclick="_bkParaConciliacao()">➜ Levar para a Conciliação</button>`:''}</div>
+      <button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="_bkExcel()">⬇ Excel</button>${_ehAdmin()||(_acoes('conciliacao')||{}).incluir?`<button class="btn btn-secondary btn-sm" title="Grava estes lançamentos na Conciliação › Extrato do banco, com o saldo após cada lançamento (saldo diário do FinPro). Não duplica: o mesmo período da mesma conta é substituído." onclick="_bkParaConciliacao()">💾 Salvar na Conciliação (com saldo diário)</button>`:''}</div>
     <div style="max-height:60vh;overflow:auto"><table style="width:100%;font-size:12px"><thead><tr><th>Data</th><th>Conta</th><th>Histórico</th><th>Documento</th><th>Contraparte</th><th style="text-align:right">Entrada</th><th style="text-align:right">Saída</th></tr></thead><tbody>
     ${L.map(l=>{ const v=Number(l.valor)||0; return `<tr><td style="white-space:nowrap">${String(l.data||'').slice(0,10).split('-').reverse().join('/')}</td><td style="font-size:11px;white-space:nowrap">${_nvEsc(cn[l.contaId]||'')}</td><td>${_nvEsc(l.historico||l.descricao||'')}</td><td>${_nvEsc(l.documento||'')}</td><td>${_nvEsc(l.contraparte||'')}</td>
       <td style="text-align:right;color:#1e7b45">${v>=0?fmt(v):''}</td><td style="text-align:right;color:var(--red)">${v<0?fmt(v):''}</td></tr>`; }).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--gray-5)">Nenhum lançamento</td></tr>'}</tbody></table></div>`;
