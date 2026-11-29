@@ -485,6 +485,7 @@ License: MIT
     <div class="nav-item" onclick="navigate('recebiveis')"><span class="nav-icon">📋</span> Contas a Receber</div>
     <div class="nav-item" onclick="navigate('pagar')"><span class="nav-icon">🧾</span> Contas a Pagar</div>
     <div class="nav-item" onclick="navigate('fluxo')"><span class="nav-icon">💵</span> Fluxo de Caixa</div>
+    <div class="nav-item" onclick="navigate('banco')"><span class="nav-icon">🏦</span> Banco · saldos e extratos</div>
   </div>
   <div class="nav-group">
     <div class="nav-label">Ferramentas</div>
@@ -564,7 +565,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.388</span>
+      ">v2.14.390</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -1187,7 +1188,8 @@ function _normAcoes(v){
   const o={}; _ACOES.forEach(a=>o[a]=!!v[a]); if(o.incluir||o.alterar||o.excluir||o.relatorios) o.ver=true; return o.ver?o:null;
 }
 function _acoes(mod){ if(!USER) return null; if(_ehAdmin()) return _normAcoes('editar'); return _normAcoes((USER.permissoes||{})[mod]); }
-function _perm(mod){ if(mod==='relatorios') return _relCatalogo().length?'ver':'';   // v259: central de relatórios — aparece se houver algum relatório liberado
+function _perm(mod){ if(mod==='relatorios') return _relCatalogo().length?'ver':'';
+  if(mod==='banco') return (_ehAdmin() || ((_acoes('conciliacao')||_acoes('fluxo')||_acoes('recebiveis')||_acoes('compras')) && !((USER&&USER.permissoes&&USER.permissoes._reps)||[]).length))?'ver':'';   // v2.14.390   // v259: central de relatórios — aparece se houver algum relatório liberado
   const a=_acoes(mod); return !a?'':(a.incluir||a.alterar||a.excluir)?'editar':'ver'; }   // compatível com o código antigo
 function _podeEditarAlgo(){ return _ehAdmin() || Object.keys((USER&&USER.permissoes)||{}).some(m=>_perm(m)==='editar'); }
 // v2.14.375: "Ao entrar, abrir o relatório da comissão dele" — espera a cópia do servidor chegar e abre o último mês fechado
@@ -2038,7 +2040,7 @@ async function _msSalvar(){
 
 // ── NAVEGAÇÃO ─────────────────────────────────────────────────
 const PAGE_TITLES = {
-  dashboard:'Dashboard', clientes:'Clientes', representantes:'Representantes',
+  dashboard:'Dashboard', clientes:'Clientes', representantes:'Representantes', banco:'Banco (FinPro)',
   usuarios:'Usuários e Acessos', configuracoes:'Configurações',
   produtos:'Produtos', faturamento:'Faturamento', comissoes:'Comissões',
   recebiveis:'Contas a Receber (Clientes)', pagar:'Contas a Pagar (Fornecedores)', fluxo:'Fluxo de Caixa Realizado', conciliacao:'Conciliação Bancária', vendas:'Análise de Vendas', estoques:'Gestão de Estoques', naturezas:'Naturezas de Operação', compras:'Compras', importacao:'Importação de Arquivos', automacao:'Automação', relatorios:'Relatórios'
@@ -2097,7 +2099,7 @@ function navigate(page) {
     representantes: renderRepresentantes, produtos: renderProdutos,
     faturamento: renderFaturamento, comissoes: renderComissoes,
     recebiveis: renderRecebiveis, pagar: renderPagar, fluxo: renderFluxo, conciliacao: renderConciliacao, vendas: renderVendas, estoques: renderEstoques, naturezas: renderNaturezas,
-    compras: renderCompras,
+    compras: renderCompras, banco: renderBanco,
     relatorios: renderRelatorios,
     importacao: renderImportacao,
     automacao: renderAutomacao,
@@ -12991,7 +12993,9 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.388","2026-11-29 17:00","📡 Configurações: painel das conexões com a API do FinPro — última atualização de extrato, saldos, cobrança e notas, e a lista de cada busca (quando, quem, resultado, itens, tempo)"],
+const ALTERACOES=[["2.14.390","2026-11-29 19:00","🏦 menu Banco: Saldos (por conta e empresa, dia a dia), Extratos (período, conta, entradas/saídas, Excel, levar para a Conciliação) e Notas fiscais (XML e DANFE) direto da API do FinPro — só RM FASHION e RK"],
+  ["2.14.389","2026-11-29 18:00","Compras: botão ☁ XML pela API (FinPro) e 🧾 Ver notas · XML e PDF junto de XML/PDF/Planilha; opção ▴ ocultar a área de importação (o sistema lembra)"],
+  ["2.14.388","2026-11-29 17:00","📡 Configurações: painel das conexões com a API do FinPro — última atualização de extrato, saldos, cobrança e notas, e a lista de cada busca (quando, quem, resultado, itens, tempo)"],
   ["2.14.387","2026-11-29 15:00","🔑 FinPro: chave colada UMA vez em Configurações (só admin), guardada criptografada no servidor e valendo para todo o sistema — extrato, saldos, cobrança e notas (XML/PDF) em todos os usuários e computadores"],
   ["2.14.386","2026-11-29 12:00","🧾 NF-e (FinPro): notas emitidas (vendas, no Faturamento) e recebidas (compras, em Compras) da RM FASHION / RK, por mês — ⬇ XML de cada nota (ou todos), 📄 PDF (DANFE montado do XML) e Excel"],
   ["2.14.385","2026-11-29 10:00","API FinPro: só as contas da RM FASHION e da RK (pelo CNPJ da empresa); contas de outras empresas da chave ficam de fora e as da Pink já vêm marcadas"],
@@ -15572,7 +15576,7 @@ function importarComprasXML(fileList){
 // O app chama a NOSSA API (/finpro/*); a chave do FinPro fica só no servidor (variável FINPRO_API_KEY).
 function _fpBarra(tela){
   const c=document.getElementById('content'); if(!c || document.getElementById('fp-barra')) return;
-  const xml=tela==='compras'; if(xml && !(_ehAdmin() || (_acoes('compras')||{}).incluir)) return;   // buscar XML grava notas: só quem inclui
+  const xml=tela==='compras'; if(xml) return;   // v2.14.389: em Compras os botões do FinPro ficam na área de importação   // buscar XML grava notas: só quem inclui
   const b=document.createElement('div'); b.id='fp-barra';
   b.style.cssText='display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px;padding:8px 12px;border:1px solid var(--gray-2);border-radius:var(--radius);background:var(--gray-1);font-size:12.5px;text-transform:none';
   b.innerHTML='<b>☁ FinPro</b><span style="color:var(--gray-5)">'+(xml?'notas de compra (XML) que o FinPro baixa da SEFAZ':'saldos das contas bancárias que o FinPro busca nos bancos')+'</span>'
@@ -15611,8 +15615,12 @@ function _nfPodeEmitidas(){ return _ehAdmin() || (!!_acoes('faturamento') && !((
 function modalNotasFinpro(papel){
   papel=papel==='emitida'&&_nfPodeEmitidas()?'emitida':(papel==='recebida'?'recebida':(_nfPodeEmitidas()?'emitida':'recebida'));
   const h=new Date(), m0=h.toISOString().slice(0,7), m1=new Date(h.getFullYear(),h.getMonth()-1,15).toISOString().slice(0,7);
+  openModal('🧾 Notas fiscais — FinPro', _nfHtml(papel), '<button class="btn btn-secondary" onclick="closeModal()">Fechar</button>', 'lg');
+}
+function _nfHtml(papel){
+  const h=new Date(), m0=h.toISOString().slice(0,7), m1=new Date(h.getFullYear(),h.getMonth()-1,15).toISOString().slice(0,7);
   const mes=window._nfMes||m1;
-  openModal('🧾 Notas fiscais — FinPro', `<div style="font-size:13px;text-transform:none">
+  return `<div style="font-size:13px;text-transform:none">
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
       ${_nfPodeEmitidas()?`<select id="nf-papel" class="form-control" style="width:auto"><option value="emitida" ${papel==='emitida'?'selected':''}>Emitidas (vendas)</option><option value="recebida" ${papel==='recebida'?'selected':''}>Recebidas (compras)</option></select>`:'<input type="hidden" id="nf-papel" value="recebida"><b>Recebidas (compras)</b>'}
       <input type="month" id="nf-mes" class="form-control" style="max-width:170px" value="${mes}">
@@ -15620,8 +15628,7 @@ function modalNotasFinpro(papel){
       <button class="btn btn-secondary btn-sm" onclick="document.getElementById('nf-mes').value='${m1}'">Mês anterior</button>
       <button class="btn btn-primary btn-sm" onclick="nfBuscarFinpro()">🔎 Buscar</button>
       <input class="form-control" id="nf-filtro" placeholder="Filtrar: número, nome, CNPJ…" style="max-width:220px;margin-left:auto" oninput="_nfDesenhar()"></div>
-    <div id="nf-res" style="font-size:12.5px;color:var(--gray-5)">Escolha o mês e clique em Buscar. Só aparecem notas da RM FASHION e da RK.</div></div>`,
-    '<button class="btn btn-secondary" onclick="closeModal()">Fechar</button>', 'lg');
+    <div id="nf-res" style="font-size:12.5px;color:var(--gray-5)">Escolha o mês e clique em Buscar. Só aparecem notas da RM FASHION e da RK.</div></div>`;
 }
 async function nfBuscarFinpro(){
   const papel=document.getElementById('nf-papel').value, mes=document.getElementById('nf-mes').value, el=document.getElementById('nf-res');
@@ -15692,6 +15699,95 @@ function _nfDanfe(i){
     </div></body></html>`;
   abrirPDFOverlay(html);
 }
+// v2.14.390: 🏦 MENU BANCO — saldos, extratos e notas fiscais (XML/DANFE) direto da API do FinPro (RM FASHION / RK)
+async function _bkBase(){
+  if(window._bkCache && Date.now()-window._bkCache.t<300000) return window._bkCache;
+  const emps=_bapiArr(await _bapiGet('/bancos/empresas',{})), contas=_bapiArr(await _bapiGet('/bancos/contas',{}));
+  const okE=new Set(emps.filter(e=>_BAPI_PINK_CNPJ.some(c=>c.slice(0,8)===String(e.cnpj||'').replace(/\D/g,'').slice(0,8))).map(e=>String(e.id)));
+  const sig={}; emps.forEach(e=>sig[e.id]=e.sigla||e.nome||e.id);
+  window._bkCache={t:Date.now(), emps:emps.filter(e=>okE.has(String(e.id))), contas:contas.filter(c=>okE.has(String(c.empresaId))), sig}; return window._bkCache;
+}
+function renderBanco(){
+  const el=document.getElementById('content'); const B=window._bk=window._bk||{aba:'saldos'};
+  const podeNf=_nfPodeEmitidas() || !!_acoes('compras');
+  const abas=[['saldos','💰 Saldos'],['extratos','📄 Extratos']].concat(podeNf?[['notas','🧾 Notas fiscais (XML / DANFE)']]:[]);
+  if(!abas.some(a=>a[0]===B.aba)) B.aba='saldos';
+  el.innerHTML=`<div style="text-transform:none">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">${abas.map(([k,t])=>`<button class="btn ${B.aba===k?'btn-primary':'btn-secondary'}" onclick="window._bk.aba='${k}';renderBanco()">${t}</button>`).join('')}
+      <span style="margin-left:auto;font-size:12px;color:var(--gray-5)">☁ direto da API do FinPro · só RM FASHION e RK</span></div>
+    <div class="card" style="padding:16px" id="bk-area">Carregando…</div></div>`;
+  const a=document.getElementById('bk-area');
+  if(B.aba==='notas'){ a.innerHTML=_nfHtml(_nfPodeEmitidas()?'emitida':'recebida')+((_ehAdmin()||(_acoes('compras')||{}).incluir)?`<div style="margin-top:12px;font-size:12px;color:var(--gray-5)">Para gravar as notas de compra no módulo Compras: <button class="btn btn-secondary btn-sm" onclick="fpXmlAbrir()">☁ Importar XML em Compras</button></div>`:''); return; }
+  if(B.aba==='extratos') return _bkExtratos(a);
+  return _bkSaldos(a);
+}
+const _bkErro=e=>'<div style="color:var(--red)">'+_nvEsc(e.message||e)+'</div>'+(/configurada|gf_live|chave/i.test(e.message||'')?'<div style="font-size:12px;color:var(--gray-5);margin-top:4px">O administrador grava a chave em Configurações › 🔑 FinPro.</div>':'');
+async function _bkSaldos(a){
+  try{
+    const base=await _bkBase(), hoje=new Date().toISOString().slice(0,10), d0=new Date(Date.now()-30*864e5).toISOString().slice(0,10);
+    const r=await _bapiGet('/bancos/saldos',{de:d0, ate:hoje}), ok=new Set(base.contas.map(c=>String(c.id)));
+    const C=(r.contas||[]).filter(c=>ok.has(String(c.id)) && c.ativa!==false); window._bkSal=C;
+    const tot=C.filter(c=>!c.foraDoSaldo).reduce((s,c)=>s+(c.ultimoSaldo?Number(c.ultimoSaldo.disponivel)||0:0),0);
+    const porEmp={}; C.filter(c=>!c.foraDoSaldo).forEach(c=>{ const k=base.sig[c.empresaId]||c.empresaId; porEmp[k]=(porEmp[k]||0)+(c.ultimoSaldo?Number(c.ultimoSaldo.disponivel)||0:0); });
+    const dt=v=>v?new Date(String(v).length===10?v+'T12:00':v).toLocaleString('pt-BR',String(v).length===10?{day:'2-digit',month:'2-digit',year:'numeric'}:{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+    a.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:14px">
+        <div class="kpi-card" style="border-left:4px solid var(--pink)"><div class="kpi-label">Saldo disponível total</div><div class="kpi-value">${fmt(tot)}</div><div class="kpi-sub">${C.filter(c=>!c.foraDoSaldo).length} conta(s)</div></div>
+        ${Object.entries(porEmp).map(([k,v])=>`<div class="kpi-card"><div class="kpi-label">${_nvEsc(k)}</div><div class="kpi-value">${fmt(v)}</div></div>`).join('')}</div>
+      <div style="overflow-x:auto"><table style="width:100%;font-size:12.5px"><thead><tr><th>Empresa</th><th>Banco</th><th>Agência / conta</th><th>Descrição</th><th style="text-align:right">Disponível</th><th style="text-align:right">Bloqueado</th><th style="text-align:right">Investido</th><th>Data do saldo</th><th>Atualizado</th><th></th></tr></thead><tbody>
+      ${C.map((c,i)=>{ const s=c.ultimoSaldo||{}, st=c.foraDoSaldo?'text-decoration:line-through;color:var(--gray-5)':''; return `<tr><td>${_nvEsc(base.sig[c.empresaId]||'')}</td><td>${_nvEsc(c.bancoNome||c.banco||'')}</td><td style="white-space:nowrap">${_nvEsc((c.agencia||'')+' / '+(c.conta||''))}</td><td>${_nvEsc(c.descricao||'')}${c.origem==='arquivo'?' <span style="font-size:11px;color:var(--gray-5)">(por arquivo)</span>':''}</td>
+        <td style="text-align:right;font-weight:700;${st}">${c.ultimoSaldo?fmt(s.disponivel):'—'}</td><td style="text-align:right">${s.bloqueado?fmt(s.bloqueado):'—'}</td><td style="text-align:right">${s.investido?fmt(s.investido):'—'}</td><td>${dt(s.data)}</td><td style="font-size:11.5px">${dt(c.ultimaAtualizacao)}</td>
+        <td><button class="btn btn-secondary btn-sm" onclick="_bkDiario(${i})">📈 dia a dia</button> <button class="btn btn-secondary btn-sm" onclick="window._bk.aba='extratos';window._bk.conta='${_nvEsc(c.id)}';renderBanco()">📄 extrato</button></td></tr>
+        <tr id="bk-dia-${i}" style="display:none"><td colspan="10"></td></tr>`; }).join('')}</tbody></table></div>`;
+  }catch(e){ a.innerHTML=_bkErro(e); }
+}
+function _bkDiario(i){
+  const tr=document.getElementById('bk-dia-'+i), c=(window._bkSal||[])[i]; if(!tr||!c) return;
+  if(tr.style.display!=='none'){ tr.style.display='none'; return; }
+  const D=(c.diario||[]).map(d=>({d:d.data||d.dia, v:d.disponivel!=null?d.disponivel:(d.saldo!=null?d.saldo:d.valor)})).filter(x=>x.d).sort((a,b)=>String(a.d).localeCompare(String(b.d)));
+  const mx=Math.max(1,...D.map(x=>Math.abs(Number(x.v)||0)));
+  tr.firstElementChild.innerHTML=D.length?`<div style="display:flex;align-items:flex-end;gap:3px;height:90px;padding:6px 0">${D.map(x=>`<div title="${String(x.d).split('-').reverse().join('/')}: ${fmt(x.v)}" style="flex:1;max-width:22px;height:${Math.max(3,Math.abs(Number(x.v)||0)/mx*80)}px;background:${(Number(x.v)||0)<0?'var(--red)':'var(--pink)'};border-radius:3px 3px 0 0"></div>`).join('')}</div>
+    <div style="font-size:11px;color:var(--gray-5)">${D.length} dia(s) · de ${String(D[0].d).split('-').reverse().join('/')} a ${String(D[D.length-1].d).split('-').reverse().join('/')} · passe o mouse nas barras para ver o saldo do dia</div>`:'<span style="color:var(--gray-5);font-size:12px">O FinPro não tem saldo diário desta conta no período.</span>';
+  tr.style.display='';
+}
+async function _bkExtratos(a){
+  const B=window._bk, h=new Date(); B.de=B.de||h.toISOString().slice(0,8)+'01'; B.ate=B.ate||h.toISOString().slice(0,10);
+  let base; try{ base=await _bkBase(); }catch(e){ a.innerHTML=_bkErro(e); return; }
+  a.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+      <input type="date" id="bk-de" class="form-control" style="width:auto" value="${B.de}"> a <input type="date" id="bk-ate" class="form-control" style="width:auto" value="${B.ate}">
+      <select id="bk-conta" class="form-control" style="width:auto"><option value="">Todas as contas</option>${base.contas.map(c=>`<option value="${_nvEsc(c.id)}" ${B.conta===String(c.id)?'selected':''}>${_nvEsc((base.sig[c.empresaId]||'')+' · '+(c.bancoNome||c.banco||'')+' '+(c.agencia||'')+'/'+(c.conta||''))}</option>`).join('')}</select>
+      <select id="bk-tipo" class="form-control" style="width:auto" onchange="_bkDesenhar()"><option value="">Entradas e saídas</option><option value="c">Só entradas</option><option value="d">Só saídas</option></select>
+      <button class="btn btn-primary btn-sm" onclick="_bkBuscar()">🔎 Buscar</button>
+      <input id="bk-busca" class="form-control" placeholder="Filtrar histórico, documento…" style="max-width:220px;margin-left:auto" oninput="_bkDesenhar()"></div>
+    <div id="bk-res" style="font-size:12.5px;color:var(--gray-5)">Escolha o período e clique em Buscar.</div>`;
+  if(B.conta || B.auto){ B.auto=false; _bkBuscar(); }
+}
+async function _bkBuscar(){
+  const B=window._bk; B.de=document.getElementById('bk-de').value; B.ate=document.getElementById('bk-ate').value; B.conta=document.getElementById('bk-conta').value;
+  const r=document.getElementById('bk-res'); if(!B.de||!B.ate||B.de>B.ate) return toast('Período inválido','error');
+  r.innerHTML='⏳ Buscando no FinPro…';
+  try{ const base=await _bkBase(), ok=new Set(base.contas.map(c=>String(c.id))), L=[];
+    for(let pg=1; pg<=20; pg++){ const j=await _bapiGet('/bancos/extratos',{de:B.de, ate:B.ate, contaId:B.conta||'', limite:5000, pagina:pg});
+      (j.lancamentos||_bapiArr(j)).forEach(l=>{ if(ok.has(String(l.contaId))) L.push(l); }); if(!j.paginas || pg>=j.paginas) break; }
+    window._bkLanc=L; _bkDesenhar();
+  }catch(e){ r.innerHTML=_bkErro(e); }
+}
+function _bkDesenhar(){
+  const r=document.getElementById('bk-res'), L0=window._bkLanc; if(!r||!L0) return; const base=window._bkCache||{contas:[],sig:{}};
+  const cn={}; base.contas.forEach(c=>cn[c.id]=(base.sig[c.empresaId]||'')+' · '+(c.bancoNome||c.banco||'')+' '+(c.conta||''));
+  const t=String((document.getElementById('bk-busca')||{}).value||'').toUpperCase().trim(), tp=(document.getElementById('bk-tipo')||{}).value||'';
+  const L=L0.filter(l=>{ const v=Number(l.valor)||0; if(tp==='c'&&v<0) return false; if(tp==='d'&&v>=0) return false; return !t || [l.historico,l.documento,l.contraparte,l.descricao].join(' ').toUpperCase().includes(t); });
+  const ent=L.reduce((s,l)=>s+Math.max(0,Number(l.valor)||0),0), sai=L.reduce((s,l)=>s+Math.min(0,Number(l.valor)||0),0);
+  window._bkVis=L;
+  r.innerHTML=`<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:8px;color:var(--gray-6)"><span><b>${L.length}</b> lançamento(s)</span><span style="color:#1e7b45">Entradas <b>${fmt(ent)}</b></span><span style="color:var(--red)">Saídas <b>${fmt(sai)}</b></span><span>Resultado <b>${fmt(ent+sai)}</b></span>
+      <button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="_bkExcel()">⬇ Excel</button>${_ehAdmin()||(_acoes('conciliacao')||{}).incluir?`<button class="btn btn-secondary btn-sm" title="Grava estes lançamentos na Conciliação › Extrato do banco" onclick="_bkParaConciliacao()">➜ Levar para a Conciliação</button>`:''}</div>
+    <div style="max-height:60vh;overflow:auto"><table style="width:100%;font-size:12px"><thead><tr><th>Data</th><th>Conta</th><th>Histórico</th><th>Documento</th><th>Contraparte</th><th style="text-align:right">Entrada</th><th style="text-align:right">Saída</th></tr></thead><tbody>
+    ${L.map(l=>{ const v=Number(l.valor)||0; return `<tr><td style="white-space:nowrap">${String(l.data||'').slice(0,10).split('-').reverse().join('/')}</td><td style="font-size:11px;white-space:nowrap">${_nvEsc(cn[l.contaId]||'')}</td><td>${_nvEsc(l.historico||l.descricao||'')}</td><td>${_nvEsc(l.documento||'')}</td><td>${_nvEsc(l.contraparte||'')}</td>
+      <td style="text-align:right;color:#1e7b45">${v>=0?fmt(v):''}</td><td style="text-align:right;color:var(--red)">${v<0?fmt(v):''}</td></tr>`; }).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--gray-5)">Nenhum lançamento</td></tr>'}</tbody></table></div>`;
+}
+function _bkExcel(){ if(typeof XLSX==='undefined') return toast('Excel indisponível','error'); const base=window._bkCache||{contas:[],sig:{}}, cn={}; base.contas.forEach(c=>cn[c.id]=[(base.sig[c.empresaId]||''),(c.bancoNome||c.banco||''),(c.agencia||'')+'/'+(c.conta||'')]);
+  const rows=[['DATA','EMPRESA','BANCO','AG/CONTA','HISTÓRICO','DOCUMENTO','CONTRAPARTE','VALOR']].concat((window._bkVis||[]).map(l=>[String(l.data||'').slice(0,10)].concat(cn[l.contaId]||['','',''],[l.historico||l.descricao||'', l.documento||'', l.contraparte||'', Number(l.valor)||0])));
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Extrato'); XLSX.writeFile(wb, 'extrato_finpro_'+window._bk.de+'_'+window._bk.ate+'.xlsx'); }
+async function _bkParaConciliacao(){ const B=window._bk; try{ toast('Levando para a Conciliação…'); const n=await bapiBuscarExtratos(B.de, B.ate, true); toast(`✅ ${n||0} lançamento(s) na Conciliação › Extrato do banco`); }catch(e){ toast(e.message,'error'); } }
 function fpXmlAbrir(){
   const h=new Date(), m0=h.toISOString().slice(0,7), m1=new Date(h.getFullYear(),h.getMonth()-1,15).toISOString().slice(0,7);
   openModal('⬇ Buscar XMLs no FinPro',`<div style="font-size:13px;text-transform:none">
@@ -17136,9 +17232,15 @@ function renderCompras(){
       <div class="kpi-card"><div class="kpi-label">Custo Direto</div><div class="kpi-value" style="font-size:18px">${_cf(custoDir)}</div><div class="kpi-sub">${totComprado?(custoDir/totComprado*100).toFixed(0):0}% · tecido+aviam.</div></div>
     </div>
 
+    ${(()=>{ let off=false; try{ off=localStorage.getItem('pinkpoa_cmp_drop_off')==='1'; }catch(e){}
+      const api=(_ehAdmin()||(_acoes('compras')||{}).incluir)?`<button class="btn btn-primary btn-sm" style="background:#1d6fb8;border-color:#1d6fb8" title="Traz os XML das NF-e de compra (RM FASHION / RK) que o FinPro baixa da SEFAZ e importa aqui" onclick="fpXmlAbrir()">☁ XML pela API (FinPro)</button>`:'';
+      const ver=`<button class="btn btn-secondary btn-sm" title="Lista as notas do FinPro com ⬇ XML e 📄 PDF (DANFE)" onclick="modalNotasFinpro('recebida')">🧾 Ver notas · XML e PDF</button>`;
+      return off?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px dashed var(--gray-3);border-radius:var(--radius);padding:6px 12px;margin-bottom:12px;font-size:12.5px;color:var(--gray-6)">📥 <b>Importação de notas</b> (oculta) ${api} ${ver}
+          <button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="try{localStorage.removeItem('pinkpoa_cmp_drop_off')}catch(e){};renderCompras()">▾ Mostrar</button></div>`
+        :`<div style="display:flex;justify-content:flex-end;margin-bottom:-8px"><span style="font-size:11.5px;color:var(--pink);cursor:pointer" title="Esconde a área de importação (o sistema lembra)" onclick="try{localStorage.setItem('pinkpoa_cmp_drop_off','1')}catch(e){};renderCompras()">▴ ocultar importação</span></div>
     <div id="cmp-drop" ondrop="_comprasDrop(event)" ondragover="_comprasDragOver(event)" ondragleave="_comprasDragLeave(event)"
       style="border:2px dashed var(--gray-3);border-radius:var(--radius);padding:14px;text-align:center;margin-bottom:12px;transition:background .15s">
-      <div style="font-size:13px;color:var(--gray-6)"><b>Arraste aqui as notas (XML, PDF ou planilha)</b> — uma ou várias — ou</div>
+      <div style="font-size:13px;color:var(--gray-6)"><b>Arraste aqui as notas (XML, PDF ou planilha)</b> — uma ou várias — ou</div>`; })()}${(()=>{ let off=false; try{ off=localStorage.getItem('pinkpoa_cmp_drop_off')==='1'; }catch(e){} return off?'<div style="display:none">':''; })()}
       <div style="margin-top:8px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
         <input type="file" id="cmp-file" accept=".xml" multiple style="display:none" onchange="importarComprasXML(this.files)">
         <input type="file" id="cmp-file-pdf" accept=".pdf" multiple style="display:none" onchange="importarComprasPDF(this.files)">
@@ -17148,6 +17250,8 @@ function renderCompras(){
         <button class="btn btn-primary btn-sm" onclick="document.getElementById('cmp-file-pdf').click()">📕 PDF</button>
         <button class="btn btn-primary btn-sm" onclick="document.getElementById('cmp-file-plan').click()">📊 Planilha</button>
         <button class="btn btn-secondary btn-sm" onclick="importarComprasPasta()">📁 Pasta inteira</button>
+        ${(_ehAdmin()||(_acoes('compras')||{}).incluir)?`<button class="btn btn-primary btn-sm" style="background:#1d6fb8;border-color:#1d6fb8" title="Traz os XML das NF-e de compra (RM FASHION / RK) que o FinPro baixa da SEFAZ e importa aqui" onclick="fpXmlAbrir()">☁ XML pela API (FinPro)</button>`:''}
+        <button class="btn btn-secondary btn-sm" title="Lista as notas do FinPro com ⬇ XML e 📄 PDF (DANFE)" onclick="modalNotasFinpro('recebida')">🧾 Ver notas · XML e PDF</button>
         ${notasAll.length?`<button class="btn btn-secondary btn-sm" onclick="gerarRelatorioCompras()">📈 Relatório PDF/Excel</button><button class="btn btn-secondary btn-sm" style="color:var(--red)" onclick="zerarCompras()">🗑 Zerar</button>`:''}
       </div>
       ${_cmpCiaHtml()}
