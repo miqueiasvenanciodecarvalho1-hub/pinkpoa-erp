@@ -566,7 +566,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.409</span>
+      ">v2.14.410</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -12927,6 +12927,8 @@ function cardRoboAudience(){
           ['<b>📄 Notas fiscais · XML e DANFE</b>','NF-e emitidas e recebidas por período (de/até, vários meses); ⬇ XML e 📄 DANFE de cada nota; 💾 Salvar no PinkPoa (grava as recebidas em Compras, sem duplicar); resumo com somas por fornecedor, por dia/mês e por tipo de natureza (abre os fornecedores); filtro de natureza com seleção múltipla'],
           ['<b>🛒 Compras</b>','quadro <b>📥 Importar notas</b> com 3 grupos: 📄 Arquivos do computador (XML, PDF/DANFE, planilha, pasta), ☁ FinPro (Buscar e importar as NF-e recebidas; 🔁 busca automática a cada 30 min enquanto o PinkPoa estiver aberto) e 📈 Relatório; a <b>Empresa</b> (à direita) escolhe de qual empresa as notas são lidas, e o aviso amarelo mostra as notas de outras empresas já carregadas (🧹 Tirar do sistema). ▴ recolher deixa só a barra. Abaixo: 🔽 Filtros em cartões (Busca e fornecedor · Período · Tipo e custo · Grupo), com as etiquetas dos filtros ativos (✕ tira um, ✕ limpar tudo tira todos), e ⚡ Atalhos e 🛠 Ferramentas (Auditoria, Chaves em lote, Agrupar e Excluir fornecedor).'],
           ['<b>🛒 Compras › 📂 Grupos</b>','cada item é classificado pelo <b>NCM e pela descrição</b> (tecidos, aviamentos, embalagem, produto acabado, ferramentas/máquinas, serviços, material de consumo). O que sobra em OUTROS aparece em <b>🔎 Revisar OUTROS</b>: escolha o grupo (e o subgrupo, se quiser) e se a regra vale para <b>esta descrição</b> ou <b>todo o NCM</b> — vale também para as notas que chegarem depois. <b>📋 Regras salvas</b> lista tudo, com ✕ para desfazer. As regras ficam no servidor (todos os usuários).'],
+          ['<b>🛒 Compras › ↩ Devoluções</b>','quantas devoluções e quanto, <b>por dia, mês ou ano</b> e <b>por fornecedor</b>, com % sobre as compras do mesmo período/fornecedor. Soma as notas de devolução recebidas por XML e as <b>devoluções para fornecedor emitidas pela Pink</b> no Audience (faturamento vp1252ex, naturezas DV1/DVP). Devolução de <b>cliente</b> não entra aqui: vai para o Faturamento.'],
+          ['<b>🛒 Compras › notas (XML)</b>','o leitor guarda as <b>observações da nota</b>, o <b>número do pedido</b> e a <b>coleção</b> quando o fornecedor escreve (ex.: "COLECAO INVERNO 27") — vale para as notas lidas a partir desta versão (as antigas ganham ao buscar de novo no FinPro).'],
           ['<b>🛒 Compras › 🧵 Tecido por peça</b>','<b>quantos metros (e kg) de tecido vão em cada peça</b>: tecido comprado no período (notas, grupo TECIDOS) ÷ peças <b>faturadas</b> ou <b>vendidas</b> do arquivo <b>vp3577ex</b>, por <b>família de tecido</b> (a Família do produto no Audience, ex.: FT 2004, MALHA NOBU, SANDALO). <b>Tecido</b>: <b>consumo</b> = saídas de estoque das matérias-primas (<b>vp3353ex</b>, importado em Importação › 🧵 Matérias-primas) — padrão quando houver o arquivo — ou <b>compras</b> = notas (malha comprada em kg é convertida para metros pelo rendimento do cadastro). Mostra também o estoque de tecido de hoje. O tecido entra na família cujo nome aparece na descrição (ou com nome parecido — marcado "confira"); o que não for reconhecido aparece em ⚠ Tecido sem família identificada para ligar uma vez (fica salvo). Clique na família: notas de tecido × referências que usam o tecido. É média aproximada (compra antes da venda, estoque e perda no corte) — use períodos longos (12 meses ou a coleção).']])}
         <div style="font-size:12px;color:#92400e;margin-top:6px">⚠ Notas de <b>venda</b> (emitidas) da Pink Poá: a SEFAZ não devolve as notas emitidas pela própria empresa e o FinPro só lê as emitidas de uma pasta da rede (hoje a da Total Química). Para ter os XMLs de venda é preciso exportá-los do Audience (programa ainda a localizar — use o Windows Sandbox acima).</div>
         <div style="font-size:12px;color:var(--gray-5);margin-top:6px">Mensagens: "falta a chave"/"falta a variável FINPRO_API_KEY" = passo 2; "FinPro: chave não reconhecida/desativada" = chave errada ou revogada; "não tem o acesso…" = marcar o acesso na chave; nenhuma conta/nota = empresas da chave sem CNPJ no FinPro.</div>`)}
@@ -13073,7 +13075,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.409","2026-11-29 22:03","Importação: 🧵 Matérias-primas (vp3353ex: cadastro, rendimento, custos, estoque e movimentos); Tecido por peça com consumo real (saídas de estoque), kg convertido em metros e estoque de tecido; robô gera o vp3353ex todo dia"],
+const ALTERACOES=[["2.14.410","2026-11-29 22:16","Compras: ↩ Devoluções com resumo por dia/mês/ano e por fornecedor (% sobre compras), somando as devoluções para fornecedor emitidas pela Pink (DV1/DVP); notas guardam observações, pedido e coleção quando o fornecedor informa"],
+  ["2.14.409","2026-11-29 22:03","Importação: 🧵 Matérias-primas (vp3353ex: cadastro, rendimento, custos, estoque e movimentos); Tecido por peça com consumo real (saídas de estoque), kg convertido em metros e estoque de tecido; robô gera o vp3353ex todo dia"],
   ["2.14.408","2026-11-29 21:41","Compras › 🧵 Tecido por peça: metros e kg de tecido comprados ÷ peças faturadas ou vendidas (vp3577ex) por família de tecido, R$ de tecido por peça, detalhe com notas e referências, e ligação manual de tecidos sem família"],
   ["2.14.407","2026-11-29 21:36","Compras: classificação pelos itens (mais regras de NCM e descrição; novo grupo Material de consumo) e 🔎 Revisar OUTROS na aba Grupos — classificar por descrição ou NCM, com regras salvas e desfazer"],
   ["2.14.406","2026-11-29 13:38","Compras: filtros em cartões (busca e fornecedor, período, tipo e custo, grupo) com etiquetas dos filtros ativos (✕) e limpar tudo, no padrão das telas aprovadas"],
@@ -15650,9 +15653,17 @@ function parseNFeXML(xmlText){
     forn:{ cnpj:T(emit,'CNPJ')||T(emit,'CPF'), nome:T(emit,'xNome'), uf:(function(){const e=first(emit,'enderEmit');return e?T(e,'UF'):'';})(), ie:T(emit,'IE') },
     dest:{ cnpj:T(dest,'CNPJ')||T(dest,'CPF'), nome:T(dest,'xNome') },
     totais:tot, imp, itens,
-    vencimentos:Array.from(GEBT(inf,'dup')).map(d=>({n:T(d,'nDup'),dVenc:(function(dv){return dv?dv.slice(8,10)+'/'+dv.slice(5,7)+'/'+dv.slice(0,4):'';})(T(d,'dVenc')),v:_cmpN(T(d,'vDup'))}))
+    vencimentos:Array.from(GEBT(inf,'dup')).map(d=>({n:T(d,'nDup'),dVenc:(function(dv){return dv?dv.slice(8,10)+'/'+dv.slice(5,7)+'/'+dv.slice(0,4):'';})(T(d,'dVenc')),v:_cmpN(T(d,'vDup'))})),
+    // v2.14.410: observações da nota, pedido (xPed dos itens ou "Pedido ..." nas observações) e coleção quando o fornecedor escreve
+    ...(function(){ const ad=first(inf,'infAdic'), obs=ad?T(ad,'infCpl').slice(0,600):''; const xp=[...new Set(Array.from(GEBT(inf,'xPed')).map(x=>(x.textContent||'').trim()).filter(Boolean))].join(',');
+      const ped=xp||((obs.match(/PEDIDO(?:\s+DE\s+VENDA)?\s*[:N.ºO°]*\s*([0-9]{3,})/i)||[])[1]||'');
+      const col=_nfeColecao(obs+' '+Array.from(GEBT(inf,'infAdProd')).map(x=>x.textContent||'').join(' '));
+      return {obs, pedido:ped, colecao:col}; })()
   };
 }
+// v2.14.410: "COLECAO INVERNO 27", "Coleção: Verão 2027", "COL. ALTO VERAO 26" → texto da coleção
+function _nfeColecao(t){ t=String(t||''); const m=t.match(/COLE[CÇ][AÃ]O\s*[:\-]?\s*([A-ZÀ-Úa-zà-ú]+(?:\s+[A-ZÀ-Úa-zà-ú]+)?\s*(?:\d{2,4})?)/i)||t.match(/\b(ALTO\s+VER[AÃ]O|VER[AÃ]O|INVERNO|OUTONO|PRIMAVERA|RESORT)\s+(20)?(\d{2})\b/i);
+  if(!m) return ''; return String(m[0].replace(/^COLE[CÇ][AÃ]O\s*[:\-]?\s*/i,'')).toUpperCase().replace(/\s+/g,' ').trim().slice(0,30); }
 
 /* ---- Import (upsert por chave) ---- */
 function importarComprasXML(fileList){
@@ -16503,6 +16514,49 @@ function _cmpFiltroTags(f, fornOpts){
   if(!T.length) return '<span style="font-size:11.5px;color:var(--gray-5)">nenhum filtro — mostrando tudo</span>';
   return T.map(([t,on])=>`<span style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;background:#fdf2f8;border:1px solid var(--pink);color:var(--pink);border-radius:12px;padding:2px 4px 2px 9px">${_cesc(t)}<button title="Tirar este filtro" style="border:none;background:none;color:var(--pink);cursor:pointer;font-weight:700;padding:0 4px" onclick="${on.replace(/"/g,'&quot;')}">✕</button></span>`).join('')
     +`<button class="btn btn-secondary btn-sm" style="margin-left:4px" onclick="window._cmpFGrupo='';window._cmpFSub='';['cmp-f-busca','cmp-f-forn','cmp-f-ano','cmp-f-mes','cmp-f-mes-fim','cmp-f-tipo','cmp-f-custo','cmp-f-grupo','cmp-f-subgrupo'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});renderCompras()">✕ limpar tudo</button>`;
+}
+// v2.14.410: ↩ DEVOLUÇÕES — quantas e quanto, por dia / mês / ano e por fornecedor, com % sobre as compras (segue os filtros da tela)
+function _cmpDevolResumo(devol0, notas){
+  // + devoluções da Pink PARA o fornecedor, emitidas pelo Audience (faturamento vp1252ex, naturezas DV1/DVP → tp 'devol_compra')
+  const f=_cmpFiltros(), cliNome=cod=>{ const c=(DB.clientes||[]).find(x=>String(x.codigo)===String(cod)); return c?{nome:c.razao_social||c.nome_fantasia||('Cód. '+cod), cnpj:String(c.cnpj||c.cpf_cnpj||'').replace(/\D/g,'')}:{nome:'Cód. '+cod, cnpj:''}; };
+  const okF=r=>{ const d=String(r.dt||''); if(f.ano && d.slice(0,4)!==String(f.ano)) return false; if(f.busca){ const c=cliNome(r.cli); if(!(c.nome+' '+c.cnpj+' '+r.nf).toLowerCase().includes(f.busca)) return false; } return true; };
+  const fat=(DB.faturamento||[]).filter(r=>r.tp==='devol_compra' && r.sit!=='C' && okF(r)).map(r=>{ const c=cliNome(r.cli); return {fonte:'fat', chave:'fat_'+r.fil+'_'+r.nf, nNF:r.nf, dataBR:String(r.dt||'').split('-').reverse().join('/'), dhEmi:r.dt, natOp:r.nat, forn:{nome:c.nome, cnpj:c.cnpj}, totais:{vNF:Math.abs(+r.vn||+r.vb||0)}, itens:[]}; });
+  const devol=devol0.concat(fat); window._cmpDevFat=fat;
+  if(!devol.length) return '<div style="font-size:12px;color:var(--gray-5);margin:8px 0">Nenhuma devolução no filtro — nem nota de devolução recebida (XML), nem devolução para fornecedor emitida pelo Audience (naturezas DV1/DVP do faturamento).</div>';
+  const D=window._cmpDv=window._cmpDv||{per:'mes'}; const per=D.per, V=n=>Number((n.totais||{}).vNF)||0;
+  const iso=n=>_cmpIso(n.dataBR)||String(n.dhEmi||'').slice(0,10), chave=n=>{ const d=iso(n); return per==='dia'?d:per==='ano'?d.slice(0,4):d.slice(0,7); };
+  const rot=k=>per==='dia'?k.split('-').reverse().join('/'):per==='ano'?k:(['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'][+k.slice(5,7)-1]||k.slice(5,7))+'/'+k.slice(0,4);
+  const compras=(notas||[]).filter(n=>n.tipo==='compra'&&!n.cancelada);
+  const P={}; devol.forEach(n=>{ const k=chave(n); const o=P[k]=P[k]||{k,n:0,v:0,F:new Set()}; o.n++; o.v+=V(n); o.F.add((n.forn||{}).nome||'?'); });
+  const PC={}; compras.forEach(n=>{ const k=chave(n); PC[k]=(PC[k]||0)+V(n); });
+  const per_=Object.values(P).sort((a,b)=>b.k.localeCompare(a.k));
+  const F={}; devol.forEach(n=>{ const f=n.forn||{}, k=String(f.cnpj||f.nome||'?').replace(/\D/g,'').slice(0,8)||f.nome; const o=F[k]=F[k]||{k,nome:f.nome||'?',cnpj:f.cnpj||'',n:0,v:0,ult:''}; o.n++; o.v+=V(n); if(iso(n)>o.ult) o.ult=iso(n); });
+  const FC={}; compras.forEach(n=>{ const f=n.forn||{}, k=String(f.cnpj||f.nome||'?').replace(/\D/g,'').slice(0,8)||f.nome; FC[k]=(FC[k]||0)+V(n); });
+  const forn=Object.values(F).sort((a,b)=>b.v-a.v);
+  const tot=devol.reduce((t,n)=>t+V(n),0), totC=compras.reduce((t,n)=>t+V(n),0), pc=(a,b)=>b?(a/b*100).toFixed(1).replace('.',',')+'%':'—';
+  const meses=new Set(devol.map(n=>iso(n).slice(0,7))).size;
+  const kp=(t,v,sub,cor)=>`<div class="kpi-card" style="padding:12px;border-top:3px solid ${cor}"><div class="kpi-label" style="font-size:10px">${t}</div><div class="kpi-value" style="font-size:18px">${v}</div><div class="kpi-sub">${sub}</div></div>`;
+  const mxP=Math.max(...per_.map(o=>o.v),0), mxF=Math.max(...forn.map(o=>o.v),0);
+  const bar=(v,m,c)=>`<div style="height:5px;background:var(--gray-1);border-radius:3px;margin-top:2px"><div style="height:5px;width:${m?Math.max(2,v/m*100):0}%;background:${c};border-radius:3px"></div></div>`;
+  const btn=(k,t)=>`<button class="btn btn-sm ${per===k?'btn-primary':'btn-secondary'}" onclick="window._cmpDv.per='${k}';renderCompras()">${t}</button>`;
+  return `<div style="text-transform:none;margin-top:6px">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px">
+      ${kp('Devoluções',devol.length.toLocaleString('pt-BR'),(fat.length?fat.length+' emitida(s) pela Pink (DV1/DVP) · ':'')+devol0.length+' por XML','#b7791f')}
+      ${kp('Valor devolvido',_cf(tot),pc(tot,totC)+' das compras do mesmo filtro','#c0392b')}
+      ${kp('Fornecedores',forn.length.toLocaleString('pt-BR'),'maior: '+_cesc((forn[0]||{}).nome||'—').slice(0,26),'#7c3aed')}
+      ${kp('Média por mês',_cf(meses?tot/meses:0),meses+' mês(es) com devolução','#0f766e')}</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:12px">
+      <div style="border:1px solid var(--gray-2);border-radius:var(--radius);padding:10px 12px;min-width:0">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px"><b>📅 Por período</b><span style="margin-left:auto;display:flex;gap:4px">${btn('dia','Dia')}${btn('mes','Mês')}${btn('ano','Ano')}</span></div>
+        <div style="max-height:360px;overflow:auto"><table style="width:100%;font-size:12px;table-layout:fixed"><colgroup><col><col style="width:44px"><col style="width:104px"><col style="width:62px"></colgroup>
+          <thead><tr style="background:var(--gray-1)"><th style="text-align:left;padding:4px">${per==='dia'?'Dia':per==='ano'?'Ano':'Mês'}</th><th style="text-align:right;padding:4px">Qtd</th><th style="text-align:right;padding:4px">Valor</th><th style="text-align:right;padding:4px" title="Devolução ÷ compras do mesmo período">% compras</th></tr></thead><tbody>
+          ${per_.map(o=>`<tr style="border-top:1px solid var(--gray-2)"><td style="padding:3px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${_cesc([...o.F].join(', '))}">${rot(o.k)} <span style="font-size:10.5px;color:var(--gray-5)">${o.F.size} fornec.</span>${bar(o.v,mxP,'#b7791f')}</td><td style="text-align:right;padding:3px 4px">${o.n}</td><td style="text-align:right;padding:3px 4px;white-space:nowrap;font-weight:600">${_cf(o.v)}</td><td style="text-align:right;padding:3px 4px;color:var(--gray-6)">${pc(o.v,PC[o.k]||0)}</td></tr>`).join('')}
+          <tr style="border-top:2px solid var(--gray-3);font-weight:700"><td style="padding:4px">Total</td><td style="text-align:right;padding:4px">${devol.length}</td><td style="text-align:right;padding:4px;white-space:nowrap">${_cf(tot)}</td><td style="text-align:right;padding:4px">${pc(tot,totC)}</td></tr></tbody></table></div></div>
+      <div style="border:1px solid var(--gray-2);border-radius:var(--radius);padding:10px 12px;min-width:0">
+        <div style="margin-bottom:6px"><b>🏭 Por fornecedor</b> <span style="font-size:11.5px;color:var(--gray-5)">clique para filtrar a tela pelo fornecedor</span></div>
+        <div style="max-height:360px;overflow:auto"><table style="width:100%;font-size:12px;table-layout:fixed"><colgroup><col><col style="width:40px"><col style="width:100px"><col style="width:62px"><col style="width:74px"></colgroup>
+          <thead><tr style="background:var(--gray-1)"><th style="text-align:left;padding:4px">Fornecedor</th><th style="text-align:right;padding:4px">Qtd</th><th style="text-align:right;padding:4px">Valor</th><th style="text-align:right;padding:4px" title="Devolução ÷ o que foi comprado deste fornecedor no filtro">% compras</th><th style="text-align:right;padding:4px">Última</th></tr></thead><tbody>
+          ${forn.map(o=>`<tr style="border-top:1px solid var(--gray-2);cursor:pointer" onclick="const b=document.getElementById('cmp-f-busca');if(b){b.value=this.dataset.c;renderCompras();}" data-c="${_cesc(o.cnpj||o.nome)}"><td style="padding:3px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${_cesc(o.nome)} ${_cesc(o.cnpj)}">${_cesc(o.nome)}${bar(o.v,mxF,'#c0392b')}</td><td style="text-align:right;padding:3px 4px">${o.n}</td><td style="text-align:right;padding:3px 4px;white-space:nowrap;font-weight:600">${_cf(o.v)}</td><td style="text-align:right;padding:3px 4px;color:${FC[o.k]&&o.v/FC[o.k]>0.05?'var(--red)':'var(--gray-6)'}">${pc(o.v,FC[o.k]||0)}</td><td style="text-align:right;padding:3px 4px;font-size:11px">${o.ult.split('-').reverse().join('/')}</td></tr>`).join('')}</tbody></table></div></div></div></div>`;
 }
 function _cmpImportHtml(notasAll){
   let off=false; try{ off=localStorage.getItem('pinkpoa_cmp_drop_off')==='1'; }catch(e){}
@@ -18029,9 +18083,10 @@ function renderCompras(){
         <td style="text-align:right;font-weight:700;color:#b7791f">${_cf(n.totais.vNF)}</td>
         <td style="text-align:center">${n.itens.length?`<button class="btn btn-secondary btn-sm" onclick="window._comprasSel='${n.chave}';window._comprasTab='detalhe';renderCompras()">itens ▸</button>`:''}</td>
       </tr>`).join('');
-    corpo = devol.length
-      ? `<div class="card-table"><table><thead><tr><th>Data</th><th>Nota</th><th>Parceiro</th><th>Natureza</th><th style="text-align:center">Itens</th><th style="text-align:right">Valor</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
-      : `<div class="empty-state" style="padding:30px"><div class="es-icon">↩</div><div class="es-text">Nenhuma devolução</div></div>`;
+    const _dvHtml=_cmpDevolResumo(devol, notas), _dvFat=window._cmpDevFat||[];
+    corpo = _dvHtml + (_dvFat.length?`<div style="font-weight:700;margin:14px 0 6px">Devoluções para fornecedor emitidas pela Pink — faturamento Audience (${_dvFat.length})</div><div class="card-table"><table><thead><tr><th>Data</th><th>Nota</th><th>Fornecedor</th><th>Natureza</th><th style="text-align:right">Valor</th></tr></thead><tbody>${_dvFat.slice().sort((a,b)=>String(b.dhEmi).localeCompare(String(a.dhEmi))).map(n=>`<tr><td>${_cesc(n.dataBR)}</td><td style="font-family:monospace;font-weight:700">${_cesc(n.nNF)}</td><td>${_cesc(n.forn.nome)}</td><td style="font-size:11px;color:var(--gray-5)">${_cesc(n.natOp)}</td><td style="text-align:right;font-weight:700;color:#b7791f">${_cf(n.totais.vNF)}</td></tr>`).join('')}</tbody></table></div>`:'') + (devol.length
+      ? `<div style="font-weight:700;margin:14px 0 6px">Notas de devolução recebidas por XML (${devol.length})</div><div class="card-table"><table><thead><tr><th>Data</th><th>Nota</th><th>Parceiro</th><th>Natureza</th><th style="text-align:center">Itens</th><th style="text-align:right">Valor</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
+      : (_dvFat.length?'':`<div class="empty-state" style="padding:30px"><div class="es-icon">↩</div><div class="es-text">Nenhuma devolução</div></div>`));
   }
   else if(tab==='conta'){
     const forns=Object.values(cc).sort((a,b)=>b.saldo-a.saldo);
