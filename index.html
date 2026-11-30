@@ -566,7 +566,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.413</span>
+      ">v2.14.414</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -12929,7 +12929,7 @@ function cardRoboAudience(){
           ['<b>🛒 Compras › 📂 Grupos</b>','cada item é classificado pelo <b>NCM e pela descrição</b> (tecidos, aviamentos, embalagem, produto acabado, ferramentas/máquinas, serviços, material de consumo). O que sobra em OUTROS aparece em <b>🔎 Revisar OUTROS</b>: escolha o grupo (e o subgrupo, se quiser) e se a regra vale para <b>esta descrição</b> ou <b>todo o NCM</b> — vale também para as notas que chegarem depois. <b>📋 Regras salvas</b> lista tudo, com ✕ para desfazer. As regras ficam no servidor (todos os usuários).'],
           ['<b>🛒 Compras › 🗂 Por coleção</b>','fecha as compras (tecido + aviamento, ou só tecido, ou tudo) <b>por coleção</b>: peças, R$ de tecido e aviamento, <b>R$ por peça</b>, metros e <b>m por peça</b>. Cada nota entra na coleção: marcada à mão › <b>coleção escrita na nota</b> ("COLECAO INVERNO 27") › <b>mesmo pedido do fornecedor</b> de uma nota com coleção › senão <b>rateio pelo histórico</b>: coleções que faturaram peças da mesma família de tecido de 1 a 4 meses depois da compra (prazo ajustável), na proporção das peças. A coluna "certa" mostra quanto do valor tem coleção certa. Clique na coleção: por família e as notas, com troca manual da coleção da nota. No painel de Compras, <b>clique num fornecedor do Top fornecedores</b> para abrir esta visão só com ele (✕ volta a todos). Botão <b>☁ Buscar o ano inteiro no FinPro</b> traz todas as notas de compra do ano, mês a mês (também no quadro Importar notas).'],
           ['<b>🛒 Compras › ↩ Devoluções</b>','quantas devoluções e quanto, <b>por dia, mês ou ano</b> e <b>por fornecedor</b>, com % sobre as compras do mesmo período/fornecedor. Soma as notas de devolução recebidas por XML e as <b>devoluções para fornecedor emitidas pela Pink</b> no Audience (faturamento vp1252ex, naturezas DV1/DVP). Devolução de <b>cliente</b> não entra aqui: vai para o Faturamento. Os quadros Devoluções e Líquido do topo de Compras usam as mesmas devoluções.'],
-          ['<b>🛒 Compras › notas (XML)</b>','o leitor guarda as <b>observações da nota</b>, o <b>número do pedido</b> e a <b>coleção</b> quando o fornecedor escreve (ex.: "COLECAO INVERNO 27") — vale para as notas lidas a partir desta versão (as antigas ganham ao buscar de novo no FinPro).'],
+          ['<b>🛒 Compras › notas (XML)</b>','o leitor guarda as <b>observações da nota</b>, o <b>número do pedido</b> e a <b>coleção</b> quando o fornecedor escreve (ex.: "COLECAO INVERNO 27") — vale para as notas lidas a partir desta versão (as antigas ganham ao buscar de novo no FinPro). Para não pesar, o PinkPoa guarda <b>só as informações</b> da nota: os botões <b>⬇ XML</b> e <b>📄 DANFE</b> (na lista de notas e no detalhe) buscam a nota no FinPro na hora, pela chave (servidor v9.1, rota /finpro/xml).'],
           ['<b>🛒 Compras › 🧵 Tecido por peça</b>','<b>quantos metros (e kg) de tecido vão em cada peça</b>: tecido comprado no período (notas, grupo TECIDOS) ÷ peças <b>faturadas</b> ou <b>vendidas</b> do arquivo <b>vp3577ex</b>, por <b>família de tecido</b> (a Família do produto no Audience, ex.: FT 2004, MALHA NOBU, SANDALO). <b>Tecido</b>: <b>consumo</b> = saídas de estoque das matérias-primas (<b>vp3353ex</b>, importado em Importação › 🧵 Matérias-primas) — padrão quando houver o arquivo — ou <b>compras</b> = notas (malha comprada em kg é convertida para metros pelo rendimento do cadastro). Mostra também o estoque de tecido de hoje. O tecido entra na família cujo nome aparece na descrição (ou com nome parecido — marcado "confira"); o que não for reconhecido aparece em ⚠ Tecido sem família identificada para ligar uma vez (fica salvo). Clique na família: notas de tecido × referências que usam o tecido. É média aproximada (compra antes da venda, estoque e perda no corte) — use períodos longos (12 meses ou a coleção).']])}
         <div style="font-size:12px;color:#92400e;margin-top:6px">⚠ Notas de <b>venda</b> (emitidas) da Pink Poá: a SEFAZ não devolve as notas emitidas pela própria empresa e o FinPro só lê as emitidas de uma pasta da rede (hoje a da Total Química). Para ter os XMLs de venda é preciso exportá-los do Audience (programa ainda a localizar — use o Windows Sandbox acima).</div>
         <div style="font-size:12px;color:var(--gray-5);margin-top:6px">Mensagens: "falta a chave"/"falta a variável FINPRO_API_KEY" = passo 2; "FinPro: chave não reconhecida/desativada" = chave errada ou revogada; "não tem o acesso…" = marcar o acesso na chave; nenhuma conta/nota = empresas da chave sem CNPJ no FinPro.</div>`)}
@@ -13076,7 +13076,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.413","2026-11-29 22:32","Compras: clicar num fornecedor do Top fornecedores abre as compras dele por coleção"],
+const ALTERACOES=[["2.14.414","2026-11-30 21:31","Compras: botões ⬇ XML e 📄 DANFE em cada nota (lista e detalhe), buscados no FinPro na hora — o sistema guarda só as informações; detalhe mostra pedido, coleção e observações da nota"],
+  ["2.14.413","2026-11-29 22:32","Compras: clicar num fornecedor do Top fornecedores abre as compras dele por coleção"],
   ["2.14.412","2026-11-29 22:30","Compras: quadros Devoluções e Líquido somam as devoluções para fornecedor emitidas pela Pink (DV1/DVP); busca automática do FinPro completa o ano inteiro sozinha na primeira vez e depois mantém o mês"],
   ["2.14.411","2026-11-29 22:26","Compras: 🗂 Por coleção (compras fechadas por coleção pela coleção escrita na nota, pelo pedido, à mão ou rateio pelo histórico de vendas da mesma família de tecido; R$ e metros por peça) e ☁ Buscar o ano inteiro no FinPro"],
   ["2.14.410","2026-11-29 22:16","Compras: ↩ Devoluções com resumo por dia/mês/ano e por fornecedor (% sobre compras), somando as devoluções para fornecedor emitidas pela Pink (DV1/DVP); notas guardam observações, pedido e coleção quando o fornecedor informa"],
@@ -15896,6 +15897,16 @@ function _nfSalvarCompras(){
   toast(`💾 Compras: ${novos} nota(s) nova(s), ${atual} já estavam (atualizadas)${outra?`, ${outra} de outra empresa`:''}${erros?`, ${erros} com erro`:''}`);
   _nfDesenhar();
 }
+// v2.14.414: XML / DANFE de qualquer nota de Compras, buscado no FinPro na hora (servidor /finpro/xml/:chave)
+async function _cmpNotaArquivo(chave, acao){
+  chave=String(chave||'').replace(/\D/g,''); if(chave.length!==44) return toast('Esta nota não tem chave de acesso (veio de planilha ou PDF)','error');
+  toast(acao==='danfe'?'Buscando a nota no FinPro para montar o DANFE…':'Buscando o XML no FinPro…');
+  let xml; try{ xml=await _nvFetchTexto('/finpro/xml/'+chave); }
+  catch(e){ return toast(/404|não encontrada/i.test(e.message)?'O FinPro não tem esta nota (só as que ele baixou da SEFAZ das empresas da chave).':e.message,'error'); }
+  if(acao==='xml') return _nfBaixarTexto(chave+'-nfe.xml', xml);
+  let n=null; try{ n=parseNFeXML(xml); }catch(e){} if(!n) return toast('XML recebido, mas não consegui ler a nota','error');
+  _nfDanfe({n, xml, papel:'recebida'});
+}
 function _nfBaixarTexto(nome, txt, tipo){ const b=new Blob([txt],{type:tipo||'application/xml'}), a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=nome; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); }
 function _nfBaixarXml(i){ const x=(window._nfLista||[])[i]; if(x) _nfBaixarTexto(x.n.chave+'-nfe.xml', x.xml); }
 async function _nfXmlTodos(){ const L=window._nfLista||[]; if(!L.length) return;
@@ -15906,7 +15917,7 @@ function _nfExcel(){ if(typeof XLSX==='undefined') return toast('Excel indispon�
   const rows=[['PAPEL','NÚMERO','SÉRIE','EMISSÃO','EMITENTE','CNPJ EMITENTE','DESTINATÁRIO','CNPJ DESTINATÁRIO','NATUREZA','VALOR NF','CHAVE']].concat(L.map(x=>{ const n=x.n; return [x.papel, n.nNF, n.serie, String(n.dhEmi||'').slice(0,10), (n.forn||{}).nome, (n.forn||{}).cnpj, (n.dest||{}).nome, (n.dest||{}).cnpj, n.natOp, Number((n.totais||{}).vNF)||0, n.chave]; }));
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Notas'); XLSX.writeFile(wb, 'notas_finpro_'+(window._nfMes||'')+'.xlsx'); }
 function _nfDanfe(i){
-  const x=(window._nfLista||[])[i]; if(!x) return; const n=x.n, e=n.forn||{}, d=n.dest||{}, T=n.totais||{}, I=n.imp||{};
+  const x=(i&&typeof i==='object')?i:(window._nfLista||[])[i]; if(!x) return; const n=x.n, e=n.forn||{}, d=n.dest||{}, T=n.totais||{}, I=n.imp||{};
   const E=v=>_nvEsc(v==null?'':String(v)), M=v=>(Number(v)||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
   const ch=String(n.chave||'').replace(/(\d{4})(?=\d)/g,'$1 '), dt=String(n.dhEmi||'').slice(0,10).split('-').reverse().join('/');
   const box=(l,v,st)=>`<div class="bx" style="${st||''}"><div class="l">${l}</div><div class="v">${v}</div></div>`;
@@ -18108,7 +18119,7 @@ function renderCompras(){
         <td style="font-size:11px">${_cmpVenc(n)}</td>
         <td style="text-align:center">${n.itens.length||'—'}</td>
         <td style="text-align:right;font-weight:700;color:${n.cancelada?'#9ca3af':(n.tipo==='devolucao'?'#b7791f':'var(--gray-8)')};${n.cancelada?'text-decoration:line-through':''}">${_cf(n.totais.vNF)}</td>
-        <td style="text-align:center">${n.itens.length?`<button class="btn btn-secondary btn-sm" onclick="window._comprasSel='${n.chave}';window._comprasTab='detalhe';renderCompras()">itens ▸</button>`:''}</td>
+        <td style="text-align:center;white-space:nowrap">${n.itens.length?`<button class="btn btn-secondary btn-sm" onclick="window._comprasSel='${n.chave}';window._comprasTab='detalhe';renderCompras()">itens ▸</button>`:''}${String(n.chave||'').replace(/\D/g,'').length===44?` <button class="btn btn-secondary btn-sm" style="padding:2px 7px" title="Baixar o XML (busca no FinPro)" onclick="_cmpNotaArquivo('${_cesc(n.chave)}','xml')">XML</button> <button class="btn btn-secondary btn-sm" style="padding:2px 7px" title="Abrir o DANFE (busca no FinPro)" onclick="_cmpNotaArquivo('${_cesc(n.chave)}','danfe')">DANFE</button>`:''}</td>
       </tr>`).join('');
     corpo = notas.length
       ? `<div class="card-table"><table><thead><tr><th>Emissão</th><th>Nota</th><th>Tipo</th><th>Fornecedor</th><th>Vencimento</th><th style="text-align:center">Itens</th><th style="text-align:right">Valor</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
@@ -18144,8 +18155,10 @@ function renderCompras(){
           <div style="text-align:right;font-size:12px">
             <div>Produtos: <b>${_cf(n.totais.vProd)}</b></div>
             <div>Frete ${_cf(n.totais.vFrete)} · IPI ${_cf(n.totais.vIPI)} · ST ${_cf(n.totais.vST)} · Desc ${_cf(n.totais.vDesc)}</div>
-            <div style="font-size:15px;font-weight:700;margin-top:3px">Total: ${_cf(n.totais.vNF)}</div></div>
-        </div></div></div>
+            <div style="font-size:15px;font-weight:700;margin-top:3px">Total: ${_cf(n.totais.vNF)}</div>
+            ${String(n.chave||'').replace(/\D/g,'').length===44?`<div style="margin-top:6px;display:flex;gap:6px;justify-content:flex-end"><button class="btn btn-secondary btn-sm" title="Baixa o XML do FinPro" onclick="_cmpNotaArquivo('${_cesc(n.chave)}','xml')">⬇ XML</button><button class="btn btn-primary btn-sm" title="Busca a nota no FinPro e abre o DANFE" onclick="_cmpNotaArquivo('${_cesc(n.chave)}','danfe')">📄 DANFE</button></div>`:''}
+            ${n.pedido||n.colecao?`<div style="font-size:11px;color:var(--gray-6);margin-top:4px">${n.pedido?'Pedido do fornecedor: <b>'+_cesc(n.pedido)+'</b>':''}${n.pedido&&n.colecao?' · ':''}${n.colecao?'Coleção na nota: <b>'+_cesc(n.colecao)+'</b>':''}</div>`:''}</div>
+        </div>${n.obs?`<div style="font-size:11px;color:var(--gray-5);margin-top:8px;border-top:1px dashed var(--gray-2);padding-top:6px"><b>Observações da nota:</b> ${_cesc(n.obs)}</div>`:''}</div></div>
       <div class="card-table"><table>
         <thead><tr><th>#</th><th>Cód. Forn.</th><th>Descrição</th><th>Grupo</th><th>Coleção</th><th>Cor</th><th style="text-align:center">Un</th><th style="text-align:right">Qtd</th><th style="text-align:right">Vl.Unit</th><th style="text-align:right">Custo Líq.Un</th><th style="text-align:right">Custo/Peça</th><th style="text-align:right">Custo Líq.Item</th><th style="text-align:center">Seu Produto</th></tr></thead>
         <tbody>${its}</tbody></table></div>`;
