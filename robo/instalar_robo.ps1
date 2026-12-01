@@ -3,7 +3,8 @@
 #   1. cria C:\PINKPOA (EXPORT, EXTRAS, logs) e baixa os scripts de https://www.pinkpoafinanceiro.com.br/robo/
 #   2. pergunta empresa/usuário/filial do Audience -> C:\PINKPOA\robo.conf
 #   3. pede a senha do Audience -> C:\PINKPOA\audience.cred (criptografada pelo Windows; ninguém vê)
-#   4. agenda a tarefa diária "PinkPoa - Robo Audience" (horário perguntado; padrão 06:00)
+#   4. cria na Área de Trabalho os atalhos "PinkPoa · Rodar robô" (você aciona quando não estiver usando o computador)
+#      e, se quiser, agenda a tarefa diária "PinkPoa - Robo Audience" (só para máquina dedicada/virtual)
 # Pode rodar de novo a qualquer momento: atualiza os scripts e só pergunta o que você quiser trocar.
 # Manual completo: app PinkPoa > Automação > "Robô do Audience — manual".
 $ErrorActionPreference = 'Stop'
@@ -16,7 +17,7 @@ function Pergunta($texto, $padrao) { $r = Read-Host ("{0}{1}" -f $texto, $(if ($
 Titulo '1/4 Pastas e scripts'
 New-Item -ItemType Directory -Force $pasta, "$pasta\EXPORT", "$pasta\EXTRAS", "$pasta\logs" | Out-Null
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-foreach ($f in 'gerar_tudo.ps1', 'login_audience.ps1', 'instalar_robo.ps1', 'robo.conf.exemplo') {
+foreach ($f in 'gerar_tudo.ps1', 'login_audience.ps1', 'instalar_robo.ps1', 'rodar_agora.ps1', 'robo.conf.exemplo') {
   $alvo = Join-Path $pasta $f
   if (Test-Path $alvo) { Copy-Item $alvo "$alvo.anterior" -Force }
   Invoke-WebRequest ($base + $f + '?v=' + (Get-Date -Format yyyyMMddHHmmss)) -OutFile $alvo -UseBasicParsing
@@ -44,11 +45,16 @@ if ($trocar) {
   Write-Host "  gravada em $cred (só este usuário do Windows, nesta máquina, consegue ler)"
 }
 
-Titulo '4/4 Agendamento diário'
-$hora = Pergunta 'Horário diário (HH:mm)' '06:00'
-$cmd = "powershell -NoProfile -ExecutionPolicy Bypass -File $pasta\gerar_tudo.ps1"
-schtasks /Create /TN $tarefa /SC DAILY /ST $hora /IT /F /TR $cmd | Out-Host
-Write-Host "  tarefa '$tarefa' todo dia às $hora (roda só com este usuário logado e a tela desbloqueada)"
+Titulo '4/4 Atalhos e agendamento'
+& powershell -NoProfile -ExecutionPolicy Bypass -File "$pasta\rodar_agora.ps1" -CriarAtalhos
+Write-Host "  atalhos 'PinkPoa · Rodar robô' na Área de Trabalho: clique quando NÃO estiver usando o computador (o robô usa mouse e teclado)"
+$ag = Pergunta 'Agendar também todo dia? Só numa máquina dedicada/virtual (S/N)' 'N'
+if ($ag -match '^[sS]') {
+  $hora = Pergunta 'Horário diário (HH:mm)' '06:00'
+  $cmd = "powershell -NoProfile -ExecutionPolicy Bypass -File $pasta\gerar_tudo.ps1"
+  schtasks /Create /TN $tarefa /SC DAILY /ST $hora /IT /F /TR $cmd | Out-Host
+  Write-Host "  tarefa '$tarefa' todo dia às $hora (roda só com este usuário logado e a tela desbloqueada)"
+} else { Write-Host '  sem agendamento — use os atalhos' }
 
 Write-Host "`nPronto. Falta, uma vez só, no Chrome desta máquina:" -ForegroundColor Green
 Write-Host '  - entrar no PinkPoa (www.pinkpoafinanceiro.com.br)'
