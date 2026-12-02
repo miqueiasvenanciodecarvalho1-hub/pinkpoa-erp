@@ -566,7 +566,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.415</span>
+      ">v2.14.416</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -12941,7 +12941,9 @@ function cardRoboAudience(){
         ['A importação não rodou e o app pediu login','O login vale 7 dias: entrar de novo no Chrome da máquina virtual.'],
         ['No log: "A tela do vpXXXX não abriu"','O Audience estava fechado, minimizado ou com outra janela por cima. Ver o print em '+cod('C:\\PINKPOA\\logs')+'; fechar avisos abertos e rodar de novo.'],
         ['No log: "O zip do vpXXXX não apareceu"','O Audience parou numa tela inesperada (aviso novo da Verup, por exemplo). Ver o print, responder a tela à mão e rodar '+cod('-Somente vpXXXX')+'.'],
-        ['Não entra no Audience','Senha trocada: gravar de novo o '+cod('audience.cred')+' (passo 5 da instalação).'],
+        ['Não entra no Audience','Senha trocada: gravar de novo o '+cod('audience.cred')+' — rodar '+cod('powershell -ExecutionPolicy Bypass -File C:\PINKPOA\instalar_robo.ps1')+', Enter nas perguntas e digitar a senha nova (fica criptografada).'],
+        ['No log: "O Audience não abriu em 3 minutos" / '+cod('C:\Audience\sp2tc.log')+' com "Failed to connect · Socket error 10060"','Sem conexão com o servidor da Verup (vup1.verup.net, porta 6601) — instabilidade ou manutenção, comum de madrugada. O robô espera 3 min e responde "Sim" ao aviso "Problemas de conexão" até 3 vezes; se ainda falhar, rodar de novo mais tarde. Testar: '+cod('Test-NetConnection vup1.verup.net -Port 6601')+'.'],
+        ['No log: "Não consegui entrar no Audience" (o Audience conecta e fecha logo depois da senha)','Senha mudou, a Verup mostrou uma tela nova no login (aviso, senha expirando) ou o usuário já estava conectado em outro lugar. Abrir o Audience à mão e entrar uma vez para ver o que aparece; se for senha, regravar como na linha acima.'],
         ['Dados do dia não aparecem','Conferir em '+cod('C:\\PINKPOA\\EXPORT')+' a data dos arquivos e, nesta tela, a última importação. Importar à mão: Importação → ⚡ Importar tudo.']]))}
     </div></div>`;
 }
@@ -13077,7 +13079,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.415","2026-12-01 11:26","Robô do Audience sem custo: atalhos na Área de Trabalho para rodar quando você não estiver usando o computador (rotina do dia ou completo, com aviso e 15 s para cancelar); instalador cria os atalhos e o agendamento fica opcional"],
+const ALTERACOES=[["2.14.416","2026-12-02 11:22","Robô do Audience: espera até 3 min a conexão com a Verup e responde Sim ao aviso de Problemas de conexão (até 3 vezes); manual com os dois erros novos (sem conexão e Audience fechando depois da senha)"],
+  ["2.14.415","2026-12-01 11:26","Robô do Audience sem custo: atalhos na Área de Trabalho para rodar quando você não estiver usando o computador (rotina do dia ou completo, com aviso e 15 s para cancelar); instalador cria os atalhos e o agendamento fica opcional"],
   ["2.14.414","2026-11-30 21:31","Compras: botões ⬇ XML e 📄 DANFE em cada nota (lista e detalhe), buscados no FinPro na hora — o sistema guarda só as informações; detalhe mostra pedido, coleção e observações da nota"],
   ["2.14.413","2026-11-29 22:32","Compras: clicar num fornecedor do Top fornecedores abre as compras dele por coleção"],
   ["2.14.412","2026-11-29 22:30","Compras: quadros Devoluções e Líquido somam as devoluções para fornecedor emitidas pela Pink (DV1/DVP); busca automática do FinPro completa o ano inteiro sozinha na primeira vez e depois mantém o mês"],
