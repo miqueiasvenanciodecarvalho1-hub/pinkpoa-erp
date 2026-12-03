@@ -567,7 +567,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.426</span>
+      ">v2.14.427</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -875,7 +875,7 @@ function _entrarSistema(user) {
   _aplicarPermissoes();
   navigate(_primeiraPagina() || 'dashboard');
   toast(`Bem-vinda, ${user.nome||user.email}! 🌸`);
-  try{ sessionStorage.removeItem('pinkpoa_minhacomi_ok'); }catch(e){} setTimeout(()=>_abrirMinhaComissao(0), 1500); setTimeout(_fpStatus, 2500);
+  try{ sessionStorage.removeItem('pinkpoa_minhacomi_ok'); }catch(e){} setTimeout(()=>_abrirMinhaComissao(0), 1500); setTimeout(_fpStatus, 2500); setTimeout(_pagarFinproAuto, 6000);
   _avisoSemDados();
   if(!_appSemDados() && _asBase===null) _asMarcarBase();   // v220: já tinha dados → ponto de partida do salvamento automático
 }
@@ -9927,7 +9927,7 @@ async function _fpCfgCarregar(){
       <button class="btn btn-primary" onclick="_fpCfgGravar()">💾 ${j.configurado?'Trocar a chave':'Gravar no sistema'}</button><span id="cfg-fp-msg" style="font-size:12px"></span></div>`;
 }
 // v2.14.388: 📡 painel das conexões com a API do FinPro (registro feito no servidor)
-const _FP_ROTA={'/bancos/extratos':'🏦 Extrato','/bancos/saldos':'💰 Saldos','/bancos/contas':'Contas bancárias','/bancos/empresas':'Empresas','/bancos/cobrancas':'🔎 Cobrança','/bancos/boletos-pagos':'Boletos pagos','/bancos/comprovantes':'Comprovantes','/fiscal/xmls':'🧾 Notas fiscais (XML)','/':'🔑 Teste da chave'};
+const _FP_ROTA={'/bancos/extratos':'🏦 Extrato','/bancos/saldos':'💰 Saldos','/bancos/contas':'Contas bancárias','/bancos/empresas':'Empresas','/bancos/cobrancas':'🔎 Cobrança','/bancos/boletos-pagos':'Boletos pagos','/bancos/comprovantes':'Comprovantes','/fiscal/xmls':'🧾 Notas fiscais (XML)','/financeiro/pagar':'🧾 Contas a Pagar (ERP)','/financeiro/receber':'📋 Contas a Receber (ERP)','/':'🔑 Teste da chave'};
 async function _fpLogCarregar(){
   const el=document.getElementById('cfg-fplog'); if(!el) return;
   if(!_ehAdmin()){ el.innerHTML='Só o administrador vê as conexões.'; return; }
@@ -9939,7 +9939,7 @@ function _fpLogDesenhar(){
   const dt=v=>v?new Date(v).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
   const ha=v=>{ if(!v) return ''; const m=Math.round((Date.now()-new Date(v))/60000); return m<1?'agora':m<60?`há ${m} min`:m<1440?`há ${Math.round(m/60)} h`:`há ${Math.round(m/1440)} dia(s)`; };
   const R={}; (J.resumo||[]).forEach(r=>R[r.rota]=r);
-  const tipos=['/bancos/extratos','/bancos/saldos','/bancos/cobrancas','/fiscal/xmls'];
+  const tipos=['/bancos/extratos','/bancos/saldos','/bancos/cobrancas','/fiscal/xmls','/financeiro/pagar'];
   const tiles=tipos.map(t=>{ const r=R[t]||{}, okRecente=r.ult_ok && (!r.ult_erro || new Date(r.ult_ok)>=new Date(r.ult_erro));
     const cor=!r.n7?'var(--gray-4)':okRecente?'#1e7b45':'var(--red)';
     return `<div style="border:1px solid var(--gray-2);border-left:4px solid ${cor};border-radius:10px;padding:10px 12px;background:#fff">
@@ -10860,6 +10860,45 @@ function _extTrocaJanela(){
 // ═══ TELA: CONTAS A PAGAR (carteira de fornecedores) ═══════════
 function mudaPagPag(p){ window._pgP=p; renderPagar(); }
 function _pgFiltrar(){ window._pgP=1; renderPagar(); }
+// v2.14.427: CONTAS A PAGAR DIRETO DO ERP PELO FINPRO — mesmo formato do ERP_PGTO (ssigla, sdoc, venc, pgmto, codpla…),
+// então alimenta o Contas a Pagar, o fechamento e o Fluxo sem mudar nada. Busca por vencimento, em janelas de 1 ano, só RMF/RK.
+// Atualiza sozinho ao abrir o sistema (no máximo a cada 3 h); só troca a base se a leitura vier completa.
+async function pagarFinproSincronizar(silencioso){
+  if(window._pgFpRodando) return; window._pgFpRodando=true;
+  try{
+    const hj=new Date(), iso=d=>d.toISOString().slice(0,10), ini=new Date(hj.getFullYear()-2,0,1), fim=new Date(hj.getFullYear()+2,11,31);
+    const rows=[]; let lidoEm=null;
+    for(let a=new Date(ini); a<=fim; ){ const b=new Date(a); b.setDate(b.getDate()+364); if(b>fim) b.setTime(fim.getTime());
+      for(let pg=1; pg<=20; pg++){
+        const j=await _bapiGet('/financeiro/pagar',{por:'vencimento', de:iso(a), ate:iso(b), situacao:'todos', previsao:1, cancelados:1, limite:20000, pagina:pg});
+        lidoEm=j.baseLidaEm||lidoEm;
+        (j.titulos||[]).forEach(t=>{ if(!/^(RMF|RK)$/i.test(String(t.empresa||''))) return;
+          rows.push({ ssigla:t.empresa, sdoc:t.documento, numnf:t.nf, razao_cedente_quem_recebe:t.favorecido||'', cnpj_cedente:t.cnpjFavorecido||'',
+            emissao:t.emissao||'', venc:t.vencimento||'', venc_ori:t.vencimentoOriginal||'', pgmto:t.pagamento||'',
+            valor_origem:String(t.valorOrigem||0), valor_pago:String(t.valorPago||0), codpla:t.conta, descpla:t.contaDescricao,
+            np:t.parcela==null?'':String(t.parcela), npt:t.parcelas==null?'':String(t.parcelas), sdescricao:t.descricao||'',
+            'previsão':t.previsao?'S':'N', cancfin:t.cancelado?'1':'0', recebido:t.situacao==='PAGO'?'BAIXADO':'' }); });
+        if(!j.paginas || pg>=j.paginas) break; }
+      a=new Date(b); a.setDate(a.getDate()+1); }
+    const atual=(DB.pagar||[]).filter(p=>/^(RMF|RK)$/i.test(p.emp)).length;
+    if(!rows.length){ const m='O FinPro não trouxe títulos a pagar da RM FASHION / RK — confira se a chave tem o acesso "Contas a pagar (títulos do ERP)".'; if(!silencioso) toast(m,'error'); else console.warn(m); return 0; }
+    if(atual>=100 && rows.length<atual*0.5){ const m=`FinPro trouxe ${rows.length} título(s) a pagar e a base atual tem ${atual} — não troquei (leitura incompleta?).`; if(!silencioso) toast(m,'error'); else console.warn(m); return 0; }
+    const outras=(DB.pagar||[]).filter(p=>!/^(RMF|RK)$/i.test(p.emp));   // outras empresas que vieram do arquivo continuam como estão
+    const r=processarPagar(rows); if(outras.length) DB.pagar=DB.pagar.concat(outras.map((p,i)=>Object.assign(p,{i:DB.pagar.length+i+1})));
+    DB.pagar_info={fonte:'finpro', em:new Date().toISOString(), base:lidoEm, n:r.importados};
+    try{ localStorage.setItem('pinkpoa_pagar_fp_em', String(Date.now())); }catch(e){}
+    try{ _asAgendar(); }catch(e){}
+    if(!silencioso) toast(`☁ Contas a Pagar pelo ERP (FinPro): ${r.importados.toLocaleString('pt-BR')} título(s) · ${r.abertos.toLocaleString('pt-BR')} em aberto`,'success');
+    if(CURRENT_PAGE==='pagar' && typeof renderPagar==='function') renderPagar();
+    return r.importados;
+  }catch(e){ if(!silencioso) toast('Contas a Pagar (FinPro): '+e.message,'error'); else console.warn('pagarFinpro', e); return 0; }
+  finally{ window._pgFpRodando=false; }
+}
+function _pagarFinproAuto(){
+  try{ if(!USER || window._previaAtiva || !(_ehAdmin() || _perm('pagar')) || ((USER.permissoes||{})._reps||[]).length) return;
+    const ult=+localStorage.getItem('pinkpoa_pagar_fp_em')||0; if(Date.now()-ult<3*3600*1000) return;
+    pagarFinproSincronizar(true); }catch(e){}
+}
 async function importarPagarBase(){
   const inp=document.createElement('input'); inp.type='file'; inp.accept='.xlsx,.xls,.csv';
   inp.onchange=async ev=>{
@@ -10933,7 +10972,7 @@ function renderPagar(){
           Importe o <b>ERP_PGTO</b> (aba conn_fin) — títulos a pagar com fornecedor, emissão, vencimento,
           pagamento, plano de contas e centro de custo.<br>Ele alimenta a carteira de fornecedores, a
           posição de fechamento e a conciliação das <b>saídas</b> no extrato bancário.</div>
-        <button class="btn btn-primary" onclick="importarPagarBase()">📥 Importar base de pagamentos</button>
+        <button class="btn btn-primary btn-sm" style="background:#1d6fb8;border-color:#1d6fb8" title="Puxa os títulos a pagar direto do ERP pelo FinPro (RM FASHION e RK) — sem subir o ERP_PGTO" onclick="pagarFinproSincronizar(false)">☁ Atualizar pelo ERP (FinPro)</button> <button class="btn btn-secondary" onclick="importarPagarBase()">📥 Importar base de pagamentos</button>
       </div></div></div>`;
     return;
   }
@@ -11048,7 +11087,7 @@ function renderPagar(){
         <button class="btn btn-secondary btn-sm" onclick="_pgFLimpar()">✕ Limpar filtros</button>
         <button class="btn btn-secondary btn-sm" onclick="exportarPagarXLSX()">⬇ Excel</button>
         <button class="btn btn-secondary btn-sm" onclick="modalPosPagar()">📊 Posição de Fechamento</button>
-        <button class="btn btn-secondary btn-sm" onclick="importarPagarBase()">📥 Reimportar base</button>
+        <button class="btn btn-primary btn-sm" style="background:#1d6fb8;border-color:#1d6fb8" title="Puxa os títulos a pagar direto do ERP pelo FinPro (RM FASHION e RK) — sem subir o ERP_PGTO" onclick="pagarFinproSincronizar(false)">☁ Atualizar pelo ERP (FinPro)</button> <button class="btn btn-secondary btn-sm" onclick="importarPagarBase()">📥 Reimportar base</button>
       </div>
     </div></div>
     ${X.antigos.length?`<div style="padding:8px 16px;font-size:11px;color:var(--amber);background:#FFF9E6;border-radius:6px;margin-bottom:10px">
@@ -13360,7 +13399,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.426","2026-12-03 10:00","cartão: ⚖ Recebidos — competência x caixa (mês da venda x mês em que o dinheiro entrou), com recebido, a receber, % recebido, quanto do caixa veio de meses anteriores, líquido ou bruto e Excel"],
+const ALTERACOES=[["2.14.427","2026-12-03 12:00","Contas a Pagar direto do ERP pelo FinPro (RM FASHION e RK): botão ☁ Atualizar pelo ERP e atualização sozinha ao abrir o sistema (a cada 3 h) — alimenta o Contas a Pagar e o fechamento sem subir o ERP_PGTO"],
+  ["2.14.426","2026-12-03 10:00","cartão: ⚖ Recebidos — competência x caixa (mês da venda x mês em que o dinheiro entrou), com recebido, a receber, % recebido, quanto do caixa veio de meses anteriores, líquido ou bruto e Excel"],
   ["2.14.425","2026-12-03 18:30","💳 Cartão: saldo a sacar da conta Pagar.me no fim do mês anterior (pelas movimentações: entradas, saques, taxas) com botão para lançar na lista de Bancos do fechamento; cancelamentos — quadro dos últimos 60 dias e coluna Cancelado no mês no quadro do ano"],["2.14.424","2026-12-03 17:55","💳 Cartão de crédito: 📆 Buscar o ano inteiro no Pagar.me (parcelas pagas desde 01/01) e quadro do ano mês a mês — vendas, vendido, recebido líquido, taxas e estornos; o histórico lido fica guardado e a busca automática só relê o mês anterior e o atual"],["2.14.423","2026-12-03 17:30","💳 Painel Cartão de crédito (Financeiro): a receber líquido/bruto, taxas, estornos, prazo médio, saldo na conta Pagar.me, a receber por mês, próximos 15 dias, vendas por dia e parcelamento — tudo pela API, sem subir arquivo. Busca na API nova (cursor) com as parcelas a receber + as pagas desde o mês anterior; cada parcela guarda a data da venda, e a venda feita depois do corte não entra no fechamento"],["2.14.422","2026-12-03 16:50","Pagar.me pela API: líquido do estorno com a taxa devolvida certa (v4 manda valor e taxa negativos); proteção — se a chave trouxer bem menos parcelas a receber do que a carteira do arquivo, não substitui e avisa"],["2.14.421","2026-12-03 16:30","Pagar.me: aceita também a chave da API antiga (ak_live_, painel company.pagar.me) — o servidor (v9.3) traduz para a v4; manual atualizado"],["2.14.420","2026-12-03 16:00","Pagar.me (Stone) pela API: em Configurações › 💳 Pagar.me o administrador grava a chave secreta (fica criptografada no servidor, só consulta); o cartão (parcelas a receber, estornos, líquido/bruto) vem direto da API — botão ⬇ Cartão pela API em Contas a Receber e sozinho a cada 30 min; manual atualizado"],["2.14.419","2026-12-03 15:20","Extrato bancário direto do banco (FinPro) sozinho: 1 min depois de entrar e a cada 30 min busca o que falta de cada conta marcada — o último lançamento agora é contado por conta (antes uma conta atrasada só recebia os últimos dias); conta sem extrato busca desde 01/01; o extrato sai do robô do Audience"],["2.14.418","2026-12-03 14:55","Robô do Audience: clientes (vp4151ex), representantes (vp4251ex) e naturezas (vp1251ex) entram na rotina do dia — antes só eram gerados no completo e ficavam com data antiga; manual atualizado"],["2.14.417","2026-12-03 14:40","Robô do Audience: depois de gerar, o PinkPoa importa a pasta C:\\PINKPOA\\EXPORT — se o Chrome ainda não liberou a pasta aparece uma faixa no topo com o botão Liberar a pasta e importar (escolher Permitir em todas as visitas); programa que não abre tenta de novo (2 vezes na hora e 1 no fim); manual atualizado"],["2.14.416","2026-12-02 11:22","Robô do Audience: espera até 3 min a conexão com a Verup e responde Sim ao aviso de Problemas de conexão (até 3 vezes); manual com os dois erros novos (sem conexão e Audience fechando depois da senha)"],
   ["2.14.415","2026-12-01 11:26","Robô do Audience sem custo: atalhos na Área de Trabalho para rodar quando você não estiver usando o computador (rotina do dia ou completo, com aviso e 15 s para cancelar); instalador cria os atalhos e o agendamento fica opcional"],
   ["2.14.414","2026-11-30 21:31","Compras: botões ⬇ XML e 📄 DANFE em cada nota (lista e detalhe), buscados no FinPro na hora — o sistema guarda só as informações; detalhe mostra pedido, coleção e observações da nota"],
@@ -19059,7 +19099,7 @@ function _telaSalva(){ try{ const t=sessionStorage.getItem('pinkpoa_tela')||''; 
 try {
   if (TOKEN && USER) {
     navigate(_telaSalva() || _primeiraPagina() || 'dashboard');
-    setTimeout(()=>_abrirMinhaComissao(0), 2500); setTimeout(_fpStatus, 3500);
+    setTimeout(()=>_abrirMinhaComissao(0), 2500); setTimeout(_fpStatus, 3500); setTimeout(_pagarFinproAuto, 8000);
   } else {
     restaurarEmailLembrado();
     document.getElementById(localStorage.getItem(EMAIL_KEY) ? 'l-senha' : 'l-email')?.focus();
