@@ -566,7 +566,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.418</span>
+      ">v2.14.419</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -10010,9 +10010,9 @@ async function _bapiPorSaldo(c, lancs, de, ate){
   let s=dia[dAnt]; if(s==null && L.length && dia[L[0].d]!=null){ s=dia[L[0].d]-L.filter(x=>x.d===L[0].d).reduce((t,x)=>t+val(x.l),0); } if(s==null) return;
   L.forEach((x,k)=>{ s+=val(x.l); if((k===L.length-1 || L[k+1].d!==x.d) && dia[x.d]!=null) s=dia[x.d]; x.l.saldo=+s.toFixed(2); });
 }
-async function bapiBuscarExtratos(de, ate, silencioso){
+async function bapiBuscarExtratos(de, ate, silencioso, contas){
   await _bapiGarantirContas();
-  const sel=_bapiContas().filter(c=>c.usar); if(!sel.length){ if(!silencioso) toast('Marque as contas da Pink Poá em 🔌 Integração bancária','error'); return 0; }
+  const sel=contas||_bapiContas().filter(c=>c.usar); if(!sel.length){ if(!silencioso) toast('Marque as contas da Pink Poá em 🔌 Integração bancária','error'); return 0; }
   let total=0; const res=[];
   for(const c of sel){
     const lancs=[]; for(let pg=1; pg<=200; pg++){
@@ -10088,13 +10088,40 @@ async function bapiAtualizarSaldos(ate){
   toast(n?`🔌 ${n} saldo(s) atualizado(s) até ${fmtDate(ate)} na lista de Bancos`:'A API não devolveu saldo para as contas marcadas', n?'success':'error');
 }
 // depois da importação: busca o que falta desde o último lançamento (silencioso)
+// v2.14.419: o último lançamento é contado POR CONTA — antes era o mais novo de todas, e uma conta atrasada
+// (ex.: Santander parado em 13/10) só recebia os últimos dias. Conta sem nada busca desde 01/01 do ano.
+function _bapiUltPorConta(){
+  // por número da conta; arquivo antigo sem conta (ex.: "SANTANDER") fica em "b:NOME DO BANCO"
+  const ult={}; (DB.extrato_banco||[]).forEach(m=>{ const d=String(m.data||'').slice(0,10); if(!d) return;
+    const ct=String(m.ct||'').replace(/\D/g,'').replace(/^0+/,''); const k=ct||('b:'+String(m.banco||'').trim().toUpperCase());
+    if(!ult[k] || d>ult[k]) ult[k]=d; });
+  return ult;
+}
 async function bapiSincronizar(){
   await _bapiGarantirContas();
-  if(!_bapiTem() || !_bapiContas().some(c=>c.usar)) return;
-  const ult=(DB.extrato_banco||[]).reduce((m,x)=>x.data>m?x.data:m,'');
-  const d=new Date((ult||new Date(Date.now()-35*86400000).toISOString().slice(0,10))+'T12:00'); d.setDate(d.getDate()-3);
-  try{ await bapiBuscarExtratos(d.toISOString().slice(0,10), new Date().toISOString().slice(0,10), true); }catch(e){ console.warn('API bancos:', e.message); toast('🔌 API bancária: '+e.message,'error'); }
+  if(!_bapiTem() || !_bapiContas().some(c=>c.usar)) return 0;
+  const ult=_bapiUltPorConta(), hoje=new Date().toISOString().slice(0,10); let tot=0;
+  for(const c of _bapiContas().filter(c=>c.usar)){
+    const ct=String(c.ct||'').replace(/\D/g,'').replace(/^0+/,''); let de=hoje.slice(0,4)+'-01-01';
+    const nb=_bapiNomeBanco(c.banco,c.cod).toUpperCase(), u=ult[ct]||Object.keys(ult).filter(k=>k.startsWith('b:') && k.slice(2).includes(nb)).map(k=>ult[k]).sort().pop();
+    if(u){ const d=new Date(u+'T12:00'); d.setDate(d.getDate()-3); de=d.toISOString().slice(0,10); }
+    try{ tot+=(await bapiBuscarExtratos(de, hoje, true, [c]))||0; }catch(e){ console.warn('API bancos:', e.message); toast('🔌 API bancária ('+(c.nome||c.banco)+'): '+e.message,'error'); }
+  }
+  return tot;
 }
+// v2.14.419: extrato direto do banco (FinPro) sozinho — 1 min depois de entrar e a cada 30 min, com o sistema aberto
+function _bapiAutoAgendar(){
+  clearInterval(window._bapiAutoT);
+  const roda=async()=>{ if(typeof USER==='undefined' || !USER || window._bapiSincRodando || window._impAutoRodando) return;
+    window._bapiSincRodando=true;
+    try{ const n=await bapiSincronizar(); if(n){ try{ await _bapiSaldosPorConta(new Date().toISOString().slice(0,10)); }catch(e){} try{ _asAgendar(); }catch(e){}
+        window._bapiUltTela='✅ atualizado pela API em '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+        if(CURRENT_PAGE==='conciliacao' || CURRENT_PAGE==='importacao'){ try{ navigate(CURRENT_PAGE); }catch(e){} } } }
+    catch(e){ console.warn('extrato automático', e); }
+    finally{ window._bapiSincRodando=false; } };
+  setTimeout(roda, 60000); window._bapiAutoT=setInterval(roda, 30*60000);
+}
+setTimeout(_bapiAutoAgendar, 5000);
 function modalBancoApi(msg){
   const ch=_bapiChave(), cs=_bapiContas(), esc=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
   const hoje=new Date().toISOString().slice(0,10), d1=new Date(); d1.setDate(1); d1.setMonth(d1.getMonth()-1);
@@ -12889,7 +12916,7 @@ function cardRoboAudience(){
         [cod('vp4254ex'),'vp42541a (opção 01), vp42541b (opção 02) — comissões','01/01 do ano atual até hoje','filiais 001 a 004, as 7 caixas de considerar/abater marcadas'],
         [cod('vp3353ex'),'vpmate1, vpmate2, vpmate3, vpmate6 — matérias-primas (cadastro com rendimento, custos, estoque, movimentos)','<b>completo</b>','alimenta Compras › 🧵 Tecido por peça (consumo real de tecido, kg→metros, estoque de tecido)'],
         [cod('vp4151ex')+' · '+cod('vp4251ex')+' · '+cod('vp1251ex'),'vpclie1 (clientes), vprepr1 (representantes), vpnatu1 (naturezas)','<b>completo</b>','cadastros rápidos (~1 min cada): cliente, representante ou natureza nova aparece no app no mesmo dia']])
-        +`<div style="font-size:12px;color:var(--gray-5)">Sob demanda (${cod('gerar_tudo.ps1 -Completo')}): vp1155ex (banco e documentos), vp3556ex (produtos e preços), vp3577ex (pedidos e estoque), vp3351ex e vp3353ex (materiais e estoques).</div>`)}
+        +`<div style="font-size:12px;color:var(--gray-5)"><b>Extrato bancário não vem do Audience:</b> o PinkPoa puxa direto do banco pelo FinPro (contas marcadas em 🔌 Integração bancária) 1 min depois de entrar e a cada 30 min, desde o último lançamento de cada conta (conta sem extrato: desde 01/01). Sob demanda (${cod('gerar_tudo.ps1 -Completo')}): vp1155ex (carteira de cobrança vpbanc3 e documentos), vp3556ex (produtos e preços), vp3577ex (pedidos e estoque), vp3351ex e vp3353ex (materiais e estoques).</div>`)}
       ${sec('📁 Pastas e arquivos', tab(['Onde','O quê'],[
         [cod('C:\\Audience'),'Audience instalado (cliente sp2tccli.exe). Os .zip gerados caem em '+cod('C:\\Audience\\arq')+' com o nome &lt;empresa&gt;_…_&lt;programa&gt;_AAAAMMDD_HHMMSS.zip'],
         [cod('C:\\PINKPOA\\gerar_tudo.ps1'),'o robô (gera, copia e aciona o app)'],
@@ -13106,7 +13133,7 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.418","2026-12-03 14:55","Robô do Audience: clientes (vp4151ex), representantes (vp4251ex) e naturezas (vp1251ex) entram na rotina do dia — antes só eram gerados no completo e ficavam com data antiga; manual atualizado"],["2.14.417","2026-12-03 14:40","Robô do Audience: depois de gerar, o PinkPoa importa a pasta C:\\PINKPOA\\EXPORT — se o Chrome ainda não liberou a pasta aparece uma faixa no topo com o botão Liberar a pasta e importar (escolher Permitir em todas as visitas); programa que não abre tenta de novo (2 vezes na hora e 1 no fim); manual atualizado"],["2.14.416","2026-12-02 11:22","Robô do Audience: espera até 3 min a conexão com a Verup e responde Sim ao aviso de Problemas de conexão (até 3 vezes); manual com os dois erros novos (sem conexão e Audience fechando depois da senha)"],
+const ALTERACOES=[["2.14.419","2026-12-03 15:20","Extrato bancário direto do banco (FinPro) sozinho: 1 min depois de entrar e a cada 30 min busca o que falta de cada conta marcada — o último lançamento agora é contado por conta (antes uma conta atrasada só recebia os últimos dias); conta sem extrato busca desde 01/01; o extrato sai do robô do Audience"],["2.14.418","2026-12-03 14:55","Robô do Audience: clientes (vp4151ex), representantes (vp4251ex) e naturezas (vp1251ex) entram na rotina do dia — antes só eram gerados no completo e ficavam com data antiga; manual atualizado"],["2.14.417","2026-12-03 14:40","Robô do Audience: depois de gerar, o PinkPoa importa a pasta C:\\PINKPOA\\EXPORT — se o Chrome ainda não liberou a pasta aparece uma faixa no topo com o botão Liberar a pasta e importar (escolher Permitir em todas as visitas); programa que não abre tenta de novo (2 vezes na hora e 1 no fim); manual atualizado"],["2.14.416","2026-12-02 11:22","Robô do Audience: espera até 3 min a conexão com a Verup e responde Sim ao aviso de Problemas de conexão (até 3 vezes); manual com os dois erros novos (sem conexão e Audience fechando depois da senha)"],
   ["2.14.415","2026-12-01 11:26","Robô do Audience sem custo: atalhos na Área de Trabalho para rodar quando você não estiver usando o computador (rotina do dia ou completo, com aviso e 15 s para cancelar); instalador cria os atalhos e o agendamento fica opcional"],
   ["2.14.414","2026-11-30 21:31","Compras: botões ⬇ XML e 📄 DANFE em cada nota (lista e detalhe), buscados no FinPro na hora — o sistema guarda só as informações; detalhe mostra pedido, coleção e observações da nota"],
   ["2.14.413","2026-11-29 22:32","Compras: clicar num fornecedor do Top fornecedores abre as compras dele por coleção"],
