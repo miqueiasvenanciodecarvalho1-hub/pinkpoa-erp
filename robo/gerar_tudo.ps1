@@ -13,7 +13,7 @@ param(
 )
 # Rotina diária: vp1252ex e vp4254ex de 01/01 do ano atual até hoje; vp1352ex e vp3353ex (matérias-primas) completos
 # (o Contas a Receber é a foto da carteira — filtrar por data apagaria títulos antigos ainda em aberto).
-$diario = 'vp1252ex', 'vp1352ex', 'vp4254ex', 'vp3353ex'   # vp3353ex = matérias-primas (tecido por peça)
+$diario = 'vp1252ex', 'vp1352ex', 'vp4254ex', 'vp3353ex', 'vp4151ex', 'vp4251ex', 'vp1251ex'   # vp3353ex = matérias-primas; vp4151ex/vp4251ex/vp1251ex = clientes, representantes, naturezas
 $inicioAno = '0101' + (Get-Date).Year   # ddMMyyyy digitado na tela vpdatas
 
 $ErrorActionPreference = 'Stop'
