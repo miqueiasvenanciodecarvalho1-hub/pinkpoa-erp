@@ -487,6 +487,7 @@ License: MIT
     <div class="nav-item" onclick="navigate('fluxo')"><span class="nav-icon">💵</span> Fluxo de Caixa</div>
     <div class="nav-item" onclick="navigate('banco')"><span class="nav-icon">🏦</span> Banco · saldos e extratos</div>
     <div class="nav-item" onclick="navigate('notasfiscais')"><span class="nav-icon">📄</span> Notas fiscais · XML e DANFE</div>
+    <div class="nav-item" onclick="navigate('cartao')"><span class="nav-icon">💳</span> Cartão de crédito</div>
   </div>
   <div class="nav-group">
     <div class="nav-label">Ferramentas</div>
@@ -566,7 +567,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.422</span>
+      ">v2.14.423</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -1191,6 +1192,7 @@ function _normAcoes(v){
 function _acoes(mod){ if(!USER) return null; if(_ehAdmin()) return _normAcoes('editar'); return _normAcoes((USER.permissoes||{})[mod]); }
 function _perm(mod){ if(mod==='relatorios') return _relCatalogo().length?'ver':'';
   if(mod==='notasfiscais') return (_ehAdmin() || _nfPodeEmitidas() || !!_acoes('compras'))?'ver':'';   // v2.14.393
+  if(mod==='cartao') return (_ehAdmin() || ((_acoes('recebiveis')||_acoes('conciliacao')||_acoes('fluxo')) && !((USER&&USER.permissoes&&USER.permissoes._reps)||[]).length))?'ver':'';   // v2.14.423
   if(mod==='banco') return (_ehAdmin() || ((_acoes('conciliacao')||_acoes('fluxo')||_acoes('recebiveis')||_acoes('compras')) && !((USER&&USER.permissoes&&USER.permissoes._reps)||[]).length))?'ver':'';   // v2.14.390   // v259: central de relatórios — aparece se houver algum relatório liberado
   const a=_acoes(mod); return !a?'':(a.incluir||a.alterar||a.excluir)?'editar':'ver'; }   // compatível com o código antigo
 function _podeEditarAlgo(){ return _ehAdmin() || Object.keys((USER&&USER.permissoes)||{}).some(m=>_perm(m)==='editar'); }
@@ -2047,7 +2049,7 @@ async function _msSalvar(){
 
 // ── NAVEGAÇÃO ─────────────────────────────────────────────────
 const PAGE_TITLES = {
-  dashboard:'Dashboard', clientes:'Clientes', representantes:'Representantes', banco:'Banco (FinPro)', notasfiscais:'Notas fiscais · XML e DANFE',
+  dashboard:'Dashboard', clientes:'Clientes', representantes:'Representantes', banco:'Banco (FinPro)', notasfiscais:'Notas fiscais · XML e DANFE', cartao:'Cartão de crédito (Pagar.me)',
   usuarios:'Usuários e Acessos', configuracoes:'Configurações',
   produtos:'Produtos', faturamento:'Faturamento', comissoes:'Comissões',
   recebiveis:'Contas a Receber (Clientes)', pagar:'Contas a Pagar (Fornecedores)', fluxo:'Fluxo de Caixa Realizado', conciliacao:'Conciliação Bancária', vendas:'Análise de Vendas', estoques:'Gestão de Estoques', naturezas:'Naturezas de Operação', compras:'Compras', importacao:'Importação de Arquivos', automacao:'Automação', relatorios:'Relatórios'
@@ -2107,7 +2109,7 @@ function navigate(page) {
     representantes: renderRepresentantes, produtos: renderProdutos,
     faturamento: renderFaturamento, comissoes: renderComissoes,
     recebiveis: renderRecebiveis, pagar: renderPagar, fluxo: renderFluxo, conciliacao: renderConciliacao, vendas: renderVendas, estoques: renderEstoques, naturezas: renderNaturezas,
-    compras: renderCompras, banco: renderBanco, notasfiscais: renderNotasFiscais,
+    compras: renderCompras, banco: renderBanco, notasfiscais: renderNotasFiscais, cartao: renderCartao,
     relatorios: renderRelatorios,
     importacao: renderImportacao,
     automacao: renderAutomacao,
@@ -9985,38 +9987,107 @@ async function _pmApiGet(rota, params){
   const q=new URLSearchParams(Object.assign({rota}, params||{})); return _nvFetch('/pagarme/api?'+q.toString());
 }
 // recebíveis (payables) da API → linhas no MESMO formato do extrato do painel → processarPagarme (estornos, líquido/bruto, carteira)
+// v2.14.423: API nova (v5) pagina por cursor; traz as parcelas A RECEBER (waiting_funds) + as PAGAS desde o 1º dia do mês
+// anterior — assim o fechamento do mês (ex.: corte 30/11) enxerga o que ainda estava a receber naquele dia. Cada parcela
+// guarda a data da venda (em): venda feita depois do corte não entra no fechamento.
+async function _pmApiTodas(params, prog){
+  const L=[]; let cur=null;
+  for(let pg=1; pg<=400; pg++){
+    const j=await _pmApiGet('/payables', Object.assign({}, params, {size:1000}, cur?{forward_cursor:cur}:{page:pg}));
+    const a=(j&&j.data)||[]; L.push(...a); if(prog) prog(L.length);
+    cur=j&&j.paging&&j.paging.forward_cursor;
+    if(!a.length || (!cur && !(j.paging&&j.paging.next)) || (!cur && a.length<1000)) break;
+  }
+  return L;
+}
+const PM_API_KEY='pinkpoa_cartao_api';
+function _pmApiDados(){ if(window._pmApiCache) return window._pmApiCache; try{ return window._pmApiCache=JSON.parse(localStorage.getItem(PM_API_KEY)||'null'); }catch(e){ return null; } }
 async function pmApiBuscar(silencioso){
   if(window._pmApiRodando) return; window._pmApiRodando=true;
   try{
-    const hoje=new Date(), d0=new Date(hoje); d0.setDate(d0.getDate()-120); const d1=new Date(hoje); d1.setFullYear(d1.getFullYear()+2);
-    const iso=d=>d.toISOString().slice(0,10), L=[];
-    for(let pg=1; pg<=300; pg++){
-      const j=await _pmApiGet('/payables',{payment_date_since:iso(d0), payment_date_until:iso(d1), page:pg, size:1000});
-      const a=(j&&j.data)||[]; L.push(...a); if(!silencioso && pg%5===0) toast('Pagar.me: '+L.length+' parcelas lidas…');
-      const tot=j&&j.paging&&+j.paging.total; if(a.length<1000 || (tot && L.length>=tot) || !(j.paging&&j.paging.next)) break;
-    }
-    if(!L.length){ if(!silencioso) toast('Pagar.me não devolveu parcelas no período','error'); return 0; }
+    const hoje=new Date(), iso=d=>d.toISOString().slice(0,10), hj=iso(hoje);
+    const ini=new Date(hoje.getFullYear(), hoje.getMonth()-1, 1), iniS=iso(new Date(ini.getTime()-ini.getTimezoneOffset()*60000));
+    const pr=n=>{ if(!silencioso && n && n%3000===0) toast('Pagar.me: '+n+' parcelas lidas…'); };
+    const futuras=await _pmApiTodas({status:'waiting_funds'}, pr);
+    let pagas=[]; try{ pagas=await _pmApiTodas({status:'paid', payment_date_since:iniS+'T00:00:00Z'}, pr); }catch(e){ console.warn('Pagar.me pagas', e); }
+    pagas=pagas.filter(p=>String(p.payment_date).slice(0,10)>=iniS);
+    const vist=new Set(), L=[...futuras, ...pagas].filter(p=>{ const k=p.id; if(vist.has(k)) return false; vist.add(k); return true; });
+    if(!L.length){ if(!silencioso) toast('Pagar.me não devolveu parcelas','error'); return 0; }
     const c=v=>(Number(v)||0)/100, d=v=>String(v||'').slice(0,10);
-    const rows=L.map(p=>{ const neg=/refund|chargeback/i.test(String(p.type||'')) && !/reversal/i.test(String(p.type||''));
-      // v4 já manda estorno negativo com a taxa devolvida negativa (amount -5407, fee -195 → líquido -52,12);
-      // se vier positivo num estorno, inverte valor e taxas juntos
-      const sg=(neg && Number(p.amount)>0)?-1:1, amt=sg*c(p.amount);
-      const liq=amt-sg*(c(p.fee)+c(p.anticipation_fee)+c(p.fraud_coverage_fee));
-      return {'ID da transação':String(p.gateway_id||p.charge_id||p.transaction_id||p.id), 'Parcela':String(p.installment||1),
+    const comp=[], rows=L.map(p=>{ const neg=/refund|chargeback/i.test(String(p.type||'')) && !/reversal/i.test(String(p.type||''));
+      // v4 já manda estorno negativo com a taxa devolvida negativa; se vier positivo num estorno, inverte valor e taxas juntos
+      const sg=(neg && Number(p.amount)>0)?-1:1, amt=sg*c(p.amount), tx=sg*(c(p.fee)+c(p.anticipation_fee)+c(p.fraud_coverage_fee)), liq=amt-tx;
+      const tid=String(p.gateway_id||p.charge_id||p.transaction_id||p.id), cr=d(p.created_at||p.date_created||p.accrual_date), pd=d(p.payment_date);
+      comp.push([tid, +p.installment||1, +amt.toFixed(2), +tx.toFixed(2), pd, cr, String(p.type||''), String(p.status||''), String(p.payment_method||'')]);
+      return {'ID da transação':tid, 'Parcela':String(p.installment||1),
         'Entrada':amt>0?amt:0, 'Entrada líquida':amt>0?+liq.toFixed(2):0, 'Saída':amt<0?amt:0, 'Saída líquida':amt<0?+liq.toFixed(2):0,
-        'Data de pagamento':d(p.payment_date), 'Data de criação':d(p.created_at||p.date_created||p.accrual_date), 'Status':p.status||''}; });
-    const hj=iso(hoje), futAtual=(DB.recebiveis||[]).filter(x=>x.origem==='pagarme' && x.e>hj).length, futApi=rows.filter(x=>x['Data de pagamento']>hj && x['Entrada']>0).length;
+        'Data de pagamento':pd, 'Data de criação':cr, 'Status':p.status||''}; });
+    // saldo da conta (disponível / a liberar / transferido)
+    let saldo=null; try{ const rc=await _pmApiGet('/recipients',{size:1}); const id=rc&&rc.data&&rc.data[0]&&rc.data[0].id;
+      const b=id?await _pmApiGet('/recipients/'+id+'/balance',{}):await _pmApiGet('/balance',{});
+      const v=x=>x==null?null:c(typeof x==='object'?x.amount:x);
+      saldo={disp:v(b.available_amount!=null?b.available_amount:b.available), aguard:v(b.waiting_funds_amount!=null?b.waiting_funds_amount:b.waiting_funds), transf:v(b.transferred_amount!=null?b.transferred_amount:b.transferred), nome:(rc.data[0]||{}).name||''}; }catch(e){ console.warn('saldo Pagar.me', e); }
+    window._pmApiCache={em:new Date().toISOString(), desde:iniS, saldo, p:comp};
+    try{ localStorage.setItem(PM_API_KEY, JSON.stringify(window._pmApiCache)); }catch(e){}
+    const futAtual=(DB.recebiveis||[]).filter(x=>x.origem==='pagarme' && x.e>hj).length, futApi=rows.filter(x=>x['Data de pagamento']>hj && x['Entrada']>0).length;
     if(futAtual>=20 && futApi<futAtual*0.3 && DB.pagarme_info && DB.pagarme_info.fonte!=='api'){
       const msg=`Pagar.me (API): a chave trouxe ${futApi} parcela(s) a receber e a carteira atual (arquivo) tem ${futAtual} — não substituí. Confira se a chave é da mesma conta do extrato.`;
       if(!silencioso) toast(msg,'error'); else console.warn(msg); return 0; }
     const r=processarPagarme(rows);
-    try{ DB.pagarme_info=Object.assign(DB.pagarme_info||{}, {fonte:'api', api_em:new Date().toISOString()}); localStorage.setItem('pinkpoa_pagarme_info', JSON.stringify(DB.pagarme_info)); }catch(e){}
+    try{ DB.pagarme_info=Object.assign(DB.pagarme_info||{}, {fonte:'api', api_em:new Date().toISOString(), extrato:hj}); localStorage.setItem('pinkpoa_pagarme_info', JSON.stringify(DB.pagarme_info)); }catch(e){}
     const f=v=>(Number(v)||0).toLocaleString('pt-BR',{minimumFractionDigits:2});
     if(!silencioso) toast(`💳 Pagar.me (API): ${r.n} parcelas · ${r.base==='bruto'?'bruto':'líquido'} R$ ${f(r.base==='bruto'?r.totB:r.totL)}`+(r.nEst?` · ${r.nEst} estorno(s) abatido(s)`:''),'success');
     if(CURRENT_PAGE==='recebiveis' && typeof renderRecebiveis==='function') renderRecebiveis();
+    if(CURRENT_PAGE==='cartao') renderCartao();
     return r.n;
   }catch(e){ if(!silencioso) toast('Pagar.me: '+e.message,'error'); else console.warn('Pagar.me', e); return 0; }
   finally{ window._pmApiRodando=false; }
+}
+// ═══ v2.14.423: 💳 PAINEL DO CARTÃO DE CRÉDITO — tudo da API do Pagar.me (sem subir arquivo) ═══
+function renderCartao(){
+  const el=document.getElementById('content'), D=_pmApiDados(), f=_rcFmt, n0=v=>(Number(v)||0).toLocaleString('pt-BR');
+  const top=`<div class="card" style="margin-bottom:14px"><div class="card-body" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px">
+      <div style="flex:1;min-width:240px;font-size:13px;color:var(--gray-5)">Direto do <b>Pagar.me</b> pela API — parcelas a receber, vendas, taxas e estornos. Atualiza sozinho a cada 30 min com o sistema aberto e alimenta Contas a Receber (cartão) e o fechamento.${D?` Última leitura: <b>${new Date(D.em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</b>.`:''}</div>
+      <button class="btn btn-primary btn-sm" onclick="pmApiBuscar().then(()=>renderCartao())" ${window._pmApiRodando?'disabled':''}>${window._pmApiRodando?'⏳ Lendo…':'↻ Atualizar agora'}</button>
+      ${_ehAdmin()?`<button class="btn btn-secondary btn-sm" onclick="navigate('configuracoes')">🔑 Chave</button>`:''}</div></div>`;
+  if(!D || !(D.p||[]).length){ el.innerHTML=top+`<div class="card"><div class="card-body"><div class="empty-state" style="padding:36px"><div class="es-icon">💳</div><div class="es-text">Ainda não li o Pagar.me neste computador — clique em <b>↻ Atualizar agora</b> (precisa da chave em Configurações › 💳 Pagar.me).</div></div></div></div>`; return; }
+  const hj=new Date().toISOString().slice(0,10), mesAt=hj.slice(0,7), P=D.p.map(x=>({tid:x[0],par:x[1],v:x[2],tx:x[3],pd:x[4],cr:x[5],tp:x[6],st:x[7]}));
+  const fut=P.filter(x=>x.pd>hj), cred=fut.filter(x=>x.v>0), est=fut.filter(x=>x.v<0);
+  const bruto=cred.reduce((t,x)=>t+x.v,0), taxas=cred.reduce((t,x)=>t+x.tx,0), estV=est.reduce((t,x)=>t+(x.v-x.tx),0), liq=bruto-taxas+estV;
+  const vendas=new Set(cred.map(x=>x.tid)).size, prazo=bruto?cred.reduce((t,x)=>t+x.v*((new Date(x.pd)-new Date(hj))/86400000),0)/bruto:0;
+  const recMes=P.filter(x=>x.pd.slice(0,7)===mesAt && x.pd<=hj).reduce((t,x)=>t+x.v-x.tx,0);
+  const kp=(t,v,s,c)=>`<div class="card" style="margin:0;padding:12px 14px;border-left:4px solid ${c||'var(--pink)'}"><div style="font-size:11px;color:var(--gray-5);text-transform:uppercase">${t}</div><div style="font-size:20px;font-weight:800;margin-top:2px">${v}</div>${s?`<div style="font-size:11.5px;color:var(--gray-5)">${s}</div>`:''}</div>`;
+  const S=D.saldo||{};
+  // por mês (líquido a receber)
+  const pm={}; fut.forEach(x=>{ const k=x.pd.slice(0,7); pm[k]=(pm[k]||0)+x.v-x.tx; }); const ms=Object.keys(pm).sort(), mx=Math.max(1,...ms.map(k=>Math.abs(pm[k])));
+  const nomeMes=k=>{ const [y,m]=k.split('-'); return ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+m-1]+'/'+y.slice(2); };
+  const barras=ms.map(k=>`<div style="display:flex;align-items:center;gap:8px;margin:3px 0"><div style="width:58px;font-size:12px">${nomeMes(k)}</div><div style="flex:1;background:var(--gray-1);border-radius:4px;height:16px"><div style="width:${(Math.abs(pm[k])/mx*100).toFixed(1)}%;height:100%;background:#00a868;border-radius:4px"></div></div><div style="width:110px;text-align:right;font-size:12px;font-weight:600">${f(pm[k])}</div></div>`).join('');
+  // próximos 15 dias
+  const lim=new Date(Date.now()+15*86400000).toISOString().slice(0,10), pd={}; fut.filter(x=>x.pd<=lim).forEach(x=>{ pd[x.pd]=pd[x.pd]||{n:0,b:0,l:0}; pd[x.pd].n++; pd[x.pd].b+=x.v; pd[x.pd].l+=x.v-x.tx; });
+  const prox=Object.keys(pd).sort().map(k=>`<tr><td>${fmtDate(k)}</td><td style="text-align:right">${pd[k].n}</td><td style="text-align:right">${f(pd[k].b)}</td><td style="text-align:right;font-weight:700">${f(pd[k].l)}</td></tr>`).join('');
+  // vendas por dia (data da venda) — últimos 30 dias, pelas parcelas lidas
+  const d30=new Date(Date.now()-30*86400000).toISOString().slice(0,10), vg={}; P.filter(x=>x.cr>=d30 && x.v>0).forEach(x=>{ vg[x.tid]=vg[x.tid]||{cr:x.cr,v:0,par:0}; vg[x.tid].v+=x.v; vg[x.tid].par=Math.max(vg[x.tid].par,x.par); });
+  const vd={}; Object.values(vg).forEach(g=>{ vd[g.cr]=vd[g.cr]||{n:0,v:0}; vd[g.cr].n++; vd[g.cr].v+=g.v; });
+  const vendasDia=Object.keys(vd).sort().reverse().map(k=>`<tr><td>${fmtDate(k)}</td><td style="text-align:right">${vd[k].n}</td><td style="text-align:right;font-weight:700">${f(vd[k].v)}</td></tr>`).join('');
+  // parcelamento (vendas com parcelas a receber)
+  const pg={}; cred.forEach(x=>{ pg[x.tid]=Math.max(pg[x.tid]||0,x.par); }); const dist={}; Object.values(pg).forEach(n=>{ const k=n>=10?'10x+':n+'x'; dist[k]=(dist[k]||0)+1; });
+  const distH=Object.keys(dist).sort((a,b)=>parseInt(a)-parseInt(b)).map(k=>`<span class="badge badge-blue" style="margin:2px">${k}: <b>${dist[k]}</b></span>`).join('');
+  el.innerHTML=top+`
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:14px">
+      ${kp('A receber — líquido', f(liq), `${n0(cred.length)} parcelas de ${n0(vendas)} vendas`, '#00a868')}
+      ${kp('A receber — bruto', f(bruto), `taxas ${f(taxas)} (${bruto?(taxas/bruto*100).toFixed(2).replace('.',','):'0'}%)`)}
+      ${kp('Estornos a descontar', f(estV), `${n0(est.length)} parcela(s)`, 'var(--red)')}
+      ${kp('Prazo médio', Math.round(prazo)+' dias', 'ponderado pelo valor')}
+      ${kp('Recebido no mês', f(recMes), 'parcelas pagas em '+nomeMes(mesAt), '#1d6fb8')}
+      ${S.disp!=null?kp('Saldo na conta Pagar.me', f(S.disp), `a liberar ${f(S.aguard||0)}`, '#7c3aed'):''}
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px">
+      <div class="card" style="margin:0"><div class="card-header"><h2>📅 A receber por mês (líquido)</h2></div><div class="card-body">${barras||'—'}</div></div>
+      <div class="card" style="margin:0"><div class="card-header"><h2>⏭ Próximos 15 dias</h2></div><div class="card-table"><table><thead><tr><th>Dia</th><th style="text-align:right">Parcelas</th><th style="text-align:right">Bruto</th><th style="text-align:right">Líquido</th></tr></thead><tbody>${prox||'<tr><td colspan="4" style="text-align:center;color:var(--gray-5)">nada nos próximos 15 dias</td></tr>'}</tbody></table></div></div>
+      <div class="card" style="margin:0"><div class="card-header"><h2>🛍 Vendas no cartão — últimos 30 dias</h2></div><div class="card-table" style="max-height:420px;overflow:auto"><table><thead><tr><th>Dia da venda</th><th style="text-align:right">Vendas</th><th style="text-align:right">Valor</th></tr></thead><tbody>${vendasDia||'<tr><td colspan="3" style="text-align:center;color:var(--gray-5)">—</td></tr>'}</tbody></table></div></div>
+      <div class="card" style="margin:0"><div class="card-header"><h2>🔢 Parcelamento</h2></div><div class="card-body">${distH||'—'}<div style="font-size:11.5px;color:var(--gray-5);margin-top:8px">Vendas com parcelas a receber, pelo nº de parcelas.</div></div></div>
+    </div>
+    <div style="font-size:11.5px;color:var(--gray-5);margin-top:10px">Fechamento do mês: a Posição de fechamento usa a <b>data da venda</b> de cada parcela — venda feita depois da data de corte não entra (ex.: vendas de dezembro ficam fora do fechamento de 30/11), e o que foi pago depois do corte volta como a receber naquele dia (lemos as parcelas pagas desde ${fmtDate(D.desde)}).</div>`;
 }
 function _bapiTem(){ return !!window._fpSistema || !!_bapiChave(); }
 async function _fpStatus(){ try{ const j=await _nvFetch('/finpro/status'); window._fpSistema=!!j.configurado; }catch(e){} return !!window._fpSistema; }
@@ -13060,6 +13131,9 @@ function cardRoboAudience(){
           <li>No PinkPoa, como administrador: <b>Configurações › 💳 Pagar.me</b> → colar a chave e <b>💾 Gravar no sistema</b> (o servidor testa e guarda criptografada; ninguém vê a chave depois). Alternativa: variável ${cod('PAGARME_API_KEY')} no servidor.</li>
           <li>Testar: <b>⬇ Buscar o cartão agora</b> (Configurações) ou <b>⬇ Cartão pela API</b> em Contas a Receber.</li>
         </ol>
+        <p style="margin:8px 0 4px"><b>Qual conta:</b> a chave tem de ser da conta onde caem as vendas no cartão — na R.M. Fashion é a conta da <b>API nova (sk_…)</b>, recebedor R.M. FASHION (60.705.616). A conta antiga (ak_live_…, recebedor R.K.) só tem PIX e cartão até jul/2025. Se a chave for de outra conta, o sistema avisa e <b>não</b> troca a carteira.</p>
+        <p style="margin:0 0 4px"><b>💳 Painel Cartão de crédito</b> (menu Financeiro): a receber líquido e bruto, taxas, estornos a descontar, prazo médio, recebido no mês, saldo na conta Pagar.me, a receber por mês, próximos 15 dias, vendas por dia (30 dias) e parcelamento — botão <b>↻ Atualizar agora</b>. Não precisa mais baixar o "Extrato de Recebíveis" e subir.</p>
+        <p style="margin:0 0 4px"><b>Fechamento:</b> lê as parcelas a receber + as pagas desde o 1º dia do mês anterior e guarda a <b>data da venda</b> de cada parcela: venda feita depois da data de corte não entra (ex.: vendas de dezembro ficam fora do fechamento de 30/11) e o que foi pago depois do corte volta como a receber naquele dia.</p>
         <div style="font-size:12px;color:var(--gray-5);margin-top:6px">Busca as parcelas com pagamento de 120 dias atrás até 2 anos à frente e monta a carteira do cartão do mesmo jeito do arquivo (estornos abatidos, valor líquido ou bruto pela escolha salva). Roda sozinho a cada 30 min com o sistema aberto. Cada consulta aparece em Configurações › 📡 Conexões (rota "pagarme …"). Servidor: ${cod('pinkpoa-api')} v9.2+ (rotas ${cod('/pagarme/config')} e ${cod('/pagarme/api')}).</div>`)}
       ${sec('▶️ Rodar à mão', `<p style="margin:0 0 6px"><b>Sem máquina virtual (sem custo): você aciona quando não estiver usando o computador</b> — no almoço ou ao sair. Na Área de Trabalho ficam os atalhos <b>"PinkPoa · Rodar robô (rotina do dia)"</b> (faturamento, contas a receber, comissões, matérias-primas, clientes, representantes, naturezas; ~25 min) e <b>"PinkPoa · Rodar robô (completo)"</b> (todos, inclusive o vp3577ex de peças; ~40 min). Ao clicar aparece um aviso com 15 s para cancelar; depois o robô usa mouse e teclado — não mexa até o aviso de "Pronto". Os arquivos vão para ${cod('C:\PINKPOA\EXPORT')} e o PinkPoa abre para importar. Criar os atalhos de novo: ${cod('powershell -ExecutionPolicy Bypass -File C:\PINKPOA\rodar_agora.ps1 -CriarAtalhos')} (o instalador já cria).</p>Na máquina virtual (ou por comando), PowerShell:${bloco('powershell -ExecutionPolicy Bypass -File C:\\PINKPOA\\gerar_tudo.ps1               # rotina diária\npowershell -ExecutionPolicy Bypass -File C:\\PINKPOA\\gerar_tudo.ps1 -Completo     # todos os programas\npowershell -ExecutionPolicy Bypass -File C:\\PINKPOA\\gerar_tudo.ps1 -Somente vp1352ex')}
         Leva de 10 a 20 minutos (o vp3577ex sozinho ~8 min). Não mexer no mouse/teclado da máquina virtual enquanto roda.`)}
@@ -13207,7 +13281,7 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.422","2026-12-03 16:50","Pagar.me pela API: líquido do estorno com a taxa devolvida certa (v4 manda valor e taxa negativos); proteção — se a chave trouxer bem menos parcelas a receber do que a carteira do arquivo, não substitui e avisa"],["2.14.421","2026-12-03 16:30","Pagar.me: aceita também a chave da API antiga (ak_live_, painel company.pagar.me) — o servidor (v9.3) traduz para a v4; manual atualizado"],["2.14.420","2026-12-03 16:00","Pagar.me (Stone) pela API: em Configurações › 💳 Pagar.me o administrador grava a chave secreta (fica criptografada no servidor, só consulta); o cartão (parcelas a receber, estornos, líquido/bruto) vem direto da API — botão ⬇ Cartão pela API em Contas a Receber e sozinho a cada 30 min; manual atualizado"],["2.14.419","2026-12-03 15:20","Extrato bancário direto do banco (FinPro) sozinho: 1 min depois de entrar e a cada 30 min busca o que falta de cada conta marcada — o último lançamento agora é contado por conta (antes uma conta atrasada só recebia os últimos dias); conta sem extrato busca desde 01/01; o extrato sai do robô do Audience"],["2.14.418","2026-12-03 14:55","Robô do Audience: clientes (vp4151ex), representantes (vp4251ex) e naturezas (vp1251ex) entram na rotina do dia — antes só eram gerados no completo e ficavam com data antiga; manual atualizado"],["2.14.417","2026-12-03 14:40","Robô do Audience: depois de gerar, o PinkPoa importa a pasta C:\\PINKPOA\\EXPORT — se o Chrome ainda não liberou a pasta aparece uma faixa no topo com o botão Liberar a pasta e importar (escolher Permitir em todas as visitas); programa que não abre tenta de novo (2 vezes na hora e 1 no fim); manual atualizado"],["2.14.416","2026-12-02 11:22","Robô do Audience: espera até 3 min a conexão com a Verup e responde Sim ao aviso de Problemas de conexão (até 3 vezes); manual com os dois erros novos (sem conexão e Audience fechando depois da senha)"],
+const ALTERACOES=[["2.14.423","2026-12-03 17:30","💳 Painel Cartão de crédito (Financeiro): a receber líquido/bruto, taxas, estornos, prazo médio, saldo na conta Pagar.me, a receber por mês, próximos 15 dias, vendas por dia e parcelamento — tudo pela API, sem subir arquivo. Busca na API nova (cursor) com as parcelas a receber + as pagas desde o mês anterior; cada parcela guarda a data da venda, e a venda feita depois do corte não entra no fechamento"],["2.14.422","2026-12-03 16:50","Pagar.me pela API: líquido do estorno com a taxa devolvida certa (v4 manda valor e taxa negativos); proteção — se a chave trouxer bem menos parcelas a receber do que a carteira do arquivo, não substitui e avisa"],["2.14.421","2026-12-03 16:30","Pagar.me: aceita também a chave da API antiga (ak_live_, painel company.pagar.me) — o servidor (v9.3) traduz para a v4; manual atualizado"],["2.14.420","2026-12-03 16:00","Pagar.me (Stone) pela API: em Configurações › 💳 Pagar.me o administrador grava a chave secreta (fica criptografada no servidor, só consulta); o cartão (parcelas a receber, estornos, líquido/bruto) vem direto da API — botão ⬇ Cartão pela API em Contas a Receber e sozinho a cada 30 min; manual atualizado"],["2.14.419","2026-12-03 15:20","Extrato bancário direto do banco (FinPro) sozinho: 1 min depois de entrar e a cada 30 min busca o que falta de cada conta marcada — o último lançamento agora é contado por conta (antes uma conta atrasada só recebia os últimos dias); conta sem extrato busca desde 01/01; o extrato sai do robô do Audience"],["2.14.418","2026-12-03 14:55","Robô do Audience: clientes (vp4151ex), representantes (vp4251ex) e naturezas (vp1251ex) entram na rotina do dia — antes só eram gerados no completo e ficavam com data antiga; manual atualizado"],["2.14.417","2026-12-03 14:40","Robô do Audience: depois de gerar, o PinkPoa importa a pasta C:\\PINKPOA\\EXPORT — se o Chrome ainda não liberou a pasta aparece uma faixa no topo com o botão Liberar a pasta e importar (escolher Permitir em todas as visitas); programa que não abre tenta de novo (2 vezes na hora e 1 no fim); manual atualizado"],["2.14.416","2026-12-02 11:22","Robô do Audience: espera até 3 min a conexão com a Verup e responde Sim ao aviso de Problemas de conexão (até 3 vezes); manual com os dois erros novos (sem conexão e Audience fechando depois da senha)"],
   ["2.14.415","2026-12-01 11:26","Robô do Audience sem custo: atalhos na Área de Trabalho para rodar quando você não estiver usando o computador (rotina do dia ou completo, com aviso e 15 s para cancelar); instalador cria os atalhos e o agendamento fica opcional"],
   ["2.14.414","2026-11-30 21:31","Compras: botões ⬇ XML e 📄 DANFE em cada nota (lista e detalhe), buscados no FinPro na hora — o sistema guarda só as informações; detalhe mostra pedido, coleção e observações da nota"],
   ["2.14.413","2026-11-29 22:32","Compras: clicar num fornecedor do Top fornecedores abre as compras dele por coleção"],
@@ -14085,7 +14159,7 @@ function processarPagarme(rows, base){
     if(Math.abs(valor)<0.005){ zerados++; totB+=vB; totL+=vL; return; }   // estornada por inteiro
     DB.recebiveis.push({
       i:++idmax, t:k, s:'CC', d:'', n:+parc||1, x:+parc||1,
-      f:'1', c:'PAGARME', r:'', v:vB, e:venc, sit:'aberto',
+      f:'1', c:'PAGARME', r:'', v:vB, e:venc, sit:'aberto', em:_pmDate(_pmCol(row,'data de criação','data de criacao'))||'',
       sal:valor, salV:0, salA:valor, origem:'pagarme', metodo:'Cartão', pmv:PM_VER
     });
     n++; totB+=vB; totL+=vL;
