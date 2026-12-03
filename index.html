@@ -566,7 +566,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.420</span>
+      ">v2.14.421</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -1895,7 +1895,7 @@ async function renderConfiguracoes(){
     </div>
     <div class="card" style="padding:18px;border:2px solid #00a868">
       <h2 style="margin:0 0 4px">💳 Pagar.me (Stone) — chave da API</h2>
-      <div style="font-size:12px;color:var(--gray-5);margin-bottom:10px">No painel do Pagar.me: <b>Configurações › Chaves</b> → copie a <b>chave secreta</b> (começa com <b>sk_</b>; a pública pk_ não serve). Ela fica no servidor, <b>criptografada</b>; o sistema só <b>consulta</b> (recebíveis do cartão, pedidos, saldo) — não cobra, não estorna, não transfere. Em <b>IPs permitidos</b> deixe <b>vazio</b> (o servidor não tem IP fixo).</div>
+      <div style="font-size:12px;color:var(--gray-5);margin-bottom:10px">No painel do Pagar.me: <b>Configurações › Chaves</b> → copie a <b>chave de API</b> (painel company.pagar.me: começa com <b>ak_live_</b>; API nova: <b>sk_</b>. A de criptografia ek_ e a pública pk_ não servem). Ela fica no servidor, <b>criptografada</b>; o sistema só <b>consulta</b> (recebíveis do cartão, pedidos, saldo) — não cobra, não estorna, não transfere. Em <b>IPs permitidos</b> deixe <b>vazio</b> (o servidor não tem IP fixo).</div>
       <div id="cfg-pm" style="font-size:13px">Consultando…</div>
     </div>
     <div class="card" style="padding:18px">
@@ -9967,16 +9967,16 @@ async function _pmApiCfgCarregar(){
   window._pmApi=!!j.configurado && !j.erro;
   const rec=((j.teste||{}).recebedores||[]);
   el.innerHTML=`${j.configurado?`<div style="padding:8px 12px;border-radius:8px;background:${j.erro?'#fff5f5':'#eafaf0'};border:1px solid ${j.erro?'#f5c2c7':'#b7e1c4'};margin-bottom:10px">
-      ${j.erro?'❌ <b>Chave gravada, mas o Pagar.me recusou:</b> '+_nvEsc(j.erro):'✅ <b>Conectado ao Pagar.me</b>'} · chave <b>${_nvEsc(j.final)}</b>${j.teste_chave?' <b style="color:#b45309">(chave de TESTE — use a de produção sk_…)</b>':''}${j.por?` · gravada por ${_nvEsc(j.por)}${j.atualizado_em?' em '+new Date(j.atualizado_em).toLocaleString('pt-BR'):''}`:''}
+      ${j.erro?'❌ <b>Chave gravada, mas o Pagar.me recusou:</b> '+_nvEsc(j.erro):'✅ <b>Conectado ao Pagar.me</b>'+(j.versao?' (API '+_nvEsc(j.versao)+')':'')} · chave <b>${_nvEsc(j.final)}</b>${j.teste_chave?' <b style="color:#b45309">(chave de TESTE — use a de produção sk_…)</b>':''}${j.por?` · gravada por ${_nvEsc(j.por)}${j.atualizado_em?' em '+new Date(j.atualizado_em).toLocaleString('pt-BR'):''}`:''}
       ${rec.length?`<div style="font-size:11.5px;color:var(--gray-5);margin-top:4px">Recebedor(es): ${rec.map(r=>_nvEsc(r.nome+' ('+r.doc+')')).join(', ')}</div>`:''}
       ${j.erro?'':`<div style="margin-top:8px"><button class="btn btn-primary btn-sm" onclick="pmApiBuscar()">⬇ Buscar o cartão agora</button> <span style="font-size:11.5px;color:var(--gray-5)">recebíveis (parcelas) → Contas a Receber › cartão; roda sozinho a cada 30 min com o sistema aberto</span></div>`}</div>`
     :'<div style="padding:8px 12px;border-radius:8px;background:#fff8ec;border:1px solid #f0c27b;margin-bottom:10px">⚠ Nenhuma chave gravada — o cartão continua pelo arquivo (💳 Importar cartão).</div>'}
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="cfg-pm-ch" type="password" class="form-control" placeholder="Cole a chave secreta sk_…" style="max-width:420px" autocomplete="off">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="cfg-pm-ch" type="password" class="form-control" placeholder="Cole a chave ak_live_… ou sk_…" style="max-width:420px" autocomplete="off">
       <button class="btn btn-primary" onclick="_pmApiCfgGravar()">💾 ${j.configurado?'Trocar a chave':'Gravar no sistema'}</button><span id="cfg-pm-msg" style="font-size:12px"></span></div>`;
 }
 async function _pmApiCfgGravar(){
   const i=document.getElementById('cfg-pm-ch'), m=document.getElementById('cfg-pm-msg'), k=String(i&&i.value||'').trim();
-  if(!/^sk_/.test(k)){ m.style.color='var(--red)'; m.textContent='A chave secreta começa com sk_ (a pk_ é pública e não serve)'; return; }
+  if(!/^(sk|ak)_/.test(k)){ m.style.color='var(--red)'; m.textContent='A chave começa com ak_live_ (painel company.pagar.me) ou sk_ (API nova) — pk_ e ek_ não servem'; return; }
   m.style.color='var(--gray-5)'; m.textContent='Testando no Pagar.me e gravando…';
   try{ await _nvFetch('/pagarme/config',{method:'POST',body:{chave:k}}); i.value=''; window._pmApi=true; toast('Chave do Pagar.me gravada ✅'); _pmApiCfgCarregar(); }
   catch(e){ m.style.color='var(--red)'; m.textContent='❌ '+e.message; }
@@ -10002,7 +10002,7 @@ async function pmApiBuscar(silencioso){
       const liq=amt-(c(p.fee)+c(p.anticipation_fee)+c(p.fraud_coverage_fee))*(amt<0?-1:1);
       return {'ID da transação':String(p.gateway_id||p.charge_id||p.transaction_id||p.id), 'Parcela':String(p.installment||1),
         'Entrada':amt>0?amt:0, 'Entrada líquida':amt>0?+liq.toFixed(2):0, 'Saída':amt<0?amt:0, 'Saída líquida':amt<0?+liq.toFixed(2):0,
-        'Data de pagamento':d(p.payment_date), 'Data de criação':d(p.created_at||p.accrual_date), 'Status':p.status||''}; });
+        'Data de pagamento':d(p.payment_date), 'Data de criação':d(p.created_at||p.date_created||p.accrual_date), 'Status':p.status||''}; });
     const r=processarPagarme(rows);
     try{ DB.pagarme_info=Object.assign(DB.pagarme_info||{}, {fonte:'api', api_em:new Date().toISOString()}); localStorage.setItem('pinkpoa_pagarme_info', JSON.stringify(DB.pagarme_info)); }catch(e){}
     const f=v=>(Number(v)||0).toLocaleString('pt-BR',{minimumFractionDigits:2});
@@ -13050,7 +13050,7 @@ function cardRoboAudience(){
       ${sec('💳 Pagar.me (Stone) — cartão pela API', `
         <p style="margin:0 0 6px">As parcelas do cartão (recebíveis) vêm <b>direto do Pagar.me</b>, sem baixar o extrato. Só consulta: não cobra, não estorna, não transfere.</p>
         <ol style="margin:0;padding-left:20px">
-          <li>No painel do Pagar.me (company.pagar.me): <b>Configurações › Chaves</b> → copiar a <b>chave secreta</b> (começa com ${cod('sk_')}; a ${cod('pk_')} é pública e não serve). Em <b>Configurações › IPs permitidos</b> deixe <b>vazio</b> — o servidor do PinkPoa (Render) não tem IP fixo; preenchido, o Pagar.me recusa.</li>
+          <li>No painel do Pagar.me (company.pagar.me): <b>Configurações › Chaves</b> → copiar a <b>chave de API</b>: no painel antigo (company.pagar.me) ela começa com ${cod('ak_live_')}; na API nova, ${cod('sk_')} (as ${cod('ek_')} e ${cod('pk_')} não servem). As duas funcionam. <b>Nunca mande a chave por chat/e-mail</b> — se mandou, gere outra no painel e grave a nova. Em <b>Configurações › IPs permitidos</b> deixe <b>vazio</b> — o servidor do PinkPoa (Render) não tem IP fixo; preenchido, o Pagar.me recusa.</li>
           <li>No PinkPoa, como administrador: <b>Configurações › 💳 Pagar.me</b> → colar a chave e <b>💾 Gravar no sistema</b> (o servidor testa e guarda criptografada; ninguém vê a chave depois). Alternativa: variável ${cod('PAGARME_API_KEY')} no servidor.</li>
           <li>Testar: <b>⬇ Buscar o cartão agora</b> (Configurações) ou <b>⬇ Cartão pela API</b> em Contas a Receber.</li>
         </ol>
@@ -13201,7 +13201,7 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.420","2026-12-03 16:00","Pagar.me (Stone) pela API: em Configurações › 💳 Pagar.me o administrador grava a chave secreta (fica criptografada no servidor, só consulta); o cartão (parcelas a receber, estornos, líquido/bruto) vem direto da API — botão ⬇ Cartão pela API em Contas a Receber e sozinho a cada 30 min; manual atualizado"],["2.14.419","2026-12-03 15:20","Extrato bancário direto do banco (FinPro) sozinho: 1 min depois de entrar e a cada 30 min busca o que falta de cada conta marcada — o último lançamento agora é contado por conta (antes uma conta atrasada só recebia os últimos dias); conta sem extrato busca desde 01/01; o extrato sai do robô do Audience"],["2.14.418","2026-12-03 14:55","Robô do Audience: clientes (vp4151ex), representantes (vp4251ex) e naturezas (vp1251ex) entram na rotina do dia — antes só eram gerados no completo e ficavam com data antiga; manual atualizado"],["2.14.417","2026-12-03 14:40","Robô do Audience: depois de gerar, o PinkPoa importa a pasta C:\\PINKPOA\\EXPORT — se o Chrome ainda não liberou a pasta aparece uma faixa no topo com o botão Liberar a pasta e importar (escolher Permitir em todas as visitas); programa que não abre tenta de novo (2 vezes na hora e 1 no fim); manual atualizado"],["2.14.416","2026-12-02 11:22","Robô do Audience: espera até 3 min a conexão com a Verup e responde Sim ao aviso de Problemas de conexão (até 3 vezes); manual com os dois erros novos (sem conexão e Audience fechando depois da senha)"],
+const ALTERACOES=[["2.14.421","2026-12-03 16:30","Pagar.me: aceita também a chave da API antiga (ak_live_, painel company.pagar.me) — o servidor (v9.3) traduz para a v4; manual atualizado"],["2.14.420","2026-12-03 16:00","Pagar.me (Stone) pela API: em Configurações › 💳 Pagar.me o administrador grava a chave secreta (fica criptografada no servidor, só consulta); o cartão (parcelas a receber, estornos, líquido/bruto) vem direto da API — botão ⬇ Cartão pela API em Contas a Receber e sozinho a cada 30 min; manual atualizado"],["2.14.419","2026-12-03 15:20","Extrato bancário direto do banco (FinPro) sozinho: 1 min depois de entrar e a cada 30 min busca o que falta de cada conta marcada — o último lançamento agora é contado por conta (antes uma conta atrasada só recebia os últimos dias); conta sem extrato busca desde 01/01; o extrato sai do robô do Audience"],["2.14.418","2026-12-03 14:55","Robô do Audience: clientes (vp4151ex), representantes (vp4251ex) e naturezas (vp1251ex) entram na rotina do dia — antes só eram gerados no completo e ficavam com data antiga; manual atualizado"],["2.14.417","2026-12-03 14:40","Robô do Audience: depois de gerar, o PinkPoa importa a pasta C:\\PINKPOA\\EXPORT — se o Chrome ainda não liberou a pasta aparece uma faixa no topo com o botão Liberar a pasta e importar (escolher Permitir em todas as visitas); programa que não abre tenta de novo (2 vezes na hora e 1 no fim); manual atualizado"],["2.14.416","2026-12-02 11:22","Robô do Audience: espera até 3 min a conexão com a Verup e responde Sim ao aviso de Problemas de conexão (até 3 vezes); manual com os dois erros novos (sem conexão e Audience fechando depois da senha)"],
   ["2.14.415","2026-12-01 11:26","Robô do Audience sem custo: atalhos na Área de Trabalho para rodar quando você não estiver usando o computador (rotina do dia ou completo, com aviso e 15 s para cancelar); instalador cria os atalhos e o agendamento fica opcional"],
   ["2.14.414","2026-11-30 21:31","Compras: botões ⬇ XML e 📄 DANFE em cada nota (lista e detalhe), buscados no FinPro na hora — o sistema guarda só as informações; detalhe mostra pedido, coleção e observações da nota"],
   ["2.14.413","2026-11-29 22:32","Compras: clicar num fornecedor do Top fornecedores abre as compras dele por coleção"],
