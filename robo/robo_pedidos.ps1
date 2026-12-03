@@ -1,0 +1,47 @@
+﻿# PinkPoa — robô do Audience: consulta os PEDIDOS do sistema ("🤖 Gerar agora") a cada 10 min.
+# Baixado de https://www.pinkpoafinanceiro.com.br/robo/ (manual: app > Importação > 🤖 Robô do Audience).
+# Instalar (uma vez, no computador do robô; o comando pronto, com a chave, aparece no app):
+#   powershell -ExecutionPolicy Bypass -File robo_pedidos.ps1 -Instalar -Token rb_...
+# A chave do robô fica só em C:\PINKPOA\robo.token (nunca no site). Ela só serve para ver/responder pedidos.
+param([switch]$Instalar, [string]$Token)
+$pasta = 'C:\PINKPOA'
+$api   = 'https://pinkpoa-api.onrender.com'
+$tarefa = 'PinkPoa robo pedidos'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
+if ($Instalar) {
+  if ($Token -notmatch '^rb_[A-Za-z0-9_-]{20,}$') { Write-Host 'Informe -Token rb_... (copie o comando pronto no app).'; exit 1 }
+  New-Item -ItemType Directory -Force $pasta, (Join-Path $pasta 'logs') | Out-Null
+  Set-Content (Join-Path $pasta 'robo.token') $Token -Encoding ASCII
+  Invoke-WebRequest 'https://www.pinkpoafinanceiro.com.br/robo/robo_pedidos.ps1' -OutFile (Join-Path $pasta 'robo_pedidos.ps1') -UseBasicParsing
+  $cmd = "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$pasta\robo_pedidos.ps1`""
+  schtasks /Create /TN $tarefa /SC MINUTE /MO 10 /IT /F /TR $cmd | Out-Host
+  Write-Host ''
+  Write-Host 'Pronto: o robô vai consultar os pedidos do sistema a cada 10 minutos (com o Windows ligado e o usuário logado).'
+  Write-Host "Testar agora: schtasks /Run /TN `"$tarefa`""
+  exit 0
+}
+
+$tkf = Join-Path $pasta 'robo.token'; if (-not (Test-Path $tkf)) { exit 0 }
+$tk = (Get-Content $tkf -Raw).Trim(); $h = @{ 'X-Robo-Token' = $tk }
+$logs = Join-Path $pasta 'logs'; New-Item -ItemType Directory -Force $logs | Out-Null
+function Log($m) { Add-Content (Join-Path $logs 'pedidos.log') ('{0:yyyy-MM-dd HH:mm:ss} {1}' -f (Get-Date), $m) -Encoding UTF8 }
+
+# já tem uma geração rodando (agendada ou pelo atalho)? só dá sinal de vida
+$rodando = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*gerar_tudo.ps1*' }).Count -gt 0
+$oc = if ($rodando) { 1 } else { 0 }
+try { $r = Invoke-RestMethod -Uri ("$api/robo/pedido?pc={0}&ocupado={1}" -f $env:COMPUTERNAME, $oc) -Headers $h -TimeoutSec 120 }
+catch { Log ("sem resposta do sistema: " + $_.Exception.Message); exit 0 }
+if (-not $r.pedido) { exit 0 }
+
+$p = $r.pedido; Log ("pedido {0} ({1}) — gerando" -f $p.id, $p.tipo)
+$a = "-NoProfile -ExecutionPolicy Bypass -File `"$pasta\gerar_tudo.ps1`""; if ($p.tipo -eq 'completo') { $a += ' -Completo' }
+$ok = $false
+try { $proc = Start-Process powershell.exe -ArgumentList $a -Wait -PassThru -WindowStyle Minimized; $ok = ($proc.ExitCode -eq 0) }
+catch { Log ("não abriu o gerar_tudo: " + $_.Exception.Message) }
+$lf = Join-Path $logs ((Get-Date -Format 'yyyy-MM-dd') + '.log'); $cauda = ''
+if (Test-Path $lf) { $cauda = (Get-Content $lf -Tail 60 -Encoding UTF8) -join "`n" }
+$body = @{ id = $p.id; ok = $ok; resumo = $cauda } | ConvertTo-Json -Compress
+try { Invoke-RestMethod -Uri "$api/robo/resultado" -Method Post -Headers $h -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 120 | Out-Null }
+catch { Log ("não consegui devolver o resultado: " + $_.Exception.Message) }
+Log ("pedido {0} terminado: {1}" -f $p.id, $(if ($ok) { 'OK' } else { 'ERRO' }))

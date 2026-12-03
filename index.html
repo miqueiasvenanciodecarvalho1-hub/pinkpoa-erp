@@ -567,7 +567,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.428</span>
+      ">v2.14.429</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -7685,9 +7685,51 @@ function _impAutoHtml(){
     <div style="flex-basis:100%;font-size:11px;color:var(--gray-5)">Varre a pasta conectada e importa só os arquivos novos ou alterados. Funciona com o sistema aberto neste computador (pode ficar em outra aba); o que entrar vai para o banco sozinho. Depois de reabrir o navegador, clique uma vez em <b>Varrer novamente</b> para autorizar a pasta.</div>
   </div>`;
 }
+// v2.14.429: 🤖 ROBÔ DO AUDIENCE PELO SISTEMA — pedir "gerar agora"; o robô (no computador do Audience) consulta a cada 10 min,
+// gera, copia para EXPORT e abre o app com #importar. Mostra se o robô está dando sinal e o resultado de cada pedido.
+async function _roboCarregar(){
+  const el=document.getElementById('robo-card'); if(!el) return;
+  let j; try{ j=await _nvFetch('/robo/estado'); }catch(e){ el.innerHTML='🤖 <b>Robô do Audience</b> — <span style="color:var(--red)">'+_nvEsc(e.message)+'</span>'; return; }
+  window._roboEstado=j;
+  const ha=v=>{ if(!v) return ''; const m=Math.round((new Date(j.agora)-new Date(v))/60000); return m<1?'agora':m<60?`há ${m} min`:m<1440?`há ${Math.round(m/60)} h`:`há ${Math.round(m/1440)} dia(s)`; };
+  const minV=j.visto_em?(new Date(j.agora)-new Date(j.visto_em))/60000:1e9, vivo=minV<=25;
+  const dt=v=>v?new Date(v).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+  const fila=(j.pedidos||[]).find(x=>x.status==='pendente'||x.status==='rodando');
+  const st=x=>x.status==='ok'?'✅ concluído':x.status==='erro'?'❌ deu erro':x.status==='rodando'?'⏳ gerando no Audience…':x.status==='cancelado'?'cancelado':'🕒 na fila (o robô pega em até 10 min)';
+  el.innerHTML=`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <div style="font-weight:800;font-size:15px">🤖 Robô do Audience</div>
+      ${!j.ligado?'<span class="badge badge-amber">ainda não ligado ao sistema</span>':vivo?`<span class="badge badge-green">● ligado — sinal ${ha(j.visto_em)}${j.pc?' · '+_nvEsc(j.pc):''}${j.ocupado?' · gerando agora':''}</span>`:`<span class="badge badge-red">● sem sinal ${j.visto_em?ha(j.visto_em):'ainda'} — computador desligado, Windows bloqueado ou robô parado</span>`}
+      <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
+        ${j.pode&&j.ligado?(fila?`<button class="btn btn-secondary btn-sm" onclick="_roboCancelar()" ${fila.status==='rodando'?'disabled':''}>Cancelar pedido</button>`:`<button class="btn btn-primary btn-sm" style="background:#1d6fb8;border-color:#1d6fb8" onclick="_roboPedir('rotina')">🤖 Gerar agora (rotina do dia)</button><button class="btn btn-secondary btn-sm" onclick="_roboPedir('completo')">Completo (~40 min)</button>`):''}
+        ${_ehAdmin()?`<button class="btn btn-secondary btn-sm" onclick="_roboChave()">🔑 ${j.ligado?'Religar / trocar a chave':'Ligar o robô ao sistema'}</button>`:''}
+        <button class="btn btn-secondary btn-sm" onclick="_roboCarregar()">↻</button></div></div>
+    <div style="font-size:12px;color:var(--gray-5);margin-top:6px">Rotina do dia = faturamento, contas a receber, comissões, <b>matérias-primas</b>, clientes, representantes e naturezas. O robô confere os pedidos a cada 10 min, gera no Audience (~20 min), copia para C:\PINKPOA\EXPORT e abre o sistema com #importar — a importação é automática. Precisa do computador ligado e do Windows desbloqueado.</div>
+    ${(j.pedidos||[]).length?`<div style="margin-top:8px;max-height:220px;overflow:auto"><table style="width:100%;font-size:12px"><thead><tr><th>Pedido</th><th>Por</th><th>Tipo</th><th>Situação</th><th>Início</th><th>Fim</th><th></th></tr></thead><tbody>
+      ${j.pedidos.map(x=>`<tr${x.status==='erro'?' style="background:#fff5f5"':''}><td>${dt(x.pedido_em)}</td><td>${_nvEsc(x.pedido_por||'')}</td><td>${x.tipo==='completo'?'completo':'rotina do dia'}</td><td>${st(x)}</td><td>${dt(x.inicio)}</td><td>${dt(x.fim)}</td>
+        <td>${x.resumo?`<button class="btn btn-secondary btn-sm" onclick="_roboLog(${x.id})">ver log</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:''}`;
+  if(fila && CURRENT_PAGE==='importacao'){ clearTimeout(window._roboT); window._roboT=setTimeout(_roboCarregar, 60000); }
+}
+async function _roboPedir(tipo){ try{ await _nvFetch('/robo/pedido',{method:'POST',body:{tipo}}); toast('🤖 Pedido enviado — o robô começa em até 10 min'); }catch(e){ toast(e.message,'error'); } _roboCarregar(); }
+async function _roboCancelar(){ try{ await _nvFetch('/robo/cancelar',{method:'POST',body:{}}); toast('Pedido cancelado'); }catch(e){ toast(e.message,'error'); } _roboCarregar(); }
+function _roboLog(id){ const x=((window._roboEstado||{}).pedidos||[]).find(p=>p.id===id); if(!x) return;
+  openModal('Log do robô — pedido de '+new Date(x.pedido_em).toLocaleString('pt-BR'), `<pre style="font-size:11px;white-space:pre-wrap;max-height:60vh;overflow:auto;text-transform:none">${_nvEsc(x.resumo||'')}</pre>`); }
+async function _roboChave(){
+  if(!confirm('Gerar a chave do robô? Se já havia uma, a antiga para de funcionar (o robô precisa ser religado com o comando novo).')) return;
+  let j; try{ j=await _nvFetch('/robo/chave',{method:'POST',body:{}}); }catch(e){ return toast(e.message,'error'); }
+  const cmd=`powershell -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol='Tls12'; iwr https://www.pinkpoafinanceiro.com.br/robo/robo_pedidos.ps1 -OutFile $env:TEMP\\robo_pedidos.ps1 -UseBasicParsing; & $env:TEMP\\robo_pedidos.ps1 -Instalar -Token ${j.chave}"`;
+  openModal('🔑 Ligar o robô ao sistema', `<div style="font-size:13px;text-transform:none">
+      <ol style="padding-left:18px;line-height:1.7"><li>No <b>computador do robô</b> (onde fica o Audience), abra o <b>PowerShell</b>.</li>
+      <li>Cole o comando abaixo e aperte <b>Enter</b>. Ele grava a chave em C:\PINKPOA\robo.token e agenda a consulta a cada 10 min.</li>
+      <li>Volte aqui: em até 10 min o quadro mostra <b>● ligado</b>.</li></ol>
+      <textarea id="robo-cmd" class="form-control" style="font-family:monospace;font-size:11px;height:110px" readonly>${_nvEsc(cmd)}</textarea>
+      <div style="font-size:11.5px;color:#b45309;margin-top:6px">A chave aparece só agora — o sistema guarda apenas uma marca dela. Ela só serve para o robô ver e responder os pedidos.</div></div>`,
+    `<button class="btn btn-secondary" onclick="closeModal();_roboCarregar()">Fechar</button><button class="btn btn-primary" onclick="const t=document.getElementById('robo-cmd');t.select();navigator.clipboard&&navigator.clipboard.writeText(t.value);toast('Comando copiado')">📋 Copiar comando</button>`);
+}
 function renderImportacao() {
-  if(window._impAutoRodando && CURRENT_PAGE!=='importacao') return;   // v262: rodando em segundo plano não troca a tela atual
+  if(window._impAutoRodando && CURRENT_PAGE!=='importacao') return;
+  setTimeout(_roboCarregar, 50);   // v262: rodando em segundo plano não troca a tela atual
   document.getElementById('content').innerHTML = `
+    <div id="robo-card" style="background:var(--white);border:2px solid #1d6fb8;border-radius:var(--radius);padding:14px 16px;margin-bottom:16px;text-transform:none">🤖 Robô do Audience — consultando…</div>
     ${_scanCardHtml()}
     ${(()=>{ try{ return _situacaoBasesHtml(); }catch(e){ console.warn('situação', e); return ''; } })()}
     <div style="background:var(--white);border:2px solid var(--pink);border-radius:var(--radius);padding:16px;margin-bottom:20px">
@@ -13399,7 +13441,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.428","2026-12-03 13:00","Importação › situação das bases: mostra a data em que o arquivo foi GERADO (a do zip do Audience) e avisa ⚠ quando o arquivo importado é antigo — o robô usou um zip velho porque o Audience não gerou um novo"],
+const ALTERACOES=[["2.14.429","2026-12-03 15:00","🤖 Robô do Audience pelo sistema (Importação): botão Gerar agora (rotina do dia ou completo), o robô confere os pedidos a cada 10 min, gera e importa sozinho; mostra se o robô está ligado e o log de cada geração"],
+  ["2.14.428","2026-12-03 13:00","Importação › situação das bases: mostra a data em que o arquivo foi GERADO (a do zip do Audience) e avisa ⚠ quando o arquivo importado é antigo — o robô usou um zip velho porque o Audience não gerou um novo"],
   ["2.14.427","2026-12-03 12:00","Contas a Pagar direto do ERP pelo FinPro (RM FASHION e RK): botão ☁ Atualizar pelo ERP e atualização sozinha ao abrir o sistema (a cada 3 h) — alimenta o Contas a Pagar e o fechamento sem subir o ERP_PGTO"],
   ["2.14.426","2026-12-03 10:00","cartão: ⚖ Recebidos — competência x caixa (mês da venda x mês em que o dinheiro entrou), com recebido, a receber, % recebido, quanto do caixa veio de meses anteriores, líquido ou bruto e Excel"],
   ["2.14.425","2026-12-03 18:30","💳 Cartão: saldo a sacar da conta Pagar.me no fim do mês anterior (pelas movimentações: entradas, saques, taxas) com botão para lançar na lista de Bancos do fechamento; cancelamentos — quadro dos últimos 60 dias e coluna Cancelado no mês no quadro do ano"],["2.14.424","2026-12-03 17:55","💳 Cartão de crédito: 📆 Buscar o ano inteiro no Pagar.me (parcelas pagas desde 01/01) e quadro do ano mês a mês — vendas, vendido, recebido líquido, taxas e estornos; o histórico lido fica guardado e a busca automática só relê o mês anterior e o atual"],["2.14.423","2026-12-03 17:30","💳 Painel Cartão de crédito (Financeiro): a receber líquido/bruto, taxas, estornos, prazo médio, saldo na conta Pagar.me, a receber por mês, próximos 15 dias, vendas por dia e parcelamento — tudo pela API, sem subir arquivo. Busca na API nova (cursor) com as parcelas a receber + as pagas desde o mês anterior; cada parcela guarda a data da venda, e a venda feita depois do corte não entra no fechamento"],["2.14.422","2026-12-03 16:50","Pagar.me pela API: líquido do estorno com a taxa devolvida certa (v4 manda valor e taxa negativos); proteção — se a chave trouxer bem menos parcelas a receber do que a carteira do arquivo, não substitui e avisa"],["2.14.421","2026-12-03 16:30","Pagar.me: aceita também a chave da API antiga (ak_live_, painel company.pagar.me) — o servidor (v9.3) traduz para a v4; manual atualizado"],["2.14.420","2026-12-03 16:00","Pagar.me (Stone) pela API: em Configurações › 💳 Pagar.me o administrador grava a chave secreta (fica criptografada no servidor, só consulta); o cartão (parcelas a receber, estornos, líquido/bruto) vem direto da API — botão ⬇ Cartão pela API em Contas a Receber e sozinho a cada 30 min; manual atualizado"],["2.14.419","2026-12-03 15:20","Extrato bancário direto do banco (FinPro) sozinho: 1 min depois de entrar e a cada 30 min busca o que falta de cada conta marcada — o último lançamento agora é contado por conta (antes uma conta atrasada só recebia os últimos dias); conta sem extrato busca desde 01/01; o extrato sai do robô do Audience"],["2.14.418","2026-12-03 14:55","Robô do Audience: clientes (vp4151ex), representantes (vp4251ex) e naturezas (vp1251ex) entram na rotina do dia — antes só eram gerados no completo e ficavam com data antiga; manual atualizado"],["2.14.417","2026-12-03 14:40","Robô do Audience: depois de gerar, o PinkPoa importa a pasta C:\\PINKPOA\\EXPORT — se o Chrome ainda não liberou a pasta aparece uma faixa no topo com o botão Liberar a pasta e importar (escolher Permitir em todas as visitas); programa que não abre tenta de novo (2 vezes na hora e 1 no fim); manual atualizado"],["2.14.416","2026-12-02 11:22","Robô do Audience: espera até 3 min a conexão com a Verup e responde Sim ao aviso de Problemas de conexão (até 3 vezes); manual com os dois erros novos (sem conexão e Audience fechando depois da senha)"],
