@@ -92,10 +92,14 @@ function AbrePrograma($p) {
   $t = Achar 'VerUP*'; if (-not $t) { throw 'Janela principal do Audience não encontrada.' }
   [PkWin]::ShowWindow([PkWin]::Janelas()[$t], 3) | Out-Null   # maximiza
   Ativa $t | Out-Null
-  Clica 1343 208
-  $ws.SendKeys("{HOME}+{END}$p~"); Start-Sleep 4
-  $j = Achar "$p*"; if (-not $j) { Print $p; throw "A tela do $p não abriu." }
-  return $j
+  # até 2 tentativas: logo depois do login o Audience às vezes ainda não aceita o primeiro programa
+  for ($tent = 1; $tent -le 2; $tent++) {
+    Ativa $t | Out-Null
+    Clica 1343 208
+    $ws.SendKeys("{HOME}+{END}$p~")
+    for ($k = 0; $k -lt 12; $k++) { Start-Sleep 1; $j = Achar "$p*"; if ($j) { return $j } }
+  }
+  Print $p; throw "A tela do $p não abriu."
 }
 function TemF9($titulo) {
   # telas de seleção/datas têm o botão "F9=Ok"; a tela de andamento (processando) não tem
@@ -193,7 +197,7 @@ function CopiaComissoes($a, $b) {
 }
 
 # ---------- execução ----------
-$erros = 0
+$erros = 0; $falhou = @()
 try {
   Log '===== início'
   if (-not (Achar 'VerUP*')) { & 'C:\PINKPOA\login_audience.ps1' }
@@ -205,12 +209,21 @@ try {
       if ($p -eq 'vp4254ex') { $a = GeraComissoes 1; $b = GeraComissoes 2; CopiaComissoes $a $b }
       else { GeraSimples $p }
     } catch {
-      $erros++; Log "ERRO $p : $($_.Exception.Message)"
+      $erros++; $falhou += $p; Log "ERRO $p : $($_.Exception.Message)"
       # fecha só telas paradas (com F9=Ok); nunca mexe em tela processando
       foreach ($t in (Titulos | Where-Object { $_ -like 'vp*' -and $_ -notlike 'VerUP*' -and (TemF9 $_) })) { if (Ativa $t) { $ws.SendKeys('{ESC}'); Start-Sleep 1 } }
       # espera a tela de andamento de outro programa acabar (até 15 min) antes de seguir
       for ($k = 0; $k -lt 180 -and (Titulos | Where-Object { $_ -like 'vp*' -and $_ -notlike 'VerUP*' -and -not (TemF9 $_) }); $k++) { Start-Sleep 5 }
     }
+  }
+  # quem falhou ganha mais uma chance no fim (ex.: o primeiro programa logo depois do login)
+  foreach ($p in @($falhou)) {
+    try {
+      Log "tentando de novo: $p"
+      if ($p -eq 'vp4254ex') { $a = GeraComissoes 1; $b = GeraComissoes 2; CopiaComissoes $a $b }
+      else { GeraSimples $p }
+      $erros--; Log "OK na segunda tentativa: $p"
+    } catch { Log "ERRO de novo $p : $($_.Exception.Message)" }
   }
   FechaViewer
   Copia

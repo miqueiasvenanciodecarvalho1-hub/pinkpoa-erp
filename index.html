@@ -566,7 +566,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.416</span>
+      ">v2.14.417</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -7639,9 +7639,33 @@ setTimeout(_impAutoAgendar, 5000);
     await new Promise(r=>setTimeout(r,15000));                    // deixa terminar a conferência com o servidor
     toast('Robô do Audience: lendo a pasta e importando os arquivos novos…');
     await _impAutoRodar(true);
-    const c=_impAutoCfg(); toast('Robô do Audience: '+(c.res||'concluído'), /erro|sem pasta|aguardando/.test(c.res||'')?'error':undefined);
+    const c=_impAutoCfg();
+    if(/sem pasta|aguardando/.test(c.res||'')) return _impRoboFaixa(/sem pasta/.test(c.res));
+    toast('Robô do Audience: '+(c.res||'concluído'), /erro/.test(c.res||'')?'error':undefined);
   }, 10000);
 })();
+// v2.14.417: o navegador só lê a pasta com um clique da pessoa — quando o robô abre o app e a pasta não está liberada,
+// mostra uma faixa fixa no topo com um botão. No Chrome, escolhendo "Permitir em todas as visitas", as próximas rodadas importam sozinhas.
+function _impRoboFaixa(semPasta){
+  document.getElementById('imp-robo-faixa')?.remove();
+  const d=document.createElement('div'); d.id='imp-robo-faixa';
+  d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#7c3aed;color:#fff;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;box-shadow:0 2px 10px rgba(0,0,0,.25);font-size:14px';
+  d.innerHTML=`<b>🤖 O robô do Audience gerou arquivos novos em C:\\PINKPOA\\EXPORT.</b>
+    <span>${semPasta?'Conecte essa pasta uma vez para o PinkPoa importar.':'O navegador pede um clique para ler a pasta.'} Na pergunta do Chrome escolha <b>“Permitir em todas as visitas”</b> — assim as próximas vezes importam sozinhas.</span>
+    <button class="btn btn-primary" style="background:#fff;color:#7c3aed;border:0;font-weight:800" onclick="_impRoboLiberar(${semPasta?1:0})">📂 ${semPasta?'Conectar a pasta e importar':'Liberar a pasta e importar'}</button>
+    <button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="this.parentNode.remove()">depois</button>`;
+  document.body.appendChild(d);
+}
+async function _impRoboLiberar(semPasta){
+  try{
+    if(semPasta || !_pastaHandle){ await conectarPasta(); }
+    else if((await _pastaHandle.requestPermission({mode:'read'}))!=='granted'){ return toast('Sem permissão para ler a pasta','error'); }
+    document.getElementById('imp-robo-faixa')?.remove();
+    toast('Robô do Audience: lendo a pasta e importando os arquivos novos…');
+    await _impAutoRodar(true);
+    const c=_impAutoCfg(); toast('Robô do Audience: '+(c.res||'concluído'), /erro|sem pasta|aguardando/.test(c.res||'')?'error':undefined);
+  }catch(e){ toast('Não consegui ler a pasta: '+(e.message||e),'error'); }
+}
 function _impAutoHtml(){
   const c=_impAutoCfg(), h=t=>t?new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
   const ops=[[0,'Desligada'],[30,'a cada 30 min'],[60,'a cada 1 hora'],[120,'a cada 2 horas'],[240,'a cada 4 horas'],[480,'a cada 8 horas']];
@@ -12858,6 +12882,7 @@ function cardRoboAudience(){
       (o mesmo que <b>Importação → ⚡ Importar tudo</b>) e salva no servidor.</p>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12.5px;margin:10px 0">
         <span class="badge badge-blue">1 · Audience gera os .zip</span>→<span class="badge badge-blue">2 · robô copia para EXPORT</span>→<span class="badge badge-blue">3 · abre o app com #importar</span>→<span class="badge badge-green">4 · app importa e salva no servidor</span></div>
+        <div style="font-size:12px;color:var(--gray-5);margin:4px 0 8px">Passo 3/4 no Chrome: se a pasta ainda não estiver liberada, aparece uma <b>faixa roxa no topo</b> com o botão <b>📂 Liberar a pasta e importar</b>. Clique e escolha <b>“Permitir em todas as visitas”</b> — feito uma vez, as próximas rodadas importam sozinhas. Programa que falhar (ex.: o primeiro logo depois do login) ganha mais uma tentativa no fim.</div>
       ${sec('📅 Rotina diária — programas e filtros', tab(['Programa','Arquivos para o app','Período','Por quê'],[
         [cod('vp1252ex'),'vpfatu1, vpfatu2 (faturamento)','01/01 do ano atual até hoje','o app soma as notas pela chave — as de anos anteriores continuam na base'],
         [cod('vp1352ex'),'vpdpcl1, vpdpcl2 (contas a receber e baixas)','<b>completo</b> (sem filtro)','é a foto da carteira: o arquivo mais novo substitui o anterior; filtrar por data apagaria títulos antigos ainda em aberto'],
@@ -12937,7 +12962,8 @@ function cardRoboAudience(){
       ${sec('▶️ Rodar à mão', `<p style="margin:0 0 6px"><b>Sem máquina virtual (sem custo): você aciona quando não estiver usando o computador</b> — no almoço ou ao sair. Na Área de Trabalho ficam os atalhos <b>"PinkPoa · Rodar robô (rotina do dia)"</b> (faturamento, contas a receber, comissões, matérias-primas; ~20 min) e <b>"PinkPoa · Rodar robô (completo)"</b> (todos, inclusive o vp3577ex de peças; ~40 min). Ao clicar aparece um aviso com 15 s para cancelar; depois o robô usa mouse e teclado — não mexa até o aviso de "Pronto". Os arquivos vão para ${cod('C:\PINKPOA\EXPORT')} e o PinkPoa abre para importar. Criar os atalhos de novo: ${cod('powershell -ExecutionPolicy Bypass -File C:\PINKPOA\rodar_agora.ps1 -CriarAtalhos')} (o instalador já cria).</p>Na máquina virtual (ou por comando), PowerShell:${bloco('powershell -ExecutionPolicy Bypass -File C:\\PINKPOA\\gerar_tudo.ps1               # rotina diária\npowershell -ExecutionPolicy Bypass -File C:\\PINKPOA\\gerar_tudo.ps1 -Completo     # todos os programas\npowershell -ExecutionPolicy Bypass -File C:\\PINKPOA\\gerar_tudo.ps1 -Somente vp1352ex')}
         Leva de 10 a 20 minutos (o vp3577ex sozinho ~8 min). Não mexer no mouse/teclado da máquina virtual enquanto roda.`)}
       ${sec('🛠️ Quando algo falha', tab(['Sintoma','O que fazer'],[
-        ['Esta tela mostra "sem pasta conectada" ou "aguardando autorização"','No Chrome da máquina virtual: Importação → Conectar pasta (ou Varrer novamente uma vez) e marcar "Permitir em todas as visitas".'],
+        ['Esta tela mostra "sem pasta conectada" ou "aguardando autorização"','Clique no botão da faixa roxa do topo (📂 Liberar/Conectar a pasta e importar) — ou Importação → Conectar pasta / Varrer novamente — e marque "Permitir em todas as visitas" no Chrome.'],
+        ['ERRO vpXXXXex : A tela do vpXXXXex não abriu','O Audience ainda não aceitou o programa (comum no primeiro, logo depois do login). O robô tenta 2 vezes na hora e mais uma no fim; se continuar, rode só ele: gerar_tudo.ps1 -Somente vpXXXXex.'],
         ['A importação não rodou e o app pediu login','O login vale 7 dias: entrar de novo no Chrome da máquina virtual.'],
         ['No log: "A tela do vpXXXX não abriu"','O Audience estava fechado, minimizado ou com outra janela por cima. Ver o print em '+cod('C:\\PINKPOA\\logs')+'; fechar avisos abertos e rodar de novo.'],
         ['No log: "O zip do vpXXXX não apareceu"','O Audience parou numa tela inesperada (aviso novo da Verup, por exemplo). Ver o print, responder a tela à mão e rodar '+cod('-Somente vpXXXX')+'.'],
@@ -13079,7 +13105,7 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.416","2026-12-02 11:22","Robô do Audience: espera até 3 min a conexão com a Verup e responde Sim ao aviso de Problemas de conexão (até 3 vezes); manual com os dois erros novos (sem conexão e Audience fechando depois da senha)"],
+const ALTERACOES=[["2.14.417","2026-12-03 14:40","Robô do Audience: depois de gerar, o PinkPoa importa a pasta C:\\PINKPOA\\EXPORT — se o Chrome ainda não liberou a pasta aparece uma faixa no topo com o botão Liberar a pasta e importar (escolher Permitir em todas as visitas); programa que não abre tenta de novo (2 vezes na hora e 1 no fim); manual atualizado"],["2.14.416","2026-12-02 11:22","Robô do Audience: espera até 3 min a conexão com a Verup e responde Sim ao aviso de Problemas de conexão (até 3 vezes); manual com os dois erros novos (sem conexão e Audience fechando depois da senha)"],
   ["2.14.415","2026-12-01 11:26","Robô do Audience sem custo: atalhos na Área de Trabalho para rodar quando você não estiver usando o computador (rotina do dia ou completo, com aviso e 15 s para cancelar); instalador cria os atalhos e o agendamento fica opcional"],
   ["2.14.414","2026-11-30 21:31","Compras: botões ⬇ XML e 📄 DANFE em cada nota (lista e detalhe), buscados no FinPro na hora — o sistema guarda só as informações; detalhe mostra pedido, coleção e observações da nota"],
   ["2.14.413","2026-11-29 22:32","Compras: clicar num fornecedor do Top fornecedores abre as compras dele por coleção"],
