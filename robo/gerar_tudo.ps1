@@ -202,6 +202,8 @@ try {
   Log '===== início'
   if (-not (Achar 'VerUP*')) { & 'C:\PINKPOA\login_audience.ps1' }
   if (-not (Achar 'VerUP*')) { throw 'Não consegui entrar no Audience.' }
+  # com powershell -File a lista chega como um texto só ("vp4151ex,vp4251ex"): separa por vírgula/espaço
+  if ($Somente) { $Somente = @($Somente -split '[,; ]+' | Where-Object { $_ }) }
   $lista = if ($Somente) { $Somente } elseif ($Completo) { $simples + 'vp4254ex' } else { $diario }
   Log "programas: $($lista -join ', ')"
   foreach ($p in $lista) {
