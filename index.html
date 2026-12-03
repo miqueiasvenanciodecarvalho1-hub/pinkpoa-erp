@@ -567,7 +567,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.427</span>
+      ">v2.14.428</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -6956,7 +6956,7 @@ function _registrarImportados(lista, tipoKey){
   const em=new Date().toISOString();
   lista.forEach(a=>{ if(a && a.hash){ const ant=DB.arquivos_importados[a.hash]||{};
     const tipos=Object.assign({}, ant.tipos||(ant.tipo?{[ant.tipo]:ant.em}:{}), {[tipoKey]:em});
-    DB.arquivos_importados[a.hash]={ nome:a.nome, tipo:tipoKey, tipos, slot:a.slot||'', em, tamanho:a.tamanho||0 }; } });
+    DB.arquivos_importados[a.hash]={ nome:a.nome, tipo:tipoKey, tipos, slot:a.slot||'', em, tamanho:a.tamanho||0, gerado:a.lastMod?new Date(a.lastMod).toISOString():(ant.gerado||'') }; } });   // v2.14.428: data do arquivo (o robô grava a do zip)
   const ks=Object.keys(DB.arquivos_importados);       // guarda os 1000 mais recentes
   if(ks.length>1000) ks.sort((x,y)=>String(DB.arquivos_importados[x].em).localeCompare(String(DB.arquivos_importados[y].em)))
     .slice(0,ks.length-1000).forEach(k=>delete DB.arquivos_importados[k]);
@@ -7299,12 +7299,12 @@ async function importarTipoAuto(tipoKey, silencioso) {
 // ═══════════ v2.14.350: SITUAÇÃO DAS BASES — o que foi lido, o que faltou e ATÉ QUE DATA cada base está atualizada ═══════════
 function _sitMax(arr, fn){ let m=''; (arr||[]).forEach(x=>{ const v=String(fn(x)||''); if(v && v>m) m=v; }); return m; }
 function _sitUltImport(tipos){
-  const recs=Object.values(DB.arquivos_importados||{}); let em='', nomes=[];
+  const recs=Object.values(DB.arquivos_importados||{}); let em='', nomes=[], gerado='';
   recs.forEach(r=>{ const ts=r.tipos?Object.entries(r.tipos):[[r.tipo, r.em]];
     ts.forEach(([t,e])=>{ if(!tipos.includes(t) || !e) return; if(e>em) em=e; }); });
   if(em){ const lim=new Date(new Date(em).getTime()-10*60000).toISOString();
-    recs.forEach(r=>{ const ts=r.tipos?Object.entries(r.tipos):[[r.tipo, r.em]]; if(ts.some(([t,e])=>tipos.includes(t) && e && e>=lim)) nomes.push(r.nome); }); }
-  return {em, nomes:[...new Set(nomes)]};
+    recs.forEach(r=>{ const ts=r.tipos?Object.entries(r.tipos):[[r.tipo, r.em]]; if(ts.some(([t,e])=>tipos.includes(t) && e && e>=lim)){ nomes.push(r.nome); if(r.gerado && (!gerado || r.gerado<gerado)) gerado=r.gerado; } }); }
+  return {em, nomes:[...new Set(nomes)], gerado};
 }
 function _situacaoBases(){
   const hoje=new Date().toISOString().slice(0,10);
@@ -7329,7 +7329,7 @@ function _situacaoBases(){
     {b:'📋 Naturezas', t:['naturezas'], n:(DB.naturezas||[]).length},
     {b:'📊 Balanço gerencial', t:['balanco_ger'], n:Object.keys(DB.balanco_ger||{}).length, ate:'', campo:'mês', det:Object.keys(bg).sort().map(e=>e+' até '+_evMesNome(bg[e])).join(' · ')},
   ];
-  L.forEach(x=>{ const u=_sitUltImport(x.t); x.em=u.em; x.nomes=u.nomes;
+  L.forEach(x=>{ const u=_sitUltImport(x.t); x.em=u.em; x.nomes=u.nomes; x.gerado=u.gerado;
     if(x.ate && !x.mes){ x.dias=dias(x.ate); } x.atrasado = x.diario && x.dias!=null && x.dias>4; x.vazio=!x.n; });
   return L;
 }
@@ -7353,7 +7353,7 @@ function _situacaoBasesHtml(compacto){
       <td style="padding:4px 6px;font-weight:600;white-space:nowrap">${x.b}</td>
       <td style="padding:4px 6px;text-align:right;color:var(--gray-5)">${x.n?x.n.toLocaleString('pt-BR'):'<span style="color:#c0392b">vazio</span>'}</td>
       <td style="padding:4px 6px;white-space:nowrap;font-weight:700;color:${x.atrasado?'#b9770e':'inherit'}">${x.campo?`${fmtAte(x)} <span style="font-weight:400;color:var(--gray-5);font-size:11px">(${x.campo})</span>`:'—'}${x.atrasado?` <span style="font-size:11px">· ${x.dias} dias atrás</span>`:''}</td>
-      <td style="padding:4px 6px;white-space:nowrap;font-size:11.5px">${x.em?new Date(x.em).toLocaleString('pt-BR'):'—'}</td>
+      <td style="padding:4px 6px;white-space:nowrap;font-size:11.5px">${x.em?new Date(x.em).toLocaleString('pt-BR'):'—'}${x.gerado?(()=>{ const vel=x.em && (new Date(x.em)-new Date(x.gerado))>20*3600*1000; return `<div style="font-size:10.5px;color:${vel?'#b45309;font-weight:700':'var(--gray-5)'}" title="Data do próprio arquivo (o robô do Audience grava a data do zip gerado)">${vel?'⚠ ':''}arquivo gerado em ${new Date(x.gerado).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}${vel?' — antigo: o Audience não gerou um novo':''}</div>`; })():''}</td>
       <td style="padding:4px 6px;font-size:11px;color:var(--gray-5)">${esc(x.det||x.arq||(x.nomes||[]).slice(0,4).join(', '))}${!x.det&&!x.arq&&(x.nomes||[]).length>4?' …':''}</td></tr>`).join('');
   return `<div class="card" style="margin-bottom:20px"><div class="card-header"><h2>📋 Situação das bases</h2>
       <span style="font-size:12px;color:var(--gray-5)">até que data cada base está atualizada · em amarelo: mais de 4 dias sem dado novo</span></div>
@@ -13399,7 +13399,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.427","2026-12-03 12:00","Contas a Pagar direto do ERP pelo FinPro (RM FASHION e RK): botão ☁ Atualizar pelo ERP e atualização sozinha ao abrir o sistema (a cada 3 h) — alimenta o Contas a Pagar e o fechamento sem subir o ERP_PGTO"],
+const ALTERACOES=[["2.14.428","2026-12-03 13:00","Importação › situação das bases: mostra a data em que o arquivo foi GERADO (a do zip do Audience) e avisa ⚠ quando o arquivo importado é antigo — o robô usou um zip velho porque o Audience não gerou um novo"],
+  ["2.14.427","2026-12-03 12:00","Contas a Pagar direto do ERP pelo FinPro (RM FASHION e RK): botão ☁ Atualizar pelo ERP e atualização sozinha ao abrir o sistema (a cada 3 h) — alimenta o Contas a Pagar e o fechamento sem subir o ERP_PGTO"],
   ["2.14.426","2026-12-03 10:00","cartão: ⚖ Recebidos — competência x caixa (mês da venda x mês em que o dinheiro entrou), com recebido, a receber, % recebido, quanto do caixa veio de meses anteriores, líquido ou bruto e Excel"],
   ["2.14.425","2026-12-03 18:30","💳 Cartão: saldo a sacar da conta Pagar.me no fim do mês anterior (pelas movimentações: entradas, saques, taxas) com botão para lançar na lista de Bancos do fechamento; cancelamentos — quadro dos últimos 60 dias e coluna Cancelado no mês no quadro do ano"],["2.14.424","2026-12-03 17:55","💳 Cartão de crédito: 📆 Buscar o ano inteiro no Pagar.me (parcelas pagas desde 01/01) e quadro do ano mês a mês — vendas, vendido, recebido líquido, taxas e estornos; o histórico lido fica guardado e a busca automática só relê o mês anterior e o atual"],["2.14.423","2026-12-03 17:30","💳 Painel Cartão de crédito (Financeiro): a receber líquido/bruto, taxas, estornos, prazo médio, saldo na conta Pagar.me, a receber por mês, próximos 15 dias, vendas por dia e parcelamento — tudo pela API, sem subir arquivo. Busca na API nova (cursor) com as parcelas a receber + as pagas desde o mês anterior; cada parcela guarda a data da venda, e a venda feita depois do corte não entra no fechamento"],["2.14.422","2026-12-03 16:50","Pagar.me pela API: líquido do estorno com a taxa devolvida certa (v4 manda valor e taxa negativos); proteção — se a chave trouxer bem menos parcelas a receber do que a carteira do arquivo, não substitui e avisa"],["2.14.421","2026-12-03 16:30","Pagar.me: aceita também a chave da API antiga (ak_live_, painel company.pagar.me) — o servidor (v9.3) traduz para a v4; manual atualizado"],["2.14.420","2026-12-03 16:00","Pagar.me (Stone) pela API: em Configurações › 💳 Pagar.me o administrador grava a chave secreta (fica criptografada no servidor, só consulta); o cartão (parcelas a receber, estornos, líquido/bruto) vem direto da API — botão ⬇ Cartão pela API em Contas a Receber e sozinho a cada 30 min; manual atualizado"],["2.14.419","2026-12-03 15:20","Extrato bancário direto do banco (FinPro) sozinho: 1 min depois de entrar e a cada 30 min busca o que falta de cada conta marcada — o último lançamento agora é contado por conta (antes uma conta atrasada só recebia os últimos dias); conta sem extrato busca desde 01/01; o extrato sai do robô do Audience"],["2.14.418","2026-12-03 14:55","Robô do Audience: clientes (vp4151ex), representantes (vp4251ex) e naturezas (vp1251ex) entram na rotina do dia — antes só eram gerados no completo e ficavam com data antiga; manual atualizado"],["2.14.417","2026-12-03 14:40","Robô do Audience: depois de gerar, o PinkPoa importa a pasta C:\\PINKPOA\\EXPORT — se o Chrome ainda não liberou a pasta aparece uma faixa no topo com o botão Liberar a pasta e importar (escolher Permitir em todas as visitas); programa que não abre tenta de novo (2 vezes na hora e 1 no fim); manual atualizado"],["2.14.416","2026-12-02 11:22","Robô do Audience: espera até 3 min a conexão com a Verup e responde Sim ao aviso de Problemas de conexão (até 3 vezes); manual com os dois erros novos (sem conexão e Audience fechando depois da senha)"],
   ["2.14.415","2026-12-01 11:26","Robô do Audience sem custo: atalhos na Área de Trabalho para rodar quando você não estiver usando o computador (rotina do dia ou completo, com aviso e 15 s para cancelar); instalador cria os atalhos e o agendamento fica opcional"],
