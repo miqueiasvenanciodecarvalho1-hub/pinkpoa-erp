@@ -1,4 +1,6 @@
-﻿# PinkPoa — robô do Audience: consulta os PEDIDOS do sistema ("🤖 Gerar agora") a cada 10 min.
+﻿# PinkPoa — robô do Audience: só gera quando pedido pelo sistema ou no horário definido pelo administrador (o servidor cria o pedido no horário). Fica ESCUTANDO os pedidos do sistema ("🤖 Gerar agora" / "Buscar marcados") e começa em segundos.
+# v2.14.435: a tarefa agendada (a cada 10 min) só garante que a escuta esteja ligada; a escuta pergunta ao sistema sem parar
+# (o sistema segura a pergunta até 25 s e responde na hora em que chega um pedido).
 # Baixado de https://www.pinkpoafinanceiro.com.br/robo/ (manual: app > Importação > 🤖 Robô do Audience).
 # Instalar (uma vez, no computador do robô; o comando pronto, com a chave, aparece no app):
 #   powershell -ExecutionPolicy Bypass -File robo_pedidos.ps1 -Instalar -Token rb_...
@@ -17,8 +19,9 @@ if ($Instalar) {
   $cmd = "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$pasta\robo_pedidos.ps1`""
   schtasks /Create /TN $tarefa /SC MINUTE /MO 10 /IT /F /TR $cmd | Out-Host
   Write-Host ''
-  Write-Host 'Pronto: o robô vai consultar os pedidos do sistema a cada 10 minutos (com o Windows ligado e o usuário logado).'
-  Write-Host "Testar agora: schtasks /Run /TN `"$tarefa`""
+  Write-Host 'Pronto: o robô fica escutando os pedidos do sistema e começa em segundos (a tarefa religa a escuta a cada 10 min, com o Windows ligado e o usuário logado).'
+  schtasks /Run /TN $tarefa | Out-Null   # liga a escuta agora (não gera nada: só espera um pedido do sistema)
+  Write-Host 'Escuta ligada. O robô só gera quando alguém pedir pelo sistema.'
   exit 0
 }
 
@@ -27,27 +30,45 @@ $tk = (Get-Content $tkf -Raw).Trim(); $h = @{ 'X-Robo-Token' = $tk }
 $logs = Join-Path $pasta 'logs'; New-Item -ItemType Directory -Force $logs | Out-Null
 function Log($m) { Add-Content (Join-Path $logs 'pedidos.log') ('{0:yyyy-MM-dd HH:mm:ss} {1}' -f (Get-Date), $m) -Encoding UTF8 }
 
-# já tem uma geração rodando (agendada ou pelo atalho)? só dá sinal de vida
-$rodando = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*gerar_tudo.ps1*' }).Count -gt 0
-$oc = if ($rodando) { 1 } else { 0 }
-try { $r = Invoke-RestMethod -Uri ("$api/robo/pedido?pc={0}&ocupado={1}" -f $env:COMPUTERNAME, $oc) -Headers $h -TimeoutSec 120 }
-catch { Log ("sem resposta do sistema: " + $_.Exception.Message); exit 0 }
-if (-not $r.pedido) { exit 0 }
+# ---------- escuta: uma só por computador ----------
+$mx = New-Object System.Threading.Mutex($false, 'Global\PinkPoaRoboEscuta')
+if (-not $mx.WaitOne(0)) { exit 0 }   # já tem uma escuta ligada
+Log 'escuta ligada'
+$pc = $env:COMPUTERNAME
+function Rodando { @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*gerar_tudo.ps1*' }).Count -gt 0 }
+function Perguntar($espera, $oc) { Invoke-RestMethod -Uri ("$api/robo/pedido?pc={0}&ocupado={1}&espera={2}" -f $pc, $oc, $espera) -Headers $h -TimeoutSec 60 }
+$falhas = 0
+while ($true) {
+  try {
+    # geração rodando (pelo atalho)? só dá sinal de vida, sem pegar pedido
+    if (Rodando) { Perguntar 0 1 | Out-Null; Start-Sleep 30; continue }
+    $r = Perguntar 25 0; $falhas = 0
+  } catch {
+    $falhas++; if ($falhas -eq 1 -or $falhas % 30 -eq 0) { Log ("sem resposta do sistema: " + $_.Exception.Message) }
+    Start-Sleep ([Math]::Min(60, 5 * $falhas)); continue
+  }
+  if (-not $r.pedido) { continue }
 
-$p = $r.pedido; Log ("pedido {0} ({1}) — gerando" -f $p.id, $p.tipo)
-$a = "-NoProfile -ExecutionPolicy Bypass -File `"$pasta\gerar_tudo.ps1`""; if ($p.tipo -eq 'completo') { $a += ' -Completo' }
-# v2.14.433: "somente" = só os programas marcados no app (o sistema já validou: vpNNNNxx separados por vírgula)
-if ($p.tipo -eq 'somente') {
-  $progs = @(([string]$p.programas) -split ',' | Where-Object { $_ -match '^vp\d{4}[a-z]{2}$' })
-  if (-not $progs.Count) { Log "pedido $($p.id) sem programa válido"; exit 0 }
-  $a += ' -Importar -Somente ' + ($progs -join ',')
+  $p = $r.pedido; Log ("pedido {0} ({1}) — gerando" -f $p.id, $p.tipo)
+  $a = "-NoProfile -ExecutionPolicy Bypass -File `"$pasta\gerar_tudo.ps1`""; if ($p.tipo -eq 'completo') { $a += ' -Completo' }
+  # "somente" = só os programas marcados no app (o sistema já validou: vpNNNNxx separados por vírgula)
+  if ($p.tipo -eq 'somente') {
+    $progs = @(([string]$p.programas) -split ',' | Where-Object { $_ -match '^vp\d{4}[a-z]{2}$' })
+    if ($progs.Count) { $a += ' -Importar -Somente ' + ($progs -join ',') } else { $a = $null; Log "pedido $($p.id) sem programa válido" }
+  }
+  $ok = $false
+  if ($a) {
+    try {
+      $proc = Start-Process powershell.exe -ArgumentList $a -PassThru -WindowStyle Minimized
+      # enquanto gera, continua dando sinal de vida (o app mostra "gerando agora")
+      while (-not $proc.HasExited) { try { Perguntar 0 1 | Out-Null } catch { }; Start-Sleep 60 }
+      $proc.WaitForExit(); $ok = ($proc.ExitCode -eq 0)
+    } catch { Log ("não abriu o gerar_tudo: " + $_.Exception.Message) }
+  }
+  $lf = Join-Path $logs ((Get-Date -Format 'yyyy-MM-dd') + '.log'); $cauda = ''
+  if (Test-Path $lf) { $cauda = (Get-Content $lf -Tail 60 -Encoding UTF8) -join "`n" }
+  $body = @{ id = $p.id; ok = $ok; resumo = $cauda } | ConvertTo-Json -Compress
+  try { Invoke-RestMethod -Uri "$api/robo/resultado" -Method Post -Headers $h -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 120 | Out-Null }
+  catch { Log ("não consegui devolver o resultado: " + $_.Exception.Message) }
+  Log ("pedido {0} terminado: {1}" -f $p.id, $(if ($ok) { 'OK' } else { 'ERRO' }))
 }
-$ok = $false
-try { $proc = Start-Process powershell.exe -ArgumentList $a -Wait -PassThru -WindowStyle Minimized; $ok = ($proc.ExitCode -eq 0) }
-catch { Log ("não abriu o gerar_tudo: " + $_.Exception.Message) }
-$lf = Join-Path $logs ((Get-Date -Format 'yyyy-MM-dd') + '.log'); $cauda = ''
-if (Test-Path $lf) { $cauda = (Get-Content $lf -Tail 60 -Encoding UTF8) -join "`n" }
-$body = @{ id = $p.id; ok = $ok; resumo = $cauda } | ConvertTo-Json -Compress
-try { Invoke-RestMethod -Uri "$api/robo/resultado" -Method Post -Headers $h -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 120 | Out-Null }
-catch { Log ("não consegui devolver o resultado: " + $_.Exception.Message) }
-Log ("pedido {0} terminado: {1}" -f $p.id, $(if ($ok) { 'OK' } else { 'ERRO' }))

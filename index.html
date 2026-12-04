@@ -567,7 +567,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.434</span>
+      ">v2.14.435</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -7397,7 +7397,7 @@ function _roboSelConta(){ const b=document.getElementById('rb-btn'); if(!b) retu
   b.disabled=!l.length; b.textContent=`🤖 Buscar ${l.length} programa(s)`; b.title=l.join(', '); }
 async function _roboPedirMarcados(){
   const l=_roboMarcados(); if(!l.length) return toast('Marque ao menos uma base ou digite um código (ex.: vp1234ex)','error');
-  try{ await _nvFetch('/robo/pedido',{method:'POST',body:{tipo:'somente', programas:l}}); toast(`🤖 Pedido enviado: ${l.join(', ')} — o robô começa em até 10 min`); }
+  try{ await _nvFetch('/robo/pedido',{method:'POST',body:{tipo:'somente', programas:l}}); toast(`🤖 Pedido enviado: ${l.join(', ')} — o robô começa em segundos`); }
   catch(e){ return toast(e.message,'error'); }
   document.querySelectorAll('.rb-sel').forEach(c=>c.checked=false); const x=document.getElementById('rb-extra'); if(x) x.value=''; _roboSelConta();
   if(typeof _roboCarregar==='function') _roboCarregar();
@@ -7734,7 +7734,7 @@ async function _roboCarregar(){
   const minV=j.visto_em?(new Date(j.agora)-new Date(j.visto_em))/60000:1e9, vivo=minV<=25;
   const dt=v=>v?new Date(v).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
   const fila=(j.pedidos||[]).find(x=>x.status==='pendente'||x.status==='rodando');
-  const st=x=>x.status==='ok'?'✅ concluído':x.status==='erro'?'❌ deu erro':x.status==='rodando'?'⏳ gerando no Audience…':x.status==='cancelado'?'cancelado':'🕒 na fila (o robô pega em até 10 min)';
+  const st=x=>x.status==='ok'?'✅ concluído':x.status==='erro'?'❌ deu erro':x.status==='rodando'?'⏳ gerando no Audience…':x.status==='cancelado'?'cancelado':'🕒 na fila (o robô começa em segundos)';
   el.innerHTML=`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <div style="font-weight:800;font-size:15px">🤖 Robô do Audience</div>
       ${!j.ligado?'<span class="badge badge-amber">ainda não ligado ao sistema</span>':vivo?`<span class="badge badge-green">● ligado — sinal ${ha(j.visto_em)}${j.pc?' · '+_nvEsc(j.pc):''}${j.ocupado?' · gerando agora':''}</span>`:`<span class="badge badge-red">● sem sinal ${j.visto_em?ha(j.visto_em):'ainda'} — computador desligado, Windows bloqueado ou robô parado</span>`}
@@ -7742,13 +7742,37 @@ async function _roboCarregar(){
         ${j.pode&&j.ligado?(fila?`<button class="btn btn-secondary btn-sm" onclick="_roboCancelar()" ${fila.status==='rodando'?'disabled':''}>Cancelar pedido</button>`:`<button class="btn btn-primary btn-sm" style="background:#1d6fb8;border-color:#1d6fb8" onclick="_roboPedir('rotina')">🤖 Gerar agora (rotina do dia)</button><button class="btn btn-secondary btn-sm" onclick="_roboPedir('completo')">Completo (~40 min)</button>`):''}
         ${_ehAdmin()?`<button class="btn btn-secondary btn-sm" onclick="_roboChave()">🔑 ${j.ligado?'Religar / trocar a chave':'Ligar o robô ao sistema'}</button>`:''}
         <button class="btn btn-secondary btn-sm" onclick="_roboCarregar()">↻</button></div></div>
-    <div style="font-size:12px;color:var(--gray-5);margin-top:6px">Rotina do dia = faturamento, contas a receber, comissões, <b>matérias-primas</b>, clientes, representantes e naturezas. O robô confere os pedidos a cada 10 min, gera no Audience (~20 min), copia para C:\PINKPOA\EXPORT e abre o sistema com #importar — a importação é automática. Precisa do computador ligado e do Windows desbloqueado. <b>Só algumas bases?</b> Em 📋 Situação das bases, marque as caixinhas (ou digite outro código do Audience, ex.: vp1234ex) e clique em 🤖 Buscar — o robô gera só esses.</div>
+    <div style="font-size:12px;color:var(--gray-5);margin-top:6px">Rotina do dia = faturamento, contas a receber, comissões, <b>matérias-primas</b>, clientes, representantes e naturezas. O robô <b>só gera quando alguém pede ou no horário marcado pelo administrador</b>: começa em segundos, gera no Audience (~20 min), copia para C:\PINKPOA\EXPORT e abre o sistema com #importar — a importação é automática. Precisa do computador ligado e do Windows desbloqueado. <b>Só algumas bases?</b> Em 📋 Situação das bases, marque as caixinhas (ou digite outro código do Audience, ex.: vp1234ex) e clique em 🤖 Buscar — o robô gera só esses.</div>
+    ${(()=>{ const a=j.agenda, DS=['dom','seg','ter','qua','qui','sex','sáb'];
+      const txt=a&&a.ativo&&(a.horarios||[]).length?`⏰ Horários automáticos: <b>${a.horarios.join(', ')}</b> · ${(a.dias||[]).length&&a.dias.length<7?a.dias.map(d=>DS[d]).join(', '):'todos os dias'} · ${a.tipo==='completo'?'completo':a.tipo==='somente'?'só '+_nvEsc((a.programas||[]).join(', ')):'rotina do dia'}${a.por?` <span style="color:var(--gray-5)">(definido por ${_nvEsc(a.por)})</span>`:''}`:'⏰ Sem horário automático — o robô só gera quando alguém pede.';
+      return `<div style="margin-top:6px;font-size:12.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>${txt}</span>${_ehAdmin()?`<button class="btn btn-secondary btn-sm" onclick="_roboAgendaAbrir()">⏰ Definir horários</button>`:''}</div>`; })()}
     ${(j.pedidos||[]).length?`<div style="margin-top:8px;max-height:220px;overflow:auto"><table style="width:100%;font-size:12px"><thead><tr><th>Pedido</th><th>Por</th><th>Tipo</th><th>Situação</th><th>Início</th><th>Fim</th><th></th></tr></thead><tbody>
-      ${j.pedidos.map(x=>`<tr${x.status==='erro'?' style="background:#fff5f5"':''}><td>${dt(x.pedido_em)}</td><td>${_nvEsc(x.pedido_por||'')}</td><td>${x.tipo==='completo'?'completo':x.tipo==='somente'?'só '+_nvEsc(String(x.programas||'').replace(/,/g,', ')):'rotina do dia'}</td><td>${st(x)}</td><td>${dt(x.inicio)}</td><td>${dt(x.fim)}</td>
+      ${j.pedidos.map(x=>`<tr${x.status==='erro'?' style="background:#fff5f5"':''}><td>${dt(x.pedido_em)}</td><td>${/^horário/.test(x.pedido_por||'')?'⏰ ':''}${_nvEsc(x.pedido_por||'')}</td><td>${x.tipo==='completo'?'completo':x.tipo==='somente'?'só '+_nvEsc(String(x.programas||'').replace(/,/g,', ')):'rotina do dia'}</td><td>${st(x)}</td><td>${dt(x.inicio)}</td><td>${dt(x.fim)}</td>
         <td>${x.resumo?`<button class="btn btn-secondary btn-sm" onclick="_roboLog(${x.id})">ver log</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:''}`;
   if(fila && CURRENT_PAGE==='importacao'){ clearTimeout(window._roboT); window._roboT=setTimeout(_roboCarregar, 60000); }
 }
-async function _roboPedir(tipo){ try{ await _nvFetch('/robo/pedido',{method:'POST',body:{tipo}}); toast('🤖 Pedido enviado — o robô começa em até 10 min'); }catch(e){ toast(e.message,'error'); } _roboCarregar(); }
+// v2.14.435: horários do administrador — o servidor cria o pedido no horário (o robô precisa estar ligado e escutando)
+function _roboAgendaAbrir(){
+  const a=((window._roboEstado||{}).agenda)||{}, DS=['dom','seg','ter','qua','qui','sex','sáb'], dias=(a.dias&&a.dias.length)?a.dias:[1,2,3,4,5];
+  openModal('⏰ Horários automáticos do robô', `<div style="font-size:13px;text-transform:none">
+      <label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="ra-ativo" ${a.ativo?'checked':''}> Ligar os horários automáticos</label>
+      <div style="margin-top:10px">Horários (HH:MM, separados por vírgula)<input id="ra-hor" class="form-control" value="${_nvEsc((a.horarios||['07:00']).join(', '))}" placeholder="07:00, 12:30"></div>
+      <div style="margin-top:10px">Dias<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px">${DS.map((d,i)=>`<label><input type="checkbox" class="ra-dia" value="${i}" ${dias.includes(i)?'checked':''}> ${d}</label>`).join('')}</div></div>
+      <div style="margin-top:10px">O que gerar<select id="ra-tipo" class="form-control" onchange="document.getElementById('ra-prog-w').style.display=this.value==='somente'?'':'none'">
+        <option value="rotina" ${a.tipo!=='completo'&&a.tipo!=='somente'?'selected':''}>Rotina do dia</option><option value="completo" ${a.tipo==='completo'?'selected':''}>Completo (~40 min)</option><option value="somente" ${a.tipo==='somente'?'selected':''}>Só estes programas</option></select></div>
+      <div id="ra-prog-w" style="margin-top:10px;${a.tipo==='somente'?'':'display:none'}">Programas<input id="ra-prog" class="form-control" value="${_nvEsc((a.programas||[]).join(', '))}" placeholder="vp1252ex, vp3353ex"></div>
+      <div style="font-size:11.5px;color:var(--gray-5);margin-top:10px">O robô usa o mouse e o teclado: escolha horários em que ninguém usa o computador do Audience. Se o computador estiver desligado no horário, ele gera assim que voltar (até 1 h depois); passou disso, espera o próximo horário.</div></div>`,
+    `<button class="btn btn-secondary" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="_roboAgendaSalvar()">Salvar</button>`);
+}
+async function _roboAgendaSalvar(){
+  const b={ ativo:document.getElementById('ra-ativo').checked,
+    horarios:document.getElementById('ra-hor').value.split(/[\s,;]+/).map(h=>h.trim()).filter(Boolean).map(h=>/^\d{1,2}$/.test(h)?h.padStart(2,'0')+':00':h.replace(/^(\d):/,'0$1:')),
+    dias:[...document.querySelectorAll('.ra-dia:checked')].map(c=>+c.value), tipo:document.getElementById('ra-tipo').value,
+    programas:(document.getElementById('ra-prog').value||'').toLowerCase().split(/[\s,;]+/).filter(Boolean) };
+  try{ await _nvFetch('/robo/agenda',{method:'POST',body:b}); toast(b.ativo?`⏰ Horários salvos: ${b.horarios.join(', ')}`:'⏰ Horários automáticos desligados'); closeModal(); _roboCarregar(); }
+  catch(e){ toast(e.message,'error'); }
+}
+async function _roboPedir(tipo){ try{ await _nvFetch('/robo/pedido',{method:'POST',body:{tipo}}); toast('🤖 Pedido enviado — o robô começa em segundos'); }catch(e){ toast(e.message,'error'); } _roboCarregar(); }
 async function _roboCancelar(){ try{ await _nvFetch('/robo/cancelar',{method:'POST',body:{}}); toast('Pedido cancelado'); }catch(e){ toast(e.message,'error'); } _roboCarregar(); }
 function _roboLog(id){ const x=((window._roboEstado||{}).pedidos||[]).find(p=>p.id===id); if(!x) return;
   openModal('Log do robô — pedido de '+new Date(x.pedido_em).toLocaleString('pt-BR'), `<pre style="font-size:11px;white-space:pre-wrap;max-height:60vh;overflow:auto;text-transform:none">${_nvEsc(x.resumo||'')}</pre>`); }
@@ -7758,8 +7782,8 @@ async function _roboChave(){
   const cmd=`powershell -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol='Tls12'; iwr https://www.pinkpoafinanceiro.com.br/robo/robo_pedidos.ps1 -OutFile $env:TEMP\\robo_pedidos.ps1 -UseBasicParsing; & $env:TEMP\\robo_pedidos.ps1 -Instalar -Token ${j.chave}"`;
   openModal('🔑 Ligar o robô ao sistema', `<div style="font-size:13px;text-transform:none">
       <ol style="padding-left:18px;line-height:1.7"><li>No <b>computador do robô</b> (onde fica o Audience), abra o <b>PowerShell</b>.</li>
-      <li>Cole o comando abaixo e aperte <b>Enter</b>. Ele grava a chave em C:\PINKPOA\robo.token e agenda a consulta a cada 10 min.</li>
-      <li>Volte aqui: em até 10 min o quadro mostra <b>● ligado</b>.</li></ol>
+      <li>Cole o comando abaixo e aperte <b>Enter</b>. Ele grava a chave em C:\PINKPOA\robo.token e liga a escuta (o robô só gera quando alguém pedir ou no horário do administrador).</li>
+      <li>Volte aqui: em alguns segundos o quadro mostra <b>● ligado</b>.</li></ol>
       <textarea id="robo-cmd" class="form-control" style="font-family:monospace;font-size:11px;height:110px" readonly>${_nvEsc(cmd)}</textarea>
       <div style="font-size:11.5px;color:#b45309;margin-top:6px">A chave aparece só agora — o sistema guarda apenas uma marca dela. Ela só serve para o robô ver e responder os pedidos.</div></div>`,
     `<button class="btn btn-secondary" onclick="closeModal();_roboCarregar()">Fechar</button><button class="btn btn-primary" onclick="const t=document.getElementById('robo-cmd');t.select();navigator.clipboard&&navigator.clipboard.writeText(t.value);toast('Comando copiado')">📋 Copiar comando</button>`);
@@ -13480,7 +13504,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.434","2026-12-04 10:30","Situação das bases: quando o arquivo novo vem igual ao já importado, mostra \"✔ conferido em … — igual ao Audience\" e tira o aviso amarelo (ex.: matérias-primas sem movimento novo desde 06/11)"],
+const ALTERACOES=[["2.14.435","2026-12-04 11:00","🤖 Robô do Audience: só gera quando alguém pede ou no horário que o administrador definir (⏰ Definir horários); começa em segundos depois do pedido (antes: até 10 min) e dá sinal durante a geração"],
+["2.14.434","2026-12-04 10:30","Situação das bases: quando o arquivo novo vem igual ao já importado, mostra \"✔ conferido em … — igual ao Audience\" e tira o aviso amarelo (ex.: matérias-primas sem movimento novo desde 06/11)"],
 ["2.14.433","2026-12-04 10:00","🤖 Situação das bases: marque as bases (ou digite outro código do Audience, ex.: vp1234ex) e o robô busca só esses programas e importa sozinho"],
 ["2.14.432","2026-12-04 09:30","Contas a Pagar voltou a mostrar os títulos: a atualização pelo ERP (FinPro) marcava cancelado=\"0\" e a tela escondia tudo como cancelado"],
 ["2.14.431","2026-12-04 09:00","🤖 Robô do Audience mais firme: tela presa fecha com ESC (o X fechava o Audience inteiro), o login responde Sim ao \"interromper seu processo?\" da sessão que caiu, espera o aviso vpwait sumir e o vp4254ex confere o F9 da 1.ª tela"],
