@@ -157,7 +157,7 @@ function EsperaZip($p, $ini, [switch]$AjudaF9, [string]$Ext = 'zip') {
       Start-Sleep 3; return $z
     }
     $tit = Titulos
-    $doProg = $tit | Where-Object { $_ -like "$p*" -or $_ -like 'vpdatas*' -or $_ -like 'vpsel*' -or $_ -like 'vpregix*' }
+    $doProg = $tit | Where-Object { $_ -like "$p*" -or $_ -like 'vpdatas*' -or $_ -like 'vpsel*' -or $_ -like 'vptbprec*' -or $_ -like 'vpregix*' }   # vptbprec = tabela de custo do vp3752 (1 = CUSTO, já vem preenchida)
     if (-not $doProg) { $nada += 5 } else { $nada = 0 }
     $comF9 = $doProg | Where-Object { $_ -notlike 'vpregix*' -and (TemF9 $_) } | Select-Object -First 1
     if ($comF9) { $parada += 5 } else { $parada = 0 }
