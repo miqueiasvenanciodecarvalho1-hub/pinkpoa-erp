@@ -567,7 +567,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.438</span>
+      ">v2.14.439</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -10395,7 +10395,17 @@ async function bapiAtualizarSaldos(ate){
   const sel=_bapiContas().filter(c=>c.usar); if(!sel.length){ toast('Marque as contas em 🔌 Integração bancária','error'); return; }
   const d0=new Date(ate+'T12:00'); d0.setDate(d0.getDate()-10); const de=d0.toISOString().slice(0,10);
   const j=await _bapiGet('/bancos/saldos',{de, ate}); const arr=_bapiArr(j);
-  const lista=_lerBancos(); let n=0;
+  const lista=_lerBancos(); let n=0, nCob=0, vCob=0;
+  // v2.14.439: COBRANÇA D+1 — boleto pago no dia do fechamento cai na conta no dia útil seguinte ("LIQUIDACAO DE COBRANCA").
+  // Para o fechamento ele já é saldo do dia: soma a liquidação de cobrança do 1º dia com lançamento depois da data.
+  const cobD1={};
+  try{ const d1=new Date(ate+'T12:00'); d1.setDate(d1.getDate()+1); const d5=new Date(ate+'T12:00'); d5.setDate(d5.getDate()+5);
+    for(const c of sel){ const ex=await _bapiGet('/bancos/extratos',{de:d1.toISOString().slice(0,10), ate:d5.toISOString().slice(0,10), contaId:c.id, limite:500});
+      const L=_bapiArr(ex).filter(l=>!_bp(l,'contaId') || String(_bp(l,'contaId'))===c.id); if(!L.length) continue;
+      const dia=L.map(l=>String(_bp(l,'data')).slice(0,10)).filter(Boolean).sort()[0];
+      const v=L.filter(l=>String(_bp(l,'data')).slice(0,10)===dia && /LIQUIDACAO DE COBRANCA/i.test(String(_bp(l,'historico','descricao'))) && (Number(_bp(l,'valor'))||0)>0)
+               .reduce((t,l)=>t+(Number(_bp(l,'valor'))||0),0);
+      if(v) cobD1[c.id]={v:+v.toFixed(2), dia}; } }catch(e){ console.warn('cobrança D+1', e); }
   sel.forEach(c=>{
     const doC=arr.filter(s=>String(_bp(s,'contaId','id','conta_id'))===c.id || (String(_bp(s,'conta'))===c.ct && String(_bp(s,'agencia'))===c.ag));
     let saldo=null, dt='';
@@ -10403,13 +10413,14 @@ async function bapiAtualizarSaldos(ate){
       dias.forEach(x=>{ const d=String(_bp(x,'data','date')).slice(0,10); if(d && d<=ate && d>=dt){ dt=d; saldo=Number(_bp(x,'saldo','valor'))||0; } });
       if(saldo==null){ const d=String(_bp(s,'data','dataSaldo','atualizadoEm')).slice(0,10); const v=_bp(s,'saldo','ultimoSaldo','valor'); if(v!==''){ saldo=Number(v)||0; dt=d; } } });
     if(saldo==null) return;
+    if(cobD1[c.id]){ saldo+=cobD1[c.id].v; nCob++; vCob+=cobD1[c.id].v; }
     const nome=(c.nome||(_bapiNomeBanco(c.banco,c.cod)+' '+c.ag+'/'+c.ct)).toUpperCase();
     const i=lista.findIndex(b=>String(b.nome||'').toUpperCase()===nome);
     if(i>=0) lista[i].valor=+saldo.toFixed(2); else lista.push({nome, valor:+saldo.toFixed(2)}); n++;
   });
   lista.sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt-BR')); _salvarBancos(lista);
   try{ _asAgendar(); }catch(e){}
-  toast(n?`🔌 ${n} saldo(s) atualizado(s) até ${fmtDate(ate)} na lista de Bancos`:'A API não devolveu saldo para as contas marcadas', n?'success':'error');
+  toast(n?`🔌 ${n} saldo(s) atualizado(s) até ${fmtDate(ate)} na lista de Bancos${nCob?` · com a cobrança D+1 (boletos pagos no dia, creditados no dia útil seguinte): R$ ${vCob.toLocaleString('pt-BR',{minimumFractionDigits:2})}`:''}`:'A API não devolveu saldo para as contas marcadas', n?'success':'error');
 }
 // depois da importação: busca o que falta desde o último lançamento (silencioso)
 // v2.14.419: o último lançamento é contado POR CONTA — antes era o mais novo de todas, e uma conta atrasada
@@ -13360,6 +13371,7 @@ function cardRoboAudience(){
         </ol>
         <p style="margin:8px 0 4px"><b>Qual conta:</b> a chave tem de ser da conta onde caem as vendas no cartão — na R.M. Fashion é a conta da <b>API nova (sk_…)</b>, recebedor R.M. FASHION (60.705.616). A conta antiga (ak_live_…, recebedor R.K.) só tem PIX e cartão até jul/2025. Se a chave for de outra conta, o sistema avisa e <b>não</b> troca a carteira.</p>
         <p style="margin:0 0 4px"><b>💳 Painel Cartão de crédito</b> (menu Financeiro): <b>↩ Cancelamentos por mês</b> (clique no mês para ver as vendas canceladas); <b>📆 Buscar o ano inteiro</b> (pagas desde 01/01, 1–3 min, fica guardado) e o quadro do ano mês a mês (vendas, vendido, recebido líquido, taxas, estornos); a receber líquido e bruto, taxas, estornos a descontar, prazo médio, recebido no mês, saldo na conta Pagar.me, a receber por mês, próximos 15 dias, vendas por dia (30 dias) e parcelamento — botão <b>↻ Atualizar agora</b>. Não precisa mais baixar o "Extrato de Recebíveis" e subir.</p>
+        <p style="margin:0 0 4px"><b>Saldos dos bancos no fechamento:</b> pela API, o saldo do dia <b>+ a cobrança D+1</b> (a "LIQUIDACAO DE COBRANCA" do dia útil seguinte são boletos pagos no dia do fechamento). O <b>Itaú</b> não tem API: lançar o saldo à mão na lista de Bancos (Posição de fechamento).</p>
         <p style="margin:0 0 4px"><b>Saldo a sacar:</b> o painel lê as movimentações da conta Pagar.me (entradas, saques, taxas) e mostra o <b>saldo a sacar no fim do mês anterior</b> — botão <b>→ Lançar nos Bancos do fechamento</b> grava como "PAGAR.ME (A SACAR)" na lista de Bancos (entra na posição financeira e no balanço gerencial). Ex.: 30/11/2026 = R$ 256.657,63, sacado em 03/12. <b>Cancelamentos:</b> quadro dos últimos 60 dias e coluna "Cancelado no mês" no ano.</p>
         <p style="margin:0 0 4px"><b>Fechamento:</b> lê as parcelas a receber + as pagas desde o 1º dia do mês anterior e guarda a <b>data da venda</b> de cada parcela: venda feita depois da data de corte não entra (ex.: vendas de dezembro ficam fora do fechamento de 30/11) e o que foi pago depois do corte volta como a receber naquele dia.</p>
         <div style="font-size:12px;color:var(--gray-5);margin-top:6px">Busca as parcelas com pagamento de 120 dias atrás até 2 anos à frente e monta a carteira do cartão do mesmo jeito do arquivo (estornos abatidos, valor líquido ou bruto pela escolha salva). Roda sozinho a cada 30 min com o sistema aberto. Cada consulta aparece em Configurações › 📡 Conexões (rota "pagarme …"). Servidor: ${cod('pinkpoa-api')} v9.2+ (rotas ${cod('/pagarme/config')} e ${cod('/pagarme/api')}).</div>`)}
@@ -13509,7 +13521,7 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.438","2026-12-04 09:00","💳 Cartão de crédito: cancelamentos agrupados por mês (vendas, parcelas e valor estornado), clique no mês para ver as transações"],["2.14.437","2026-12-04 14:45","🏦 Saldo mês a mês: nos meses antes da posição do FinPro, a linha ↳ aplicações conta só as aplicações já feitas até o fim daquele mês (o fundo aplicado em 10/11 não aparece mais em setembro e outubro)"],
+const ALTERACOES=[["2.14.439","2026-12-04 12:30","🏦 Saldos do fechamento pela API: soma a cobrança D+1 (liquidação de cobrança do dia útil seguinte = boletos pagos no dia do fechamento). Itaú segue manual até ter API"],["2.14.438","2026-12-04 09:00","💳 Cartão de crédito: cancelamentos agrupados por mês (vendas, parcelas e valor estornado), clique no mês para ver as transações"],["2.14.437","2026-12-04 14:45","🏦 Saldo mês a mês: nos meses antes da posição do FinPro, a linha ↳ aplicações conta só as aplicações já feitas até o fim daquele mês (o fundo aplicado em 10/11 não aparece mais em setembro e outubro)"],
   ["2.14.436","2026-12-04 13:30","🏦 Banco › Saldo mês a mês: saldo corrigido — o FinPro manda a aplicação automática (Invest Fácil/ContaMax) dentro do disponível e a tela somava as duas vezes (por isso a conta corrente repetia 648 mil). Agora fechamento = disponível + aplicações (CDB, fundos) cadastradas no FinPro › 📈 Aplicações, a mesma conta do FinPro; linhas ↳ conta corrente, ↳ aplicação automática e ↳ aplicações (FinPro)"],
   ["2.14.435","2026-12-04 11:00","🤖 Robô do Audience: só gera quando alguém pede ou no horário que o administrador definir (⏰ Definir horários); começa em segundos depois do pedido (antes: até 10 min) e dá sinal durante a geração"],
 ["2.14.434","2026-12-04 10:30","Situação das bases: quando o arquivo novo vem igual ao já importado, mostra \"✔ conferido em … — igual ao Audience\" e tira o aviso amarelo (ex.: matérias-primas sem movimento novo desde 06/11)"],
