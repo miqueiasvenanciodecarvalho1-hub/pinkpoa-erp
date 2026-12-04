@@ -221,6 +221,27 @@ function Copia {
   }
   Log "EXTRAS atualizado: $(($zips.Keys | Sort-Object) -join ', ')"
 }
+# ---------- foto do fechamento (estoques) ----------
+# O 3577 (produto acabado) e o 3353 (matérias-primas) só dão o estoque DO DIA em que rodam.
+# Na 1ª rodada de cada mês (de preferência no dia 1º) o robô roda também o vp3577ex e o vp3556ex (preços/custos)
+# e guarda uma cópia fixa em C:\PINKPOA\FOTOS\fechamento_AAAA-MM (AAAA-MM = mês que fechou).
+$fotos   = 'C:\PINKPOA\FOTOS'
+$mesFech = (Get-Date).AddMonths(-1).ToString('yyyy-MM')
+$dirFoto = Join-Path $fotos "fechamento_$mesFech"
+$fotoArq = 'vp3577ex.csv','vpmate1.csv','vpmate2.csv','vpmate3.csv','vpmate6.csv','vpprod1.csv','vpprod4.csv'
+function FotoMes {
+  if (Test-Path (Join-Path $dirFoto 'vp3577ex.csv')) { return }
+  $hoje = (Get-Date).Date; $falta = @()
+  foreach ($n in $fotoArq) { $f = Join-Path $destino $n; if (-not (Test-Path $f) -or (Get-Item $f).LastWriteTime -lt $hoje) { $falta += $n } }
+  if ($falta -contains 'vp3577ex.csv' -or $falta -contains 'vpmate3.csv') { Log "FOTO do fechamento $mesFech NÃO tirada (arquivo de hoje faltando: $($falta -join ', ')) — tenta na próxima rodada"; return }
+  New-Item -ItemType Directory -Force $dirFoto | Out-Null
+  foreach ($n in $fotoArq) { $f = Join-Path $destino $n; if (Test-Path $f) { Copy-Item $f (Join-Path $dirFoto $n) -Force } }
+  $txt = "Foto do estoque para o fechamento de $mesFech`r`nTirada em $(Get-Date -Format 'dd/MM/yyyy HH:mm') (posição do Audience nesse momento).`r`n" +
+         "vp3577ex = produto acabado (região Estoques/Reservas x preço de custo) · vpmate* = matérias-primas (vp3353ex) · vpprod* = produtos e preços (vp3556ex)`r`n" +
+         $(if ($falta.Count) { "Sem arquivo do dia: $($falta -join ', ')`r`n" } else { '' })
+  [IO.File]::WriteAllText((Join-Path $dirFoto 'LEIA.txt'), $txt, [Text.Encoding]::UTF8)
+  Log "FOTO do fechamento $mesFech guardada em $dirFoto"
+}
 function CopiaComissoes($a, $b) {
   # mesmo padrão do copiar_comissoes.ps1: vp42541a/b_<mês anterior>.csv
   $comp = (Get-Date).AddMonths(-1).ToString('yyyy-MM')
@@ -247,6 +268,8 @@ try {
   # com powershell -File a lista chega como um texto só ("vp4151ex,vp4251ex"): separa por vírgula/espaço
   if ($Somente) { $Somente = @($Somente -split '[,; ]+' | Where-Object { $_ }) }
   $lista = if ($Somente) { $Somente } elseif ($Completo) { $simples + 'vp4254ex' } else { $diario }
+  # 1ª rodada do mês: entra o produto acabado e os preços para a foto do fechamento
+  if (-not $Somente -and -not $Completo -and -not (Test-Path (Join-Path $dirFoto 'vp3577ex.csv'))) { $lista = @($lista) + 'vp3577ex','vp3556ex' | Select-Object -Unique; Log "1ª rodada de $((Get-Date).ToString('MM/yyyy')): inclui vp3577ex e vp3556ex para a foto do fechamento $mesFech" }
   Log "programas: $($lista -join ', ')"
   foreach ($p in $lista) {
     try {
@@ -279,6 +302,7 @@ try {
   if ($falhou.Count) { Log "FICOU DE FORA (3 tentativas): $($falhou -join ', ')" }
   FechaViewer
   Copia
+  try { FotoMes } catch { Log "ERRO na foto do fechamento: $($_.Exception.Message)" }
   # aciona o PinkPoa: o app (v2.14.375+) com #importar varre a pasta conectada (C:\PINKPOA\EXPORT) e importa o que for novo
   if (-not $Somente -or $Importar) {
     Start-Process 'https://www.pinkpoafinanceiro.com.br/#importar'
