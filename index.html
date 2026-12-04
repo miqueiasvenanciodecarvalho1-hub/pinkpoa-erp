@@ -567,7 +567,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.443</span>
+      ">v2.14.444</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -4224,8 +4224,16 @@ function toggleNatDropdown(e) {
 // ===== POSIÇÃO DE CONTAS A RECEBER (fechamento, formato RM Fashion 1/2/Consolidado) =====
 const BANCOS_KEY='pinkpoa_bancos';
 // v2.14.440: banco marcado "fora do saldo" (fora:true) fica cadastrado com o valor, mas não soma no fechamento
-function _lerBancos(todos){ let a; try{ a=JSON.parse(localStorage.getItem(BANCOS_KEY)||'[]'); }catch(e){ a=[]; } return todos?a:a.filter(b=>!b.fora); }
-function _salvarBancos(arr){ try{ localStorage.setItem(BANCOS_KEY, JSON.stringify(arr||[])); }catch(e){} }
+// v2.14.444: SALDOS DOS BANCOS POR MÊS — cada fechamento tem os saldos do último dia do mês (outubro = 31/10, novembro = 30/11).
+// Chave pinkpoa_bancos_m_AAAA-MM; a lista "geral" antiga vale como a do último mês fechado (migra sozinha).
+function _bcoMes(mes){ return String(mes || window._posMes || (typeof _posMesPadrao==='function'?_posMesPadrao():'')).slice(0,7); }
+function _bcoKey(mes){ return BANCOS_KEY+'_m_'+_bcoMes(mes); }
+function _lerBancos(todos, mes){ let a=null; try{ const t=localStorage.getItem(_bcoKey(mes)); if(t!=null) a=JSON.parse(t); }catch(e){}
+  if(a==null){ const m=_bcoMes(mes), pad=typeof _posMesPadrao==='function'?_posMesPadrao():'';
+    if(!m || m===pad){ try{ a=JSON.parse(localStorage.getItem(BANCOS_KEY)||'[]'); }catch(e){ a=[]; } } else a=[]; }
+  a=Array.isArray(a)?a:[]; return todos?a:a.filter(b=>!b.fora); }
+function _salvarBancos(arr, mes){ try{ const m=_bcoMes(mes); localStorage.setItem(_bcoKey(m), JSON.stringify(arr||[]));
+  if(typeof _posMesPadrao!=='function' || m===_posMesPadrao()) localStorage.setItem(BANCOS_KEY, JSON.stringify(arr||[])); }catch(e){} }
 
 // mapa empresa -> filiais. Ajustável; padrão: RM Fashion 1 = filiais 1 e 3 (RK + P.Entrega), RM Fashion 2 = filial 2.
 function _empresaFiliais(emp){
@@ -5140,7 +5148,7 @@ function modalPosReceber(){
       </div>
     </div>
     <div style="padding:10px 12px;background:var(--gray-1);border-radius:8px;margin-bottom:10px">
-      <div style="font-weight:700;margin-bottom:6px">Bancos (saldos — informe manualmente)</div>
+      <div style="font-weight:700;margin-bottom:6px">Bancos — saldos em ${(()=>{ const [y,m]=String(window._posMes||'').split('-').map(Number); return y?new Date(y,m,0).toLocaleDateString('pt-BR'):'—'; })()} <span style="font-weight:400;font-size:11.5px;color:var(--gray-5)">(cada mês tem os seus saldos)</span></div>
       <div id="bancos-lista">${(bancos.length?bancos:[{nome:'BRADESCO RM FASHION',valor:0},{nome:'SANTANDER RM FASHION',valor:0}]).map((b,i)=>`
         <div class="bco-linha" style="display:flex;gap:8px;margin-bottom:4px">
           <input class="form-control bco-nome" style="flex:1;text-transform:uppercase" value="${b.nome||''}" placeholder="Banco (ex.: ITAÚ RM FASHION)">
@@ -5215,7 +5223,7 @@ function _evolDados(emp, mes){
   const semTitulo=r2(N.emitLiq - titV);                 // faturado que não virou duplicata (cartão, à vista, e-commerce…)
   const resid=r2(dif + semTitulo + outV);               // o que sobra depois das explicações
   // bancos: saldos informados; se não houver, o último saldo do extrato até o fim do mês
-  let bancos=(_lerBancos()||[]).filter(b=>n(b.valor)).map(b=>({nome:b.nome, v:r2(n(b.valor)), fonte:'informado'}));
+  let bancos=(_lerBancos(false, mes)||[]).filter(b=>n(b.valor)).map(b=>({nome:b.nome, v:r2(n(b.valor)), fonte:'informado'}));
   if(!bancos.length && (DB.extrato_banco||[]).length){
     const u={}; (DB.extrato_banco||[]).forEach(m=>{ if(m.data>fim.corte) return; const k=_extContaDe(m); if(!u[k] || m.data>=u[k].data) u[k]=m; });
     bancos=Object.keys(u).sort().map(k=>({nome:k, v:r2(n(u[k].saldo)), fonte:'extrato '+fmtDate(u[k].data)}));
@@ -5471,7 +5479,7 @@ function _bgRecEmp(emp){ try{ return localStorage.getItem('pinkpoa_bg_rec_'+emp)
 // puxa do sistema: bancos, contas a receber (posição) e contas a pagar (posição) do mês
 function _bgPuxar(r, emp, mes){
   r=r||_bgNovo(); r.v=r.v||{}; r.listas=r.listas||{};
-  const b=(_lerBancos()||[]).filter(x=>_bgN(x.valor)).map(x=>({n:String(x.nome||'').toUpperCase(), v:_bgR(_bgN(x.valor))}));
+  const b=(_lerBancos(false, mes)||[]).filter(x=>_bgN(x.valor)).map(x=>({n:String(x.nome||'').toUpperCase(), v:_bgR(_bgN(x.valor))}));
   if(b.length) r.listas.caixa=b.filter(x=>!/PAGAR\.?ME/.test(x.n));
   const pm=b.filter(x=>/PAGAR\.?ME/.test(x.n)); if(pm.length) r.listas.aplic=(r.listas.aplic||[]).filter(x=>!/PAGAR\.?ME/.test(x.n)).concat(pm);
   const re=_bgRecEmp(emp);
@@ -8400,6 +8408,8 @@ function processarClientes(rows) {
 
 function processarRecebiveis(rows) {
   function col(row,...keys){for(const k of keys){const v=row[k]||'';if(String(v).trim())return String(v).trim();}return '';}
+  // v2.14.444: o arquivo de comissões (vp42541a/b) também tem vup-numrdpcl, mas não é a carteira — sem as colunas dc1-* do vpdpcl1, não substitui nada
+  if((rows||[]).length && !Object.keys(rows[0]).some(k=>/^dc1-/.test(k))){ const msg='Arquivo de títulos sem as colunas do vpdpcl1 (dc1-…) — parece o de comissões; os títulos NÃO foram substituídos'; console.warn(msg); try{ toast(msg,'error'); }catch(e){} return {total:0, erros:0, avisos:[msg], ignorado:true}; }
   // Reimportação SUBSTITUI os títulos do vpdpcl1/seed (evita duplicar); preserva o cartão (Pagar.me)
   // Guarda as BAIXAS já conhecidas (vlbx/dtbx do vpdpcl2/vpbanc3) — sem isso o vpdpcl1 apagaria o histórico de recebimento
   const _bx={}; let _bxN=0;
@@ -10201,9 +10211,9 @@ function _pmCxExcel(){ if(typeof XLSX==='undefined') return toast('Excel indispo
 function _pmSaldoEm(d){ const D=_pmApiDados(); if(!D || !D.saldo || D.saldo.disp==null || !D.ops || d<D.ops.desde) return null;
   return +(D.saldo.disp - D.ops.l.filter(o=>o[0]>d).reduce((t,o)=>t+o[1],0)).toFixed(2); }
 function _pmLancarBancos(d){ const v=_pmSaldoEm(d); if(v==null) return toast('Sem movimentações do Pagar.me até essa data — clique em ↻ Atualizar agora','error');
-  const lista=_lerBancos(true), i=lista.findIndex(b=>/PAGAR\.?ME/i.test(String(b.nome||'')));
+  const lista=_lerBancos(true, d.slice(0,7)), i=lista.findIndex(b=>/PAGAR\.?ME/i.test(String(b.nome||'')));
   if(i>=0) lista[i].valor=v; else lista.push({nome:'PAGAR.ME (A SACAR)', valor:v});
-  lista.sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt-BR')); _salvarBancos(lista); try{ _asAgendar(); }catch(e){}
+  lista.sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt-BR')); _salvarBancos(lista, d.slice(0,7)); try{ _asAgendar(); }catch(e){}
   toast(`Pagar.me ${_rcFmt(v)} (saldo a sacar em ${fmtDate(d)}) lançado na lista de Bancos do fechamento ✅`); if(CURRENT_PAGE==='cartao') renderCartao(); }
 // ═══ v2.14.423: 💳 PAINEL DO CARTÃO DE CRÉDITO — tudo da API do Pagar.me (sem subir arquivo) ═══
 function renderCartao(){
@@ -10244,7 +10254,7 @@ function renderCartao(){
       ${kp('Recebido no mês', f(recMes), 'parcelas pagas em '+nomeMes(mesAt), '#1d6fb8')}
       ${S.disp!=null?kp('Saldo a sacar hoje', f(S.disp), `a liberar ${f(S.aguard||0)}`, '#7c3aed'):''}
       ${(()=>{ const fimAnt=new Date(new Date(hj.slice(0,7)+'-01T12:00')-86400000).toISOString().slice(0,10), v=_pmSaldoEm(fimAnt); if(v==null) return '';
-        const lb=(_lerBancos()||[]).find(b=>/PAGAR\.?ME/i.test(String(b.nome||''))), ok=lb && Math.abs((+lb.valor||0)-v)<0.01;
+        const lb=(_lerBancos(false, fimAnt.slice(0,7))||[]).find(b=>/PAGAR\.?ME/i.test(String(b.nome||''))), ok=lb && Math.abs((+lb.valor||0)-v)<0.01;
         return `<div class="card" style="margin:0;padding:12px 14px;border-left:4px solid #7c3aed"><div style="font-size:11px;color:var(--gray-5);text-transform:uppercase">Saldo a sacar em ${fmtDate(fimAnt)} (fechamento)</div><div style="font-size:20px;font-weight:800;margin-top:2px">${f(v)}</div>
           <div style="font-size:11.5px;margin-top:4px">${ok?'✅ já está na lista de Bancos do fechamento':`<button class="btn btn-secondary btn-sm" onclick="_pmLancarBancos('${fimAnt}')">→ Lançar nos Bancos do fechamento</button>`}</div></div>`; })()}
     </div>
@@ -10422,7 +10432,7 @@ async function bapiAtualizarSaldos(ate){
   const sel=_bapiContas().filter(c=>c.usar); if(!sel.length){ toast('Marque as contas em 🔌 Integração bancária','error'); return; }
   const d0=new Date(ate+'T12:00'); d0.setDate(d0.getDate()-10); const de=d0.toISOString().slice(0,10);
   const j=await _bapiGet('/bancos/saldos',{de, ate}); const arr=_bapiArr(j);
-  const lista=_lerBancos(true); let n=0, nCob=0, vCob=0;
+  const lista=_lerBancos(true, ate.slice(0,7)); let n=0, nCob=0, vCob=0;
   // v2.14.439: COBRANÇA D+1 — boleto pago no dia do fechamento cai na conta no dia útil seguinte ("LIQUIDACAO DE COBRANCA").
   // Para o fechamento ele já é saldo do dia: soma a liquidação de cobrança do 1º dia com lançamento depois da data.
   const cobD1={};
@@ -10445,7 +10455,7 @@ async function bapiAtualizarSaldos(ate){
     const i=lista.findIndex(b=>String(b.nome||'').toUpperCase()===nome);
     if(i>=0) lista[i].valor=+saldo.toFixed(2); else lista.push({nome, valor:+saldo.toFixed(2)}); n++;
   });
-  lista.sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt-BR')); _salvarBancos(lista);
+  lista.sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt-BR')); _salvarBancos(lista, ate.slice(0,7));
   try{ _asAgendar(); }catch(e){}
   toast(n?`🔌 ${n} saldo(s) atualizado(s) até ${fmtDate(ate)} na lista de Bancos${nCob?` · com a cobrança D+1 (boletos pagos no dia, creditados no dia útil seguinte): R$ ${vCob.toLocaleString('pt-BR',{minimumFractionDigits:2})}`:''}`:'A API não devolveu saldo para as contas marcadas', n?'success':'error');
 }
@@ -13399,7 +13409,7 @@ function cardRoboAudience(){
         <p style="margin:8px 0 4px"><b>Qual conta:</b> a chave tem de ser da conta onde caem as vendas no cartão — na R.M. Fashion é a conta da <b>API nova (sk_…)</b>, recebedor R.M. FASHION (60.705.616). A conta antiga (ak_live_…, recebedor R.K.) só tem PIX e cartão até jul/2025. Se a chave for de outra conta, o sistema avisa e <b>não</b> troca a carteira.</p>
         <p style="margin:0 0 4px"><b>💳 Painel Cartão de crédito</b> (menu Financeiro): <b>↩ Cancelamentos por mês</b> (clique no mês para ver as vendas canceladas); <b>📆 Buscar o ano inteiro</b> (pagas desde 01/01, 1–3 min, fica guardado) e o quadro do ano mês a mês (vendas, vendido, recebido líquido, taxas, estornos); a receber líquido e bruto, taxas, estornos a descontar, prazo médio, recebido no mês, saldo na conta Pagar.me, a receber por mês, próximos 15 dias, vendas por dia (30 dias) e parcelamento — botão <b>↻ Atualizar agora</b>. Não precisa mais baixar o "Extrato de Recebíveis" e subir.</p>
         <p style="margin:0 0 4px"><b>Mês do fechamento:</b> a Posição de fechamento abre no <b>último mês fechado</b> (em dezembro, novembro com corte 30/11). Se escolher o mês corrente, o que vence depois de hoje fica em <b>A vencer</b>.</p>
-        <p style="margin:0 0 4px"><b>Saldos dos bancos no fechamento:</b> pela API, o saldo do dia <b>+ a cobrança D+1</b> (a "LIQUIDACAO DE COBRANCA" do dia útil seguinte são boletos pagos no dia do fechamento). O <b>Itaú</b> não tem API: lançar o saldo à mão na lista de Bancos (Posição de fechamento). Marque <b>fora do saldo</b> no banco que deve ficar cadastrado mas não somar no fechamento.</p>
+        <p style="margin:0 0 4px"><b>Saldos dos bancos no fechamento:</b> pela API, o saldo do dia <b>+ a cobrança D+1</b> (a "LIQUIDACAO DE COBRANCA" do dia útil seguinte são boletos pagos no dia do fechamento). O <b>Itaú</b> não tem API: lançar o saldo à mão na lista de Bancos (Posição de fechamento). Marque <b>fora do saldo</b> no banco que deve ficar cadastrado mas não somar no fechamento. <b>Cada mês tem os seus saldos</b>: ao escolher outubro, a lista é a de 31/10; em novembro, a de 30/11.</p>
         <p style="margin:0 0 4px"><b>Saldo a sacar:</b> o painel lê as movimentações da conta Pagar.me (entradas, saques, taxas) e mostra o <b>saldo a sacar no fim do mês anterior</b> — botão <b>→ Lançar nos Bancos do fechamento</b> grava como "PAGAR.ME (A SACAR)" na lista de Bancos (entra na posição financeira e no balanço gerencial). Ex.: 30/11/2026 = R$ 256.657,63, sacado em 03/12. <b>Cancelamentos:</b> quadro dos últimos 60 dias e coluna "Cancelado no mês" no ano.</p>
         <p style="margin:0 0 4px"><b>Fechamento:</b> lê as parcelas a receber + as pagas desde o 1º dia do mês anterior e guarda a <b>data da venda</b> de cada parcela: venda feita depois da data de corte não entra (ex.: vendas de dezembro ficam fora do fechamento de 30/11) e o que foi pago depois do corte volta como a receber naquele dia.</p>
         <div style="font-size:12px;color:var(--gray-5);margin-top:6px">Busca as parcelas com pagamento de 120 dias atrás até 2 anos à frente e monta a carteira do cartão do mesmo jeito do arquivo (estornos abatidos, valor líquido ou bruto pela escolha salva). Roda sozinho a cada 30 min com o sistema aberto. Cada consulta aparece em Configurações › 📡 Conexões (rota "pagarme …"). Servidor: ${cod('pinkpoa-api')} v9.2+ (rotas ${cod('/pagarme/config')} e ${cod('/pagarme/api')}).</div>`)}
@@ -13549,7 +13559,7 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.443","2026-12-04 15:30","📈 Evolução da carteira parte do fechamento TRAVADO do mês anterior (o recalculado hoje perdia os títulos pagos depois do corte); 🔁 baixas financeiras: o arquivo de comissões vp42541b não substitui mais o vpdpcl2"],["2.14.442","2026-12-04 14:10","📊 Posição de fechamento abre no último mês fechado (em dezembro: novembro, corte 30/11); se escolher o mês corrente, o que vence depois de hoje fica em A VENCER, não em atrasados"],["2.14.441","2026-12-04 13:40","🏦 Saldo mês a mês: aplicação (CDB/fundo) dos meses anteriores à posição do FinPro deixa de repetir o valor de hoje — estima o valor do mês entre o aplicado na data da aplicação e a posição, proporcional aos dias"],["2.14.440","2026-12-04 13:00","🏦 Bancos do fechamento: opção “fora do saldo” — o banco fica cadastrado com o valor, mas não soma no total (posição, balanço e relatórios)"],["2.14.439","2026-12-04 12:30","🏦 Saldos do fechamento pela API: soma a cobrança D+1 (liquidação de cobrança do dia útil seguinte = boletos pagos no dia do fechamento). Itaú segue manual até ter API"],["2.14.438","2026-12-04 09:00","💳 Cartão de crédito: cancelamentos agrupados por mês (vendas, parcelas e valor estornado), clique no mês para ver as transações"],["2.14.437","2026-12-04 14:45","🏦 Saldo mês a mês: nos meses antes da posição do FinPro, a linha ↳ aplicações conta só as aplicações já feitas até o fim daquele mês (o fundo aplicado em 10/11 não aparece mais em setembro e outubro)"],
+const ALTERACOES=[["2.14.444","2026-12-04 16:20","🏦 Saldos dos bancos por mês: cada fechamento guarda os saldos do último dia do mês (outubro = 31/10, novembro = 30/11); a busca pela API e o Pagar.me gravam no mês da data · 🔁 importação: arquivos de comissões (vp4254*) não substituem mais os títulos (vpdpcl1) nem as baixas (vpdpcl2)"],["2.14.443","2026-12-04 15:30","📈 Evolução da carteira parte do fechamento TRAVADO do mês anterior (o recalculado hoje perdia os títulos pagos depois do corte); 🔁 baixas financeiras: o arquivo de comissões vp42541b não substitui mais o vpdpcl2"],["2.14.442","2026-12-04 14:10","📊 Posição de fechamento abre no último mês fechado (em dezembro: novembro, corte 30/11); se escolher o mês corrente, o que vence depois de hoje fica em A VENCER, não em atrasados"],["2.14.441","2026-12-04 13:40","🏦 Saldo mês a mês: aplicação (CDB/fundo) dos meses anteriores à posição do FinPro deixa de repetir o valor de hoje — estima o valor do mês entre o aplicado na data da aplicação e a posição, proporcional aos dias"],["2.14.440","2026-12-04 13:00","🏦 Bancos do fechamento: opção “fora do saldo” — o banco fica cadastrado com o valor, mas não soma no total (posição, balanço e relatórios)"],["2.14.439","2026-12-04 12:30","🏦 Saldos do fechamento pela API: soma a cobrança D+1 (liquidação de cobrança do dia útil seguinte = boletos pagos no dia do fechamento). Itaú segue manual até ter API"],["2.14.438","2026-12-04 09:00","💳 Cartão de crédito: cancelamentos agrupados por mês (vendas, parcelas e valor estornado), clique no mês para ver as transações"],["2.14.437","2026-12-04 14:45","🏦 Saldo mês a mês: nos meses antes da posição do FinPro, a linha ↳ aplicações conta só as aplicações já feitas até o fim daquele mês (o fundo aplicado em 10/11 não aparece mais em setembro e outubro)"],
   ["2.14.436","2026-12-04 13:30","🏦 Banco › Saldo mês a mês: saldo corrigido — o FinPro manda a aplicação automática (Invest Fácil/ContaMax) dentro do disponível e a tela somava as duas vezes (por isso a conta corrente repetia 648 mil). Agora fechamento = disponível + aplicações (CDB, fundos) cadastradas no FinPro › 📈 Aplicações, a mesma conta do FinPro; linhas ↳ conta corrente, ↳ aplicação automática e ↳ aplicações (FinPro)"],
   ["2.14.435","2026-12-04 11:00","🤖 Robô do Audience: só gera quando alguém pede ou no horário que o administrador definir (⏰ Definir horários); começa em segundos depois do pedido (antes: até 10 min) e dá sinal durante a geração"],
 ["2.14.434","2026-12-04 10:30","Situação das bases: quando o arquivo novo vem igual ao já importado, mostra \"✔ conferido em … — igual ao Audience\" e tira o aviso amarelo (ex.: matérias-primas sem movimento novo desde 06/11)"],
