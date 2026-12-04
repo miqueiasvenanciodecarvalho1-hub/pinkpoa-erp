@@ -567,7 +567,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.437</span>
+      ">v2.14.438</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -10262,12 +10262,17 @@ function renderCartao(){
             <tr style="font-size:11.5px"><td>% do caixa que veio de meses anteriores</td>${cols.map(c=>`<td style="text-align:right">${cT[c]?Math.round(((cT[c]||0)-proprio(c))/cT[c]*100)+'%':'—'}</td>`).join('')}<td colspan="4"></td></tr>
           </tbody></table></div>
           <div style="padding:6px 14px"><button class="btn btn-secondary btn-sm" onclick="_pmCxExcel()">⬇ Excel</button></div></div>`; })()}
-      ${(()=>{ const d60=new Date(Date.now()-60*86400000).toISOString().slice(0,10), g={};
-        P.filter(x=>x.v<0 && x.cr>=d60).forEach(x=>{ g[x.tid]=g[x.tid]||{cr:x.cr,v:0,n:0}; g[x.tid].v+=x.v; g[x.tid].n++; if(x.cr<g[x.tid].cr) g[x.tid].cr=x.cr; });
-        const L=Object.entries(g).sort((a,b)=>b[1].cr.localeCompare(a[1].cr)), tot=L.reduce((t,[,x])=>t+x.v,0);
-        return `<div class="card" style="margin:0"><div class="card-header"><h2>↩ Cancelamentos — últimos 60 dias</h2><span style="font-size:12px;color:var(--red);font-weight:700">${n0(L.length)} · ${f(tot)}</span></div>
-          <div class="card-table" style="max-height:420px;overflow:auto"><table><thead><tr><th>Data</th><th>Transação</th><th style="text-align:right">Parcelas</th><th style="text-align:right">Valor</th></tr></thead><tbody>
-          ${L.map(([t,x])=>`<tr><td>${fmtDate(x.cr)}</td><td style="font-size:11.5px">${_nvEsc(t)}</td><td style="text-align:right">${x.n}</td><td style="text-align:right;color:var(--red);font-weight:700">${f(x.v)}</td></tr>`).join('')||'<tr><td colspan="4" style="text-align:center;color:var(--gray-5)">nenhum cancelamento</td></tr>'}</tbody></table></div></div>`; })()}
+      ${(()=>{ // v2.14.438: cancelamentos POR MÊS (pela data do cancelamento) — clique no mês para ver as transações
+        const g={}; P.filter(x=>x.v<0).forEach(x=>{ g[x.tid]=g[x.tid]||{cr:x.cr,v:0,n:0}; g[x.tid].v+=x.v; g[x.tid].n++; if(x.cr<g[x.tid].cr) g[x.tid].cr=x.cr; });
+        const M={}; Object.entries(g).forEach(([t,x])=>{ const k=x.cr.slice(0,7); (M[k]=M[k]||{v:0,n:0,l:[]}); M[k].v+=x.v; M[k].n+=x.n; M[k].l.push([t,x]); });
+        const ks=Object.keys(M).sort().reverse(), tot=ks.reduce((t,k)=>t+M[k].v,0), nT=ks.reduce((t,k)=>t+M[k].l.length,0);
+        const lin=ks.map((k,ix)=>{ const m=M[k]; m.l.sort((a,b)=>b[1].cr.localeCompare(a[1].cr));
+          return `<details ${ix===0?'open':''} style="border-bottom:1px solid var(--gray-2)"><summary style="display:flex;gap:10px;align-items:center;padding:9px 14px;cursor:pointer;font-weight:700"><span style="flex:1">${nomeMes(k)}</span><span style="font-size:12px;color:var(--gray-5);font-weight:600">${n0(m.l.length)} venda(s) · ${n0(m.n)} parcela(s)</span><span style="color:var(--red);min-width:110px;text-align:right">${f(m.v)}</span></summary>
+            <table style="font-size:12px"><thead><tr><th>Data</th><th>Transação</th><th style="text-align:right">Parcelas</th><th style="text-align:right">Valor</th></tr></thead><tbody>
+            ${m.l.map(([t,x])=>`<tr><td>${fmtDate(x.cr)}</td><td style="font-size:11.5px">${_nvEsc(t)}</td><td style="text-align:right">${x.n}</td><td style="text-align:right;color:var(--red);font-weight:700">${f(x.v)}</td></tr>`).join('')}</tbody></table></details>`; }).join('');
+        return `<div class="card" style="margin:0"><div class="card-header"><h2>↩ Cancelamentos por mês</h2><span style="font-size:12px;color:var(--red);font-weight:700">${n0(nT)} · ${f(tot)}</span></div>
+          <div style="max-height:460px;overflow:auto">${lin||'<div style="text-align:center;color:var(--gray-5);padding:14px">nenhum cancelamento</div>'}</div>
+          <div style="font-size:11px;color:var(--gray-5);padding:6px 14px">Pela data do cancelamento (estorno) no Pagar.me, desde ${fmtDate(D.desde)}. Clique no mês para ver as vendas canceladas.</div></div>`; })()}
       <div class="card" style="margin:0"><div class="card-header"><h2>🔢 Parcelamento</h2></div><div class="card-body">${distH||'—'}<div style="font-size:11.5px;color:var(--gray-5);margin-top:8px">Vendas com parcelas a receber, pelo nº de parcelas.</div></div></div>
     </div>
     <div style="font-size:11.5px;color:var(--gray-5);margin-top:10px">Fechamento do mês: a Posição de fechamento usa a <b>data da venda</b> de cada parcela — venda feita depois da data de corte não entra (ex.: vendas de dezembro ficam fora do fechamento de 30/11), e o que foi pago depois do corte volta como a receber naquele dia (lemos as parcelas pagas desde ${fmtDate(D.desde)}).</div>`;
@@ -13354,7 +13359,7 @@ function cardRoboAudience(){
           <li>Testar: <b>⬇ Buscar o cartão agora</b> (Configurações) ou <b>⬇ Cartão pela API</b> em Contas a Receber.</li>
         </ol>
         <p style="margin:8px 0 4px"><b>Qual conta:</b> a chave tem de ser da conta onde caem as vendas no cartão — na R.M. Fashion é a conta da <b>API nova (sk_…)</b>, recebedor R.M. FASHION (60.705.616). A conta antiga (ak_live_…, recebedor R.K.) só tem PIX e cartão até jul/2025. Se a chave for de outra conta, o sistema avisa e <b>não</b> troca a carteira.</p>
-        <p style="margin:0 0 4px"><b>💳 Painel Cartão de crédito</b> (menu Financeiro): <b>📆 Buscar o ano inteiro</b> (pagas desde 01/01, 1–3 min, fica guardado) e o quadro do ano mês a mês (vendas, vendido, recebido líquido, taxas, estornos); a receber líquido e bruto, taxas, estornos a descontar, prazo médio, recebido no mês, saldo na conta Pagar.me, a receber por mês, próximos 15 dias, vendas por dia (30 dias) e parcelamento — botão <b>↻ Atualizar agora</b>. Não precisa mais baixar o "Extrato de Recebíveis" e subir.</p>
+        <p style="margin:0 0 4px"><b>💳 Painel Cartão de crédito</b> (menu Financeiro): <b>↩ Cancelamentos por mês</b> (clique no mês para ver as vendas canceladas); <b>📆 Buscar o ano inteiro</b> (pagas desde 01/01, 1–3 min, fica guardado) e o quadro do ano mês a mês (vendas, vendido, recebido líquido, taxas, estornos); a receber líquido e bruto, taxas, estornos a descontar, prazo médio, recebido no mês, saldo na conta Pagar.me, a receber por mês, próximos 15 dias, vendas por dia (30 dias) e parcelamento — botão <b>↻ Atualizar agora</b>. Não precisa mais baixar o "Extrato de Recebíveis" e subir.</p>
         <p style="margin:0 0 4px"><b>Saldo a sacar:</b> o painel lê as movimentações da conta Pagar.me (entradas, saques, taxas) e mostra o <b>saldo a sacar no fim do mês anterior</b> — botão <b>→ Lançar nos Bancos do fechamento</b> grava como "PAGAR.ME (A SACAR)" na lista de Bancos (entra na posição financeira e no balanço gerencial). Ex.: 30/11/2026 = R$ 256.657,63, sacado em 03/12. <b>Cancelamentos:</b> quadro dos últimos 60 dias e coluna "Cancelado no mês" no ano.</p>
         <p style="margin:0 0 4px"><b>Fechamento:</b> lê as parcelas a receber + as pagas desde o 1º dia do mês anterior e guarda a <b>data da venda</b> de cada parcela: venda feita depois da data de corte não entra (ex.: vendas de dezembro ficam fora do fechamento de 30/11) e o que foi pago depois do corte volta como a receber naquele dia.</p>
         <div style="font-size:12px;color:var(--gray-5);margin-top:6px">Busca as parcelas com pagamento de 120 dias atrás até 2 anos à frente e monta a carteira do cartão do mesmo jeito do arquivo (estornos abatidos, valor líquido ou bruto pela escolha salva). Roda sozinho a cada 30 min com o sistema aberto. Cada consulta aparece em Configurações › 📡 Conexões (rota "pagarme …"). Servidor: ${cod('pinkpoa-api')} v9.2+ (rotas ${cod('/pagarme/config')} e ${cod('/pagarme/api')}).</div>`)}
@@ -13504,7 +13509,7 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.437","2026-12-04 14:45","🏦 Saldo mês a mês: nos meses antes da posição do FinPro, a linha ↳ aplicações conta só as aplicações já feitas até o fim daquele mês (o fundo aplicado em 10/11 não aparece mais em setembro e outubro)"],
+const ALTERACOES=[["2.14.438","2026-12-04 09:00","💳 Cartão de crédito: cancelamentos agrupados por mês (vendas, parcelas e valor estornado), clique no mês para ver as transações"],["2.14.437","2026-12-04 14:45","🏦 Saldo mês a mês: nos meses antes da posição do FinPro, a linha ↳ aplicações conta só as aplicações já feitas até o fim daquele mês (o fundo aplicado em 10/11 não aparece mais em setembro e outubro)"],
   ["2.14.436","2026-12-04 13:30","🏦 Banco › Saldo mês a mês: saldo corrigido — o FinPro manda a aplicação automática (Invest Fácil/ContaMax) dentro do disponível e a tela somava as duas vezes (por isso a conta corrente repetia 648 mil). Agora fechamento = disponível + aplicações (CDB, fundos) cadastradas no FinPro › 📈 Aplicações, a mesma conta do FinPro; linhas ↳ conta corrente, ↳ aplicação automática e ↳ aplicações (FinPro)"],
   ["2.14.435","2026-12-04 11:00","🤖 Robô do Audience: só gera quando alguém pede ou no horário que o administrador definir (⏰ Definir horários); começa em segundos depois do pedido (antes: até 10 min) e dá sinal durante a geração"],
 ["2.14.434","2026-12-04 10:30","Situação das bases: quando o arquivo novo vem igual ao já importado, mostra \"✔ conferido em … — igual ao Audience\" e tira o aviso amarelo (ex.: matérias-primas sem movimento novo desde 06/11)"],
