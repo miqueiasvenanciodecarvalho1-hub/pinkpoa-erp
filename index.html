@@ -567,7 +567,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.436</span>
+      ">v2.14.437</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -13504,7 +13504,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.436","2026-12-04 13:30","🏦 Banco › Saldo mês a mês: saldo corrigido — o FinPro manda a aplicação automática (Invest Fácil/ContaMax) dentro do disponível e a tela somava as duas vezes (por isso a conta corrente repetia 648 mil). Agora fechamento = disponível + aplicações (CDB, fundos) cadastradas no FinPro › 📈 Aplicações, a mesma conta do FinPro; linhas ↳ conta corrente, ↳ aplicação automática e ↳ aplicações (FinPro)"],
+const ALTERACOES=[["2.14.437","2026-12-04 14:45","🏦 Saldo mês a mês: nos meses antes da posição do FinPro, a linha ↳ aplicações conta só as aplicações já feitas até o fim daquele mês (o fundo aplicado em 10/11 não aparece mais em setembro e outubro)"],
+  ["2.14.436","2026-12-04 13:30","🏦 Banco › Saldo mês a mês: saldo corrigido — o FinPro manda a aplicação automática (Invest Fácil/ContaMax) dentro do disponível e a tela somava as duas vezes (por isso a conta corrente repetia 648 mil). Agora fechamento = disponível + aplicações (CDB, fundos) cadastradas no FinPro › 📈 Aplicações, a mesma conta do FinPro; linhas ↳ conta corrente, ↳ aplicação automática e ↳ aplicações (FinPro)"],
   ["2.14.435","2026-12-04 11:00","🤖 Robô do Audience: só gera quando alguém pede ou no horário que o administrador definir (⏰ Definir horários); começa em segundos depois do pedido (antes: até 10 min) e dá sinal durante a geração"],
 ["2.14.434","2026-12-04 10:30","Situação das bases: quando o arquivo novo vem igual ao já importado, mostra \"✔ conferido em … — igual ao Audience\" e tira o aviso amarelo (ex.: matérias-primas sem movimento novo desde 06/11)"],
 ["2.14.433","2026-12-04 10:00","🤖 Situação das bases: marque as bases (ou digite outro código do Audience, ex.: vp1234ex) e o robô busca só esses programas e importa sozinho"],
@@ -16505,7 +16506,7 @@ async function _bkMeses(a){
         APc.forEach(x=>{ const p=x.dataPosicao||hoje; if(p<lo || p>hi) return; if(x.vencimento && x.vencimento<lo) return; const k=grupoAp(x), o=g[k];
           if(!o || dd(p,fim)<dd(o.dataPosicao||hoje,fim)) g[k]=x; });
         const L=Object.values(g); if(!L.length) return null;
-        return {b:Math.round(L.reduce((s,x)=>s+(+x.valor||0),0)*100)/100, n:L.length, doc:[...new Set(L.map(x=>x.documento).filter(Boolean))].join(', '), det:L.map(x=>(x.produto||x.tipo||'aplicação')+' '+fmt(+x.valor||0)+(x.dataPosicao?' em '+x.dataPosicao.split('-').reverse().join('/'):'')).join(' · ')}; };
+        return {b:Math.round(L.reduce((s,x)=>s+(+x.valor||0),0)*100)/100, n:L.length, itens:L, doc:[...new Set(L.map(x=>x.documento).filter(Boolean))].join(', '), det:L.map(x=>(x.produto||x.tipo||'aplicação')+' '+fmt(+x.valor||0)+(x.dataPosicao?' em '+x.dataPosicao.split('-').reverse().join('/'):'')).join(' · ')}; };
       const dd=(a,b)=>Math.abs(new Date(a+'T12:00')-new Date(b+'T12:00'));
       _bkMesesAte(meses[0]<hoje.slice(0,7)?_bkDiaMenos(meses[0]+'-01',1).slice(0,7):meses[0], hoje.slice(0,7)).forEach(m=>{ const v=apMes(m); if(v) AM[m]=v; });
       const dia={}, fonte={}; Object.keys(loc).forEach(k=>{ dia[k]=loc[k]; fonte[k]='loc'; }); Object.keys(fp).forEach(k=>{ dia[k]=fp[k]; fonte[k]='fp'; });
@@ -16529,7 +16530,7 @@ async function _bkMeses(a){
       const bEm=m=>{ if(infK.includes(m)) return {v:+AM[m].b, inf:true, doc:AM[m].doc||'', t:AM[m].det};
         const ant=infK.filter(k=>k<m).pop(), dep=infK.find(k=>k>m);
         if(ant){ const t=soma(_bkFimMes(ant),_bkFimMes(m)); return {v:+AM[ant].b+(t.apl-t.res), est:ant}; }
-        if(dep){ const t=soma(_bkFimMes(m),_bkFimMes(dep)); return {v:+AM[dep].b-(t.apl-t.res), est:dep}; }
+        if(dep){ const fm=_bkFimMes(m), L=(AM[dep].itens||[]).filter(x=>!x.dataAplic || x.dataAplic<=fm); return L.length?{v:Math.round(L.reduce((s,x)=>s+(+x.valor||0),0)*100)/100, est:dep}:null; }   // antes da posição: só o que já estava aplicado no fim do mês (valor de hoje, sem o rendimento)
         return null; };
       // conferência: saldo real (extrato importado ou PDF) × calculado a partir do saldo de hoje
       const conf=[]; if(ancD!=null){ const porMes={}; refs.forEach(r=>porMes[r.d.slice(0,7)]=r);
@@ -16560,7 +16561,7 @@ function _bkMesesDesenhar(){
     const cel=(arr,cor,neg,sem,sub)=>arr.map((v,i)=>`<td style="text-align:right;white-space:nowrap;${cor?'color:'+cor+';':''}${sub?'font-size:11px;color:var(--gray-5);':''}${sem&&sem[i]?'background:#fffbeb':''}" ${X.fon&&X.fon[i]?`title="Fonte: ${X.fon[i]}"`:''}>${sem&&sem[i]&&!sub&&(neg!==undefined)?'<span style="color:var(--gray-4)">sem extrato</span>':(neg&&v?'−'+fmt(v):(cor&&v!=null?fmt(v):f(v)))}</td>`).join('');
     // linha das aplicações (FinPro 📈): só leitura — o cadastro é no FinPro
     const celB=()=>X.bF.map((v,i)=>{ const inf=X.bInf&&X.bInf[i], est=X.bEst&&X.bEst[i];
-      const tit=inf?'FinPro › Aplicações: '+(X.bTot&&X.bTot[i]||'')+(X.bDoc&&X.bDoc[i]?' · PDF '+X.bDoc[i]:''):(est?'Estimado: posição do FinPro em '+_bkMesNome(est)+' ± aplicações/resgates do extrato (sem o rendimento)':'Nenhuma aplicação no FinPro para este mês');
+      const tit=inf?'FinPro › Aplicações: '+(X.bTot&&X.bTot[i]||'')+(X.bDoc&&X.bDoc[i]?' · PDF '+X.bDoc[i]:''):(est?'Estimado a partir da posição do FinPro de '+_bkMesNome(est)+' (só as aplicações já feitas no mês; sem o rendimento do período)':'Nenhuma aplicação no FinPro para este mês');
       const txt=v==null?'—':(inf?'<b>'+fmt(v)+'</b>':'<i style="color:var(--gray-5)">'+fmt(v)+'</i>');
       return `<td style="text-align:right;white-space:nowrap;font-size:11.5px;background:#fdf4ff" title="${_nvEsc(tit)}">${txt}</td>`; }).join('');
     const row=(rot,arr,o={})=>`<tr${tot?' style="font-weight:700;background:#fdf2f8"':''}><td style="position:sticky;left:0;z-index:1;background:${tot?'#fdf2f8':'var(--white,#fff)'};white-space:nowrap;${fora?'text-decoration:line-through;color:var(--gray-4)':''}">${o.nome?_nvEsc(nome):''}</td><td style="font-size:11px;color:var(--gray-5);white-space:nowrap;${o.sub?'padding-left:14px':''}">${rot}</td>${o.celB?celB():cel(arr,o.cor,o.neg,X.sem,o.sub)}</tr>`;
