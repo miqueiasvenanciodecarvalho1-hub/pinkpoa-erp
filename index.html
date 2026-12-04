@@ -567,7 +567,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.435</span>
+      ">v2.14.436</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -13334,7 +13334,7 @@ function cardRoboAudience(){
           ['<b>🏦 Banco › contas</b>','caixinhas no topo do Banco: a conta <b>desmarcada fica fora de tudo</b> — painel, saldos, saldo mês a mês, extratos, pagamentos × saídas e o que vai para a Conciliação (é a mesma marca "usar" da 🔌 Integração bancária). Vale para todos os usuários (salva no servidor).'],
           ['<b>🏦 Banco › 📊 Painel do período</b>','saldo inicial, entradas, saídas, resultado, saldo final; gráfico do saldo diário com entradas/saídas; maiores entradas e saídas por categoria (clique abre os lançamentos); por empresa'],
           ['<b>🏦 Banco › 💰 Saldos</b>','último saldo de cada conta (disponível, bloqueado, investido) e o saldo dia a dia'],
-          ['<b>🏦 Banco › 📅 Saldo mês a mês</b>','abertura, entradas, saídas e fechamento de cada mês = <b>conta corrente + aplicações</b> (ContaMax, CDB, fundos). Aplicação e resgate não contam como entrada/saída (o rendimento creditado, ex. RENTAB.INVEST FACIL, conta como entrada). Calculado de trás para frente a partir do saldo de hoje; a conta corrente é <b>conferida com a coluna Saldo do extrato importado</b> na Conciliação (quadro 🔎 com saldo real × calculado). Mês sem extrato aparece "—".'],
+          ['<b>🏦 Banco › 📅 Saldo mês a mês</b>','abertura, entradas, saídas e fechamento de cada mês = <b>disponível no banco</b> (conta corrente + aplicação automática Invest Fácil/ContaMax, que o FinPro já manda dentro do disponível) <b>+ aplicações</b> (CDB, fundos) <b>cadastradas no FinPro › Bancos › 📈 Aplicações</b> (lá se lê o PDF do banco ou digita) — mesma conta do FinPro. Cada aplicação entra na conta pelo número da conta (senão na 1.ª conta da empresa no mesmo banco); o mês usa a posição mais perto do fim do mês (negrito) ou estima a partir da posição mais perto ± aplicações/resgates do extrato (itálico). Aplicação e resgate não contam como entrada/saída (o rendimento creditado, ex. RENTAB.INVEST FACIL, conta como entrada). Calculado de trás para frente a partir do saldo de hoje e conferido com a coluna Saldo do extrato importado na Conciliação (quadro 🔎). Mês sem extrato aparece "—".'],
           ['<b>🏦 Banco › 📄 Extratos</b>','lançamentos por período/conta, Excel e <b>💾 Salvar na Conciliação</b>: grava o extrato em Conciliação › Extrato do banco <b>com o saldo após cada lançamento</b> (saldo diário do FinPro) — alimenta o Saldo no fim, o saldo dia a dia e o saldo dos bancos no fluxo; o mesmo período da mesma conta é substituído, sem duplicar. Atalhos de período (este mês, mês anterior, 30/90 dias, este ano); data final antes da inicial é trocada sozinha; até ~1 ano por consulta'],
           ['<b>🏦 Banco › 🔁 Pagamentos × saídas</b>','títulos pagos do Contas a Pagar × débitos do extrato: 1:1 (mesmo valor, ±N dias, prefere CNPJ), em lote (soma do dia), tarifas/aplicações à parte; saída sem pagamento e pago sem saída; Excel'],
           ['<b>📄 Notas fiscais · XML e DANFE</b>','NF-e emitidas e recebidas por período (de/até, vários meses); ⬇ XML e 📄 DANFE de cada nota; 💾 Salvar no PinkPoa (grava as recebidas em Compras, sem duplicar); resumo com somas por fornecedor, por dia/mês e por tipo de natureza (abre os fornecedores); filtro de natureza com seleção múltipla'],
@@ -13504,7 +13504,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.435","2026-12-04 11:00","🤖 Robô do Audience: só gera quando alguém pede ou no horário que o administrador definir (⏰ Definir horários); começa em segundos depois do pedido (antes: até 10 min) e dá sinal durante a geração"],
+const ALTERACOES=[["2.14.436","2026-12-04 13:30","🏦 Banco › Saldo mês a mês: saldo corrigido — o FinPro manda a aplicação automática (Invest Fácil/ContaMax) dentro do disponível e a tela somava as duas vezes (por isso a conta corrente repetia 648 mil). Agora fechamento = disponível + aplicações (CDB, fundos) cadastradas no FinPro › 📈 Aplicações, a mesma conta do FinPro; linhas ↳ conta corrente, ↳ aplicação automática e ↳ aplicações (FinPro)"],
+  ["2.14.435","2026-12-04 11:00","🤖 Robô do Audience: só gera quando alguém pede ou no horário que o administrador definir (⏰ Definir horários); começa em segundos depois do pedido (antes: até 10 min) e dá sinal durante a geração"],
 ["2.14.434","2026-12-04 10:30","Situação das bases: quando o arquivo novo vem igual ao já importado, mostra \"✔ conferido em … — igual ao Audience\" e tira o aviso amarelo (ex.: matérias-primas sem movimento novo desde 06/11)"],
 ["2.14.433","2026-12-04 10:00","🤖 Situação das bases: marque as bases (ou digite outro código do Audience, ex.: vp1234ex) e o robô busca só esses programas e importa sozinho"],
 ["2.14.432","2026-12-04 09:30","Contas a Pagar voltou a mostrar os títulos: a atualização pelo ERP (FinPro) marcava cancelado=\"0\" e a tela escondia tudo como cancelado"],
@@ -16456,14 +16457,18 @@ function renderBanco(){
 const _bkMesNome=m=>['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'][+m.slice(5,7)-1]+'/'+m.slice(2,4);
 // v2.14.401: aplicação/resgate (ContaMax automática, CDB, fundos…) = dinheiro que só troca de lugar dentro do banco
 const _BK_APLIC=/CONTAMAX|CONTA MAX|INVEST.?FACIL|AUTO.?INVEST|APLIC|RESGAT|RESG\b|RESG\.|CDB|RDB|LCI\b|LCA\b|FUNDO|COMPROMISSADA|POUPANCA/;
-function _bkEhAplic(h){ const t=String(h||'').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,''); if(/RENTAB|RENDIM|JUROS/.test(t)) return false; return _BK_APLIC.test(t); }
+function _bkEhAplic(h){ const t=String(h||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); if(/RENTAB|RENDIM|JUROS/.test(t)) return false; return _BK_APLIC.test(t); }
+// v2.14.436: aplicação AUTOMÁTICA (Invest Fácil, ContaMax, Aplic Aut Mais) faz parte do "Total disponível" do banco;
+// as outras (CDB, fundos = "Investimento sem baixa automática (B)") ficam fora dele e são informadas à mão ou pelo PDF do extrato.
+const _BK_AUTO=/CONTAMAX|CONTA MAX|INVEST.?FACIL|AUTO.?INVEST|APLIC.{0,8}AUT|AUT.?MAIS/;
+function _bkTipoAplic(h){ const t=String(h||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); if(/RENTAB|RENDIM|JUROS/.test(t)) return ''; if(_BK_AUTO.test(t)) return 'auto'; return _BK_APLIC.test(t)?'apl':''; }
 async function _bkMeses(a){
   const B=window._bk, hoje=new Date().toISOString().slice(0,10), anoH=+hoje.slice(0,4); B.ano=B.ano||anoH; B.mdet=B.mdet!==false;
   a.innerHTML=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
       <b>Ano</b> <select class="form-control" style="width:auto" onchange="window._bk.ano=+this.value;renderBanco()">${[anoH,anoH-1].map(y=>`<option ${y===B.ano?'selected':''}>${y}</option>`).join('')}</select>
       <label style="font-size:12px;display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" ${B.mdet?'checked':''} onchange="window._bk.mdet=this.checked;_bkMesesDesenhar()"> mostrar conta corrente × aplicações</label>
       <button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="_bkMesesExcel()">⬇ Excel</button></div>
-    <div style="font-size:12px;color:var(--gray-5);margin-bottom:8px">Saldo = <b>conta corrente + aplicações</b> (ContaMax automática, CDB, fundos). Aplicações e resgates só trocam o dinheiro de lugar dentro do banco — por isso <b>não entram</b> em Entradas e Saídas. Calculado de trás para frente a partir dos saldos de hoje no banco (disponível e investido).</div>
+    <div style="font-size:12px;color:var(--gray-5);margin-bottom:8px">Saldo = <b>disponível no banco</b> (conta corrente + aplicação automática: Invest Fácil, ContaMax, Aplic Aut Mais) <b>+ aplicações</b> (CDB, fundos) <b>cadastradas no FinPro</b> (Bancos › 📈 Aplicações — lá se lê o PDF do banco ou digita) — a mesma conta do FinPro. Aplicações e resgates só trocam o dinheiro de lugar — <b>não entram</b> em Entradas e Saídas.</div>
     <div id="bk-m-res">⏳ Buscando saldos e lançamentos do ano no FinPro…</div>`;
   const r=document.getElementById('bk-m-res');
   try{
@@ -16473,73 +16478,114 @@ async function _bkMeses(a){
     const C=(sj.contas||[]).filter(c=>ok.has(String(c.id)) && c.ativa!==false);
     const LX=[]; for(let pg=1; pg<=30; pg++){ const j=await _bapiGet('/bancos/extratos',{de:deX, ate:hoje, limite:5000, pagina:pg});
       (j.lancamentos||_bapiArr(j)).forEach(l=>{ if(ok.has(String(l.contaId))) LX.push(l); }); if(!j.paginas || pg>=j.paginas) break; }
+    // v2.14.436: aplicações cadastradas no FinPro (📈 Aplicações) — cada uma vai para a conta dela (número da conta; senão a 1.ª conta da empresa no mesmo banco / da empresa)
+    let AP=null, apErro=''; try{ AP=((await _bapiGet('/bancos/aplicacoes',{})).aplicacoes)||[]; }catch(e){ apErro=e.message||String(e); }
+    const digA=v=>String(v||'').replace(/\D/g,'').replace(/^0+/,''), apDe={};
+    (AP||[]).forEach(x=>{ const cs=C.filter(c=>String(c.empresaId)===String(x.empresaId)); if(!cs.length) return;
+      const d=digA(x.conta); let c=d.length>=4?cs.find(c=>{ const k=digA(c.conta); return k===d || k.slice(0,-1)===d || d.slice(0,-1)===k || k.slice(0,-1)===d.slice(0,-1); }):null;
+      if(!c){ const bx=digA(x.banco), nb=String(x.banco||'').toUpperCase(); c=cs.find(c=>(bx && digA(c.banco)===bx) || (nb.length>2 && String(c.bancoNome||'').toUpperCase().includes(nb))) || cs[0]; }
+      (apDe[String(c.id)]=apDe[String(c.id)]||[]).push(x); });
     const fimAno=B.ano<anoH?B.ano+'-12-31':hoje;
     const meses=[]; for(let m=1;m<=12;m++){ const k=B.ano+'-'+String(m).padStart(2,'0'); if(k<=fimAno.slice(0,7)) meses.push(k); }
     const dig=v=>String(v||'').replace(/\D/g,'').replace(/^0+/,'');
     const linhas=C.map(c0=>{
       const c=Object.assign({}, base.contas.find(x=>String(x.id)===String(c0.id))||{}, c0);
-      const novo=()=>({e:0,s:0,apl:0,res:0});
-      const add=(o,v,h)=>{ if(_bkEhAplic(h)){ if(v<0) o.apl+=-v; else o.res+=v; } else if(v>0) o.e+=v; else o.s+=-v; };
+      const novo=()=>({e:0,s:0,apl:0,res:0,aA:0,rA:0});
+      const add=(o,v,h)=>{ const tp=_bkTipoAplic(h); if(tp==='auto'){ if(v<0) o.aA+=-v; else o.rA+=v; } else if(tp==='apl'){ if(v<0) o.apl+=-v; else o.res+=v; } else if(v>0) o.e+=v; else o.s+=-v; };
       const fp={}; LX.filter(l=>String(l.contaId)===String(c.id)).forEach(l=>{ const d=String(l.data).slice(0,10); add(fp[d]=fp[d]||novo(), +l.valor||0, (l.historico||'')+' '+(l.contraparte||'')); });
-      const ctD=dig(c.conta), ctS=ctD.slice(0,-1), agD=dig(c.agencia), loc={}, refX={};
+      const ctD=dig(c.conta), ctS=ctD.slice(0,-1), agD=dig(c.agencia), loc={}, refX={}, refO={};
       (DB.extrato_banco||[]).forEach(m=>{ const mc=dig(m.ct), ma=dig(m.ag);
         if(!mc || !(mc===ctD || mc===ctS || dig(String(m.ct||'').split('-')[0])===ctS)) return; if(ma && agD && ma!==agD) return;
-        const sv=Number(m.saldo); if(!/^API /.test(String(m.arq||'')) && m.saldo!=null && m.saldo!=='' && isFinite(sv) && sv!==0) refX[m.data]=sv;   // último da lista do dia vence
+        const sv=Number(m.saldo); if(!/^API /.test(String(m.arq||'')) && m.saldo!=null && m.saldo!=='' && isFinite(sv) && sv!==0){ refX[m.data]=sv; refO[m.data]='extrato importado'; }   // último da lista do dia vence
         const v=+m.valor||0; if(!v) return; add(loc[m.data]=loc[m.data]||novo(), v, m.hist); });
+      // aplicações do FinPro desta conta → valor por mês: a posição de cada aplicação mais perto do fim do mês (até 40 dias antes / 7 depois)
+      const APc=apDe[String(c.id)]||[], AM={};
+      const grupoAp=x=>[x.produto,x.dataAplic,x.vencimento,x.valorAplicado,x.conta].join('|');
+      const apMes=m=>{ const fim=_bkFimMes(m), lo=_bkDiaMenos(fim,40), hi=_bkDiaMenos(fim,-7), g={};
+        APc.forEach(x=>{ const p=x.dataPosicao||hoje; if(p<lo || p>hi) return; if(x.vencimento && x.vencimento<lo) return; const k=grupoAp(x), o=g[k];
+          if(!o || dd(p,fim)<dd(o.dataPosicao||hoje,fim)) g[k]=x; });
+        const L=Object.values(g); if(!L.length) return null;
+        return {b:Math.round(L.reduce((s,x)=>s+(+x.valor||0),0)*100)/100, n:L.length, doc:[...new Set(L.map(x=>x.documento).filter(Boolean))].join(', '), det:L.map(x=>(x.produto||x.tipo||'aplicação')+' '+fmt(+x.valor||0)+(x.dataPosicao?' em '+x.dataPosicao.split('-').reverse().join('/'):'')).join(' · ')}; };
+      const dd=(a,b)=>Math.abs(new Date(a+'T12:00')-new Date(b+'T12:00'));
+      _bkMesesAte(meses[0]<hoje.slice(0,7)?_bkDiaMenos(meses[0]+'-01',1).slice(0,7):meses[0], hoje.slice(0,7)).forEach(m=>{ const v=apMes(m); if(v) AM[m]=v; });
       const dia={}, fonte={}; Object.keys(loc).forEach(k=>{ dia[k]=loc[k]; fonte[k]='loc'; }); Object.keys(fp).forEach(k=>{ dia[k]=fp[k]; fonte[k]='fp'; });
       const us=c.ultimoSaldo||null, aD=us?String(us.data||hoje).slice(0,10):hoje;
       const ancC=us&&us.disponivel!=null?+us.disponivel:null, ancI=us&&us.investido!=null?+us.investido:0;
-      const soma=(p,q)=>{ const t=novo(); Object.keys(dia).forEach(d=>{ if(d>p && d<=q){ const o=dia[d]; t.e+=o.e; t.s+=o.s; t.apl+=o.apl; t.res+=o.res; } }); return t; };
-      // saldo no fim do dia x: conta corrente = âncora − (e + res − s − apl) depois de x; aplicações = âncora − (apl − res) depois de x
-      const refs=Object.keys(refX).sort().map(d=>({d, v:refX[d]}));
-      const ccDe=(x,r)=>{ const t=x<r.d?soma(x,r.d):soma(r.d,x), sg=x<r.d?-1:1; return r.v+sg*(t.e+t.res-t.s-t.apl); };
-      const dd=(a,b)=>Math.abs(new Date(a+'T12:00')-new Date(b+'T12:00'));
-      const saldoEm=x=>{ if(ancC==null && !refs.length) return null;
-        const cands=refs.slice(); if(ancC!=null) cands.push({d:aD, v:ancC, hoje:true});
+      // v2.14.436: o FinPro manda o "investido" (aplicação automática) DENTRO do "disponível" — antes a tela somava os dois (saldo em dobro)
+      const dentro=ancC!=null && ancI>0 && ancI<=ancC+0.01;
+      const ancD=ancC==null?null:(dentro||!ancI?ancC:ancC+ancI), ancA=ancI;
+      const soma=(p,q)=>{ const t=novo(); Object.keys(dia).forEach(d=>{ if(d>p && d<=q){ const o=dia[d]; Object.keys(t).forEach(k=>t[k]+=o[k]); } }); return t; };
+      const mov=t=>t.e-t.s+t.res-t.apl;   // o que muda o disponível (aplicação automática só troca de lugar dentro dele)
+      const refs=Object.keys(refX).sort().map(d=>({d, v:refX[d], o:refO[d]}));
+      const dispDe=(x,r)=>{ const t=x<r.d?soma(x,r.d):soma(r.d,x), sg=x<r.d?-1:1; return r.v+sg*mov(t); };
+      const saldoEm=x=>{ if(ancD==null && !refs.length) return null;
+        const cands=refs.slice(); if(ancD!=null) cands.push({d:aD, v:ancD, hoje:true});
         const r=cands.reduce((b,z)=>dd(z.d,x)<dd(b.d,x)?z:b, cands[0]);
-        const t=x<aD?soma(x,aD):soma(aD,x), sg=x<aD?-1:1;
-        const cc=ccDe(x,r), ap=ancI+sg*(t.apl-t.res); return {cc, ap, tot:cc+ap, ref:r}; };
-      // conferência: saldo real do extrato × calculado a partir do saldo de hoje (último dia de cada mês com saldo real)
-      const conf=[]; if(ancC!=null){ const porMes={}; refs.forEach(r=>porMes[r.d.slice(0,7)]=r);
-        Object.values(porMes).forEach(r=>{ const calc=ccDe(r.d,{d:aD, v:ancC}); conf.push({d:r.d, real:r.v, calc, dif:r.v-calc}); }); }
+        const disp=dispDe(x,r), t=x<aD?soma(x,aD):soma(aD,x), sg=x<aD?-1:1;
+        const au=ancD==null?0:Math.min(disp, Math.max(0, ancA+sg*(t.aA-t.rA)));
+        return {disp, au, cc:disp-au, ref:r}; };
+      // aplicações (CDB, fundos): posição do FinPro no mês; sem ela, a posição mais perto ± aplicado/resgatado no extrato
+      const infK=Object.keys(AM).sort();
+      const bEm=m=>{ if(infK.includes(m)) return {v:+AM[m].b, inf:true, doc:AM[m].doc||'', t:AM[m].det};
+        const ant=infK.filter(k=>k<m).pop(), dep=infK.find(k=>k>m);
+        if(ant){ const t=soma(_bkFimMes(ant),_bkFimMes(m)); return {v:+AM[ant].b+(t.apl-t.res), est:ant}; }
+        if(dep){ const t=soma(_bkFimMes(m),_bkFimMes(dep)); return {v:+AM[dep].b-(t.apl-t.res), est:dep}; }
+        return null; };
+      // conferência: saldo real (extrato importado ou PDF) × calculado a partir do saldo de hoje
+      const conf=[]; if(ancD!=null){ const porMes={}; refs.forEach(r=>porMes[r.d.slice(0,7)]=r);
+        Object.values(porMes).forEach(r=>{ const calc=dispDe(r.d,{d:aD, v:ancD}); conf.push({d:r.d, real:r.v, calc, dif:r.v-calc, o:r.o}); }); }
       const tem=k=>Object.keys(dia).some(d=>d.slice(0,7)===k);
       let corte=null; for(const k of [...new Set(meses.concat(_bkMesesAte(fimAno.slice(0,7),hoje.slice(0,7))))].sort().reverse()){ if(!tem(k) && k<hoje.slice(0,7)){ corte=k; break; } }
       const M=meses.map(m=>{ const fimM=_bkFimMes(m)>hoje?hoje:_bkFimMes(m), iniM=_bkDiaMenos(m+'-01',1), t=soma(iniM,fimM), conf=!corte || m>corte;
         const fs=Object.keys(fonte).filter(d=>d.slice(0,7)===m); const f=fs.some(d=>fonte[d]==='fp')?(fs.some(d=>fonte[d]==='loc')?'FinPro + extrato importado':'FinPro'):(fs.length?'extrato importado':'');
-        const A=conf?saldoEm(iniM):null, F=conf?saldoEm(fimM):null;
-        return {m, abre:A&&A.tot, ent:t.e, sai:t.s, fecha:F&&F.tot, ccA:A&&A.cc, ccF:F&&F.cc, apA:A&&A.ap, apF:F&&F.ap, apl:t.apl, res:t.res, semExt:!tem(m), fonte:f}; });
-      return {c, conf, nRef:refs.length, nome:(base.sig[c.empresaId]||'')+' · '+(c.bancoNome||c.banco||'')+' '+(c.agencia||'')+'/'+(c.conta||''), fora:!!c.foraDoSaldo, M, anc:{cc:ancC, ap:ancI, d:aD}, nLoc:Object.keys(loc).length}; });
+        const A=conf?saldoEm(iniM):null, F=conf?saldoEm(fimM):null, bA=bEm(iniM.slice(0,7)), bF=bEm(m);
+        const tot=(S,b)=>S?S.disp+(b?b.v:0):null;
+        return {m, abre:tot(A,bA), ent:t.e, sai:t.s, fecha:tot(F,bF), ccF:F&&F.cc, auF:F&&F.au, dispF:F&&F.disp, bF:bF?bF.v:null, bInf:!!(bF&&bF.inf), bEst:bF&&bF.est||'', bDoc:bF&&bF.doc||'', bTot:bF&&bF.t,
+          apl:t.apl, res:t.res, semExt:!tem(m), fonte:f}; });
+      return {c, conf, nRef:refs.length, nome:(base.sig[c.empresaId]||'')+' · '+(c.bancoNome||c.banco||'')+' '+(c.agencia||'')+'/'+(c.conta||''), fora:!!c.foraDoSaldo, M,
+        anc:{disp:ancD, cc:ancD==null?null:ancD-ancA, au:ancA, d:aD, dentro}, nLoc:Object.keys(loc).length}; });
     window._bkMesDados={ano:B.ano, meses, linhas};
+    window._bkMesDados.apErro=apErro; window._bkMesDados.nAp=(AP||[]).length;
     _bkMesesDesenhar();
   }catch(e){ r.innerHTML=_bkErro(e); }
 }
 function _bkMesesDesenhar(){
   const r=document.getElementById('bk-m-res'), D=window._bkMesDados; if(!r||!D) return; const B=window._bk, meses=D.meses, linhas=D.linhas;
-  const nulo=k=>k==='abre'||k==='fecha'||/^(cc|ap)[AF]$/.test(k);
-  const somaTot=k=>meses.map((m,i)=>{ const L=linhas.filter(l=>!l.fora); if(nulo(k) && L.some(l=>l.M[i][k]==null)) return null; return L.reduce((s,l)=>s+(l.M[i][k]||0),0); });
+  const nulo=k=>k==='abre'||k==='fecha'||/^(cc|au|disp)[AF]$/.test(k);
+  const somaTot=k=>meses.map((m,i)=>{ const L=linhas.filter(l=>!l.fora); if(nulo(k) && L.some(l=>l.M[i][k]==null)) return null;
+    if(k==='bF' && L.every(l=>l.M[i].bF==null)) return null; return L.reduce((s,l)=>s+(l.M[i][k]||0),0); });
   const f=v=>v==null?'<span style="color:var(--gray-4)" title="Sem extrato deste mês (ou de um mês depois dele)">—</span>':(v<0?'<span style="color:var(--red)">'+fmt(v)+'</span>':fmt(v));
   const th=`<tr><th style="text-align:left;position:sticky;left:0;background:var(--gray-1);z-index:1">Conta</th><th></th>${meses.map(m=>`<th style="text-align:right">${_bkMesNome(m)}</th>`).join('')}</tr>`;
   const bloco=(nome,fora,X,tot)=>{
     const cel=(arr,cor,neg,sem,sub)=>arr.map((v,i)=>`<td style="text-align:right;white-space:nowrap;${cor?'color:'+cor+';':''}${sub?'font-size:11px;color:var(--gray-5);':''}${sem&&sem[i]?'background:#fffbeb':''}" ${X.fon&&X.fon[i]?`title="Fonte: ${X.fon[i]}"`:''}>${sem&&sem[i]&&!sub&&(neg!==undefined)?'<span style="color:var(--gray-4)">sem extrato</span>':(neg&&v?'−'+fmt(v):(cor&&v!=null?fmt(v):f(v)))}</td>`).join('');
-    const row=(rot,arr,o={})=>`<tr${tot?' style="font-weight:700;background:#fdf2f8"':''}><td style="position:sticky;left:0;z-index:1;background:${tot?'#fdf2f8':'var(--white,#fff)'};white-space:nowrap;${fora?'text-decoration:line-through;color:var(--gray-4)':''}">${o.nome?_nvEsc(nome):''}</td><td style="font-size:11px;color:var(--gray-5);white-space:nowrap;${o.sub?'padding-left:14px':''}">${rot}</td>${cel(arr,o.cor,o.neg,X.sem,o.sub)}</tr>`;
-    let h=row('Abertura (conta + aplicações)',X.abre,{nome:1})+row('Entradas',X.ent,{cor:'#1e7b45',neg:false})+row('Saídas',X.sai,{cor:'var(--red)',neg:true})+row('Fechamento (conta + aplicações)',X.fecha);
-    if(B.mdet) h+=row('↳ conta corrente',X.ccF,{sub:1})+row('↳ aplicações (ContaMax, CDB…)',X.apF,{sub:1})+row('↳ aplicado − resgatado no mês',X.net,{sub:1});
+    // linha das aplicações (FinPro 📈): só leitura — o cadastro é no FinPro
+    const celB=()=>X.bF.map((v,i)=>{ const inf=X.bInf&&X.bInf[i], est=X.bEst&&X.bEst[i];
+      const tit=inf?'FinPro › Aplicações: '+(X.bTot&&X.bTot[i]||'')+(X.bDoc&&X.bDoc[i]?' · PDF '+X.bDoc[i]:''):(est?'Estimado: posição do FinPro em '+_bkMesNome(est)+' ± aplicações/resgates do extrato (sem o rendimento)':'Nenhuma aplicação no FinPro para este mês');
+      const txt=v==null?'—':(inf?'<b>'+fmt(v)+'</b>':'<i style="color:var(--gray-5)">'+fmt(v)+'</i>');
+      return `<td style="text-align:right;white-space:nowrap;font-size:11.5px;background:#fdf4ff" title="${_nvEsc(tit)}">${txt}</td>`; }).join('');
+    const row=(rot,arr,o={})=>`<tr${tot?' style="font-weight:700;background:#fdf2f8"':''}><td style="position:sticky;left:0;z-index:1;background:${tot?'#fdf2f8':'var(--white,#fff)'};white-space:nowrap;${fora?'text-decoration:line-through;color:var(--gray-4)':''}">${o.nome?_nvEsc(nome):''}</td><td style="font-size:11px;color:var(--gray-5);white-space:nowrap;${o.sub?'padding-left:14px':''}">${rot}</td>${o.celB?celB():cel(arr,o.cor,o.neg,X.sem,o.sub)}</tr>`;
+    let h=row('Abertura (disponível + aplicações)',X.abre,{nome:1})+row('Entradas',X.ent,{cor:'#1e7b45',neg:false})+row('Saídas',X.sai,{cor:'var(--red)',neg:true})+row('Fechamento (disponível + aplicações)',X.fecha);
+    if(B.mdet) h+=row('↳ conta corrente',X.ccF,{sub:1})+row('↳ aplicação automática (Invest Fácil, ContaMax)',X.auF,{sub:1});
+    h+=row('↳ aplicações (CDB, fundos — FinPro 📈)',X.bF,{sub:1,celB:1});
+    if(B.mdet) h+=row('↳ aplicado − resgatado no mês',X.net,{sub:1});
     return h+`<tr><td colspan="${meses.length+2}" style="padding:0;border-bottom:2px solid var(--gray-2)"></td></tr>`; };
-  const X=l=>({abre:l.M.map(x=>x.abre), ent:l.M.map(x=>x.ent), sai:l.M.map(x=>x.sai), fecha:l.M.map(x=>x.fecha), ccF:l.M.map(x=>x.ccF), apF:l.M.map(x=>x.apF), net:l.M.map(x=>x.apl-x.res), sem:l.M.map(x=>x.semExt), fon:l.M.map(x=>x.fonte)});
-  const T={abre:somaTot('abre'), ent:somaTot('ent'), sai:somaTot('sai'), fecha:somaTot('fecha'), ccF:somaTot('ccF'), apF:somaTot('apF'), net:meses.map((m,i)=>linhas.filter(l=>!l.fora).reduce((s,l)=>s+(l.M[i].apl-l.M[i].res),0)), sem:null};
+  const X=l=>({id:String(l.c.id), abre:l.M.map(x=>x.abre), ent:l.M.map(x=>x.ent), sai:l.M.map(x=>x.sai), fecha:l.M.map(x=>x.fecha), ccF:l.M.map(x=>x.ccF), auF:l.M.map(x=>x.auF), bF:l.M.map(x=>x.bF),
+    bInf:l.M.map(x=>x.bInf), bEst:l.M.map(x=>x.bEst), bDoc:l.M.map(x=>x.bDoc), bTot:l.M.map(x=>x.bTot), net:l.M.map(x=>x.apl-x.res), sem:l.M.map(x=>x.semExt), fon:l.M.map(x=>x.fonte)});
+  const T={abre:somaTot('abre'), ent:somaTot('ent'), sai:somaTot('sai'), fecha:somaTot('fecha'), ccF:somaTot('ccF'), auF:somaTot('auF'), bF:somaTot('bF'), net:meses.map((m,i)=>linhas.filter(l=>!l.fora).reduce((s,l)=>s+(l.M[i].apl-l.M[i].res),0)), sem:null};
   const faltam=linhas.filter(l=>l.M.some(x=>x.semExt));
+  const dt=d=>d.split('-').reverse().join('/');
   r.innerHTML=`<div style="overflow:auto;max-height:72vh"><table style="width:100%;font-size:12px;border-collapse:collapse"><thead>${th}</thead><tbody>
       ${linhas.map(l=>bloco(l.nome,l.fora,X(l))).join('')}
       ${linhas.length>1?bloco('TOTAL (contas que somam no saldo)',false,T,true):''}</tbody></table></div>
-    <div style="font-size:11.5px;color:var(--gray-6);margin-top:8px">Ponto de partida (saldos de hoje no banco): ${linhas.map(l=>`<b>${_nvEsc(l.nome)}</b> conta ${l.anc.cc==null?'—':fmt(l.anc.cc)} + aplicações ${fmt(l.anc.ap)} em ${l.anc.d.split('-').reverse().join('/')}${l.nLoc?` · ${l.nLoc} dia(s) do extrato importado`:''}`).join(' &nbsp;|&nbsp; ')}</div>
-    ${linhas.map(l=>{ if(!l.nRef) return `<div style="font-size:12px;margin-top:6px;padding:6px 10px;border:1px dashed var(--gray-3);border-radius:var(--radius);color:var(--gray-6)">🔎 <b>${_nvEsc(l.nome)}</b>: nenhum extrato importado com a coluna de saldo para esta conta — a conta corrente sai só do saldo de hoje. Importe o extrato do Bradesco (Excel) em <b>Conciliação › Extrato do banco</b> para conferir com o saldo real.</div>`;
-        const ok=l.conf.every(x=>Math.abs(x.dif)<1), dt=d=>d.split('-').reverse().join('/');
+    <div style="font-size:11.5px;color:var(--gray-6);margin-top:8px">Ponto de partida (saldo de hoje no banco, FinPro): ${linhas.map(l=>`<b>${_nvEsc(l.nome)}</b> disponível ${l.anc.disp==null?'—':fmt(l.anc.disp)} (conta ${l.anc.cc==null?'—':fmt(l.anc.cc)} + automática ${fmt(l.anc.au)}) em ${dt(l.anc.d)}${l.nLoc?` · ${l.nLoc} dia(s) do extrato importado`:''}`).join(' &nbsp;|&nbsp; ')}</div>
+    ${linhas.map(l=>{ if(!l.nRef) return `<div style="font-size:12px;margin-top:6px;padding:6px 10px;border:1px dashed var(--gray-3);border-radius:var(--radius);color:var(--gray-6)">🔎 <b>${_nvEsc(l.nome)}</b>: nenhum saldo real para conferir — importe o extrato do Bradesco (Excel) em <b>Conciliação › Extrato do banco</b> ou leia o PDF do extrato aqui (📄) para conferir o disponível com o banco.</div>`;
+        const ok=l.conf.every(x=>Math.abs(x.dif)<1);
         return `<div style="font-size:12px;margin-top:6px;padding:8px 10px;border:1px solid ${ok?'#86efac':'#fca5a5'};background:${ok?'#f0fdf4':'#fef2f2'};border-radius:var(--radius)">
-          🔎 <b>${_nvEsc(l.nome)}</b> — conta corrente conferida com o <b>saldo real do extrato importado</b> (${l.nRef} dia(s) com saldo). ${ok?'✅ O cálculo bate com o extrato.':'⚠ Há diferença entre o saldo real e o calculado a partir de hoje — a tabela usa o <b>saldo real</b> mais próximo de cada mês.'}
-          <table style="font-size:11.5px;margin-top:4px"><thead><tr><th style="text-align:left;padding:2px 8px">Dia</th><th style="text-align:right;padding:2px 8px">Saldo real (extrato)</th><th style="text-align:right;padding:2px 8px">Calculado a partir de hoje</th><th style="text-align:right;padding:2px 8px">Diferença</th></tr></thead><tbody>
-          ${l.conf.slice(-12).map(x=>`<tr><td style="padding:2px 8px">${dt(x.d)}</td><td style="text-align:right;padding:2px 8px">${fmt(x.real)}</td><td style="text-align:right;padding:2px 8px">${fmt(x.calc)}</td><td style="text-align:right;padding:2px 8px;${Math.abs(x.dif)<1?'color:#1e7b45':'color:var(--red);font-weight:700'}">${Math.abs(x.dif)<1?'—':fmt(x.dif)}</td></tr>`).join('')}</tbody></table>
-          ${ok?'':'<div style="font-size:11px;color:var(--gray-6);margin-top:4px">Diferença = lançamentos que faltam no FinPro ou saldo de hoje desatualizado. Se a diferença é igual em todos os meses, o problema é o saldo de hoje; se muda, faltam lançamentos naquele período.</div>'}</div>`; }).join('')}
-    <div style="font-size:11.5px;color:var(--gray-5);margin-top:4px">O rendimento das aplicações não passa pelo extrato da conta: por isso o saldo das aplicações dos meses passados pode ficar um pouco diferente do extrato de investimentos do banco (a diferença é o rendimento do período).</div>
+          🔎 <b>${_nvEsc(l.nome)}</b> — disponível conferido com o <b>saldo real</b> (extrato importado ou PDF; ${l.nRef} dia(s)). ${ok?'✅ O cálculo bate com o banco.':'⚠ Há diferença entre o saldo real e o calculado a partir de hoje — a tabela usa o <b>saldo real</b> mais próximo de cada mês.'}
+          <table style="font-size:11.5px;margin-top:4px"><thead><tr><th style="text-align:left;padding:2px 8px">Dia</th><th style="text-align:right;padding:2px 8px">Saldo real</th><th style="text-align:right;padding:2px 8px">Calculado a partir de hoje</th><th style="text-align:right;padding:2px 8px">Diferença</th><th style="text-align:left;padding:2px 8px">Fonte</th></tr></thead><tbody>
+          ${l.conf.slice(-12).map(x=>`<tr><td style="padding:2px 8px">${dt(x.d)}</td><td style="text-align:right;padding:2px 8px">${fmt(x.real)}</td><td style="text-align:right;padding:2px 8px">${fmt(x.calc)}</td><td style="text-align:right;padding:2px 8px;${Math.abs(x.dif)<1?'color:#1e7b45':'color:var(--red);font-weight:700'}">${Math.abs(x.dif)<1?'—':fmt(x.dif)}</td><td style="padding:2px 8px;color:var(--gray-5)">${_nvEsc(x.o||'')}</td></tr>`).join('')}</tbody></table>
+          ${ok?'':'<div style="font-size:11px;color:var(--gray-6);margin-top:4px">Diferença = lançamentos que faltam no FinPro, rendimento da aplicação automática ou saldo de hoje desatualizado. Se a diferença é igual em todos os meses, o problema é o saldo de hoje; se muda, faltam lançamentos naquele período.</div>'}</div>`; }).join('')}
+    <div style="font-size:11.5px;color:var(--gray-5);margin-top:4px">Aplicações (CDB, fundos) vêm do <b>FinPro › Bancos › 📈 Aplicações</b> (lá se lê o PDF do banco ou digita): <b>negrito</b> = posição do FinPro daquele mês; <i>itálico</i> = estimado a partir da posição mais perto ± aplicações e resgates do extrato (sem o rendimento). Passe o mouse para ver cada aplicação.${D.apErro?` <span style="color:var(--red)">⚠ Não consegui ler as aplicações do FinPro: ${_nvEsc(D.apErro)}</span>`:(D.nAp?'':' <span style="color:#92400e">Nenhuma aplicação cadastrada no FinPro para estas empresas.</span>')}</div>
     ${faltam.length?`<div style="font-size:12px;color:#92400e;margin-top:6px;padding:8px 10px;background:#fffbeb;border:1px solid #fcd34d;border-radius:var(--radius)">⚠ <b>Meses sem extrato</b> (fundo amarelo): sem os lançamentos não dá para saber o saldo — aparece "—" (e nos meses antes deles também). Importe o extrato do Bradesco desses meses em <b>Importação</b> ou <b>Conciliação › Extrato do banco</b>.</div>`:''}
     ${linhas.some(l=>l.fora)?'<div style="font-size:11.5px;color:var(--gray-5);margin-top:4px">Conta riscada = marcada "fora do saldo" no FinPro (não entra no total).</div>':''}`;
 }
@@ -16547,8 +16593,8 @@ function _bkDiaMenos(d,n){ const x=new Date(d+'T12:00'); x.setDate(x.getDate()-n
 function _bkFimMes(m){ const [y,mm]=m.split('-').map(Number); const d=new Date(y,mm,0); return y+'-'+String(mm).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function _bkMesesAte(de,ate){ const o=[]; let [y,m]=de.split('-').map(Number); for(let k=0;k<40;k++){ const s=y+'-'+String(m).padStart(2,'0'); if(s>ate) break; o.push(s); m++; if(m>12){ m=1; y++; } } return o; }
 function _bkMesesExcel(){ const D=window._bkMesDados; if(!D) return toast('Espere carregar','error'); if(typeof XLSX==='undefined') return toast('Excel indisponível','error');
-  const rows=[['CONTA','MÊS','ABERTURA (CONTA + APLICAÇÕES)','ENTRADAS','SAÍDAS','FECHAMENTO (CONTA + APLICAÇÕES)','CONTA CORRENTE (FIM)','APLICAÇÕES (FIM)','APLICADO NO MÊS','RESGATADO NO MÊS','FONTE','SEM EXTRATO']];
-  D.linhas.forEach(l=>l.M.forEach(x=>rows.push([l.nome+(l.fora?' (fora do saldo)':''), x.m, x.abre, x.semExt?null:x.ent, x.semExt?null:x.sai, x.fecha, x.ccF, x.apF, x.apl, x.res, x.fonte||'', x.semExt?'sim':''])));
+  const rows=[['CONTA','MÊS','ABERTURA (DISPONÍVEL + APLICAÇÕES)','ENTRADAS','SAÍDAS','FECHAMENTO (DISPONÍVEL + APLICAÇÕES)','DISPONÍVEL (FIM)','CONTA CORRENTE (FIM)','APLICAÇÃO AUTOMÁTICA (FIM)','APLICAÇÕES (FINPRO)','APLICAÇÕES É','APLICADO NO MÊS','RESGATADO NO MÊS','FONTE','SEM EXTRATO']];
+  D.linhas.forEach(l=>l.M.forEach(x=>rows.push([l.nome+(l.fora?' (fora do saldo)':''), x.m, x.abre, x.semExt?null:x.ent, x.semExt?null:x.sai, x.fecha, x.dispF, x.ccF, x.auF, x.bF, x.bInf?'posição do FinPro':(x.bEst?'estimado':''), x.apl, x.res, x.fonte||'', x.semExt?'sim':''])));
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Saldo mes a mes'); XLSX.writeFile(wb, 'saldo_mes_a_mes_'+D.ano+'.xlsx'); }
 
 // ───────── v2.14.394: 🔁 PAGAMENTOS × SAÍDAS — títulos pagos do Contas a Pagar × débitos do extrato (FinPro) ─────────
