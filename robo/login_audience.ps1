@@ -7,6 +7,19 @@ if (-not $cfg.Empresa -or -not $cfg.Usuario) { throw 'Falta C:\PINKPOA\robo.conf
 if (-not (Test-Path 'C:\PINKPOA\audience.cred')) { throw 'Falta a senha (C:\PINKPOA\audience.cred). Rode o instalar_robo.ps1.' }
 
 $ws = New-Object -ComObject WScript.Shell
+# 03/12/2026: SEGURANÇA — só digita se a janela da FRENTE for a do Audience. Antes, se a pessoa clicasse em outro programa
+# durante o login, empresa/usuário iam parar no que estivesse aberto (e a senha poderia ir junto). Agora para na hora.
+Add-Type @'
+using System; using System.Text; using System.Runtime.InteropServices;
+public class PkFrente { [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  public static string Titulo() { var s = new StringBuilder(256); GetWindowText(GetForegroundWindow(), s, 256); return s.ToString(); } }
+'@
+function Tecla($janela, $teclas) {
+  $ws.AppActivate($janela) | Out-Null; Start-Sleep -Milliseconds 300
+  $t = [PkFrente]::Titulo()
+  if ($t -notlike "$janela*") { throw "Parei: a janela da frente é '$t', não o Audience ($janela). Ninguém pode usar o computador durante o login do robô." }
+  $ws.SendKeys($teclas)
+}
 if ($ws.AppActivate('VerUP')) { Write-Host 'Audience já está aberto.' -ForegroundColor Green; return }
 Write-Host 'Abrindo o Audience...' -ForegroundColor Yellow
 Start-Process 'C:\Audience\sp2tccli.exe' -WorkingDirectory 'C:\Audience'
@@ -19,21 +32,21 @@ for ($k = 0; $k -lt 180; $k++) {
 }
 if (-not $ok) { throw "O Audience não abriu em 3 minutos (sem conexão com o servidor da Verup? veja C:\Audience\sp2tc.log)." }
 Start-Sleep 4
-$ws.SendKeys($cfg.Empresa); Start-Sleep -Milliseconds 500; $ws.SendKeys('{ENTER}'); Start-Sleep 2
-$ws.SendKeys($cfg.Usuario); Start-Sleep -Milliseconds 500; $ws.SendKeys('{ENTER}'); Start-Sleep 3
+Tecla 'VerUP' $cfg.Empresa; Start-Sleep -Milliseconds 500; Tecla 'VerUP' '{ENTER}'; Start-Sleep 2
+Tecla 'VerUP' $cfg.Usuario; Start-Sleep -Milliseconds 500; Tecla 'VerUP' '{ENTER}'; Start-Sleep 3
 $ok = $false
 for ($k = 0; $k -lt 20; $k++) { if ($ws.AppActivate('vpsenha')) { $ok = $true; break }; Start-Sleep -Milliseconds 500 }
 if (-not $ok) { throw 'A janela de senha (vpsenha) não apareceu. Parei.' }
 $sec = Get-Content 'C:\PINKPOA\audience.cred' | ConvertTo-SecureString
 $pw  = [System.Net.NetworkCredential]::new('', $sec).Password
 Start-Sleep -Milliseconds 500
-$ws.SendKeys($pw); $pw = $null
+try { Tecla 'vpsenha' $pw } finally { $pw = $null }
 Start-Sleep -Milliseconds 500
-$ws.SendKeys('{F9}')
+Tecla 'vpsenha' '{F9}'
 Start-Sleep 5
 for ($k = 0; $k -lt 20; $k++) {
-  if ($ws.AppActivate('vpsegu')) { Start-Sleep -Milliseconds 500; $ws.SendKeys('{F9}'); Write-Host 'Aviso vpsegu fechado.'; Start-Sleep 3; break }
+  if ($ws.AppActivate('vpsegu')) { Start-Sleep -Milliseconds 500; Tecla 'vpsegu' '{F9}'; Write-Host 'Aviso vpsegu fechado.'; Start-Sleep 3; break }
   Start-Sleep -Milliseconds 500
 }
-if ($ws.AppActivate('VerUP')) { Start-Sleep -Milliseconds 500; $ws.SendKeys($cfg.Filial); Start-Sleep -Milliseconds 500; $ws.SendKeys('{ENTER}'); Start-Sleep 4 }
+if ($ws.AppActivate('VerUP')) { Start-Sleep -Milliseconds 500; Tecla 'VerUP' $cfg.Filial; Start-Sleep -Milliseconds 500; Tecla 'VerUP' '{ENTER}'; Start-Sleep 4 }
 Write-Host "Login concluído (empresa $($cfg.Empresa), filial $($cfg.Filial))." -ForegroundColor Green

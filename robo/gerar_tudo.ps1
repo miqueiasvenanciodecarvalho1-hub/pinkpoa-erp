@@ -67,6 +67,12 @@ public static class PkWin {
 $ws = New-Object -ComObject WScript.Shell
 
 function Titulos { [PkWin]::Janelas().Keys }
+Add-Type @'
+using System; using System.Text; using System.Runtime.InteropServices;
+public class PkFrente2 { [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  public static string Titulo() { var s = new StringBuilder(256); GetWindowText(GetForegroundWindow(), s, 256); return s.ToString(); } }
+'@
+function PkFrenteTitulo { [PkFrente2]::Titulo() }
 function Achar($padrao) { Titulos | Where-Object { $_ -like $padrao } | Select-Object -First 1 }
 function Clica($x, $y) { [PkWin]::SetCursorPos($x, $y) | Out-Null; Start-Sleep -Milliseconds 150; [PkWin]::mouse_event(2,0,0,0,0); [PkWin]::mouse_event(4,0,0,0,0); Start-Sleep -Milliseconds 300 }
 function Ativa($t) { for ($k = 0; $k -lt 20; $k++) { if ($ws.AppActivate($t)) { Start-Sleep -Milliseconds 400; return $true }; Start-Sleep -Milliseconds 500 }; return $false }
@@ -95,6 +101,7 @@ function AbrePrograma($p) {
   # até 2 tentativas: logo depois do login o Audience às vezes ainda não aceita o primeiro programa
   for ($tent = 1; $tent -le 2; $tent++) {
     Ativa $t | Out-Null
+    if ((Achar 'VerUP*') -and -not ((PkFrenteTitulo) -like 'VerUP*')) { throw "Parei: a janela da frente não é o Audience — alguém está usando o computador." }
     Clica 1343 208
     $ws.SendKeys("{HOME}+{END}$p~")
     for ($k = 0; $k -lt 12; $k++) { Start-Sleep 1; $j = Achar "$p*"; if ($j) { return $j } }
