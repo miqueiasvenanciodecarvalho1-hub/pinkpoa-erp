@@ -567,7 +567,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.432</span>
+      ">v2.14.433</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -7315,20 +7315,20 @@ function _situacaoBases(){
   const ext={}; (DB.extrato_banco||[]).forEach(m=>{ const k=typeof _extContaDe==='function'?_extContaDe(m):(m.banco||''); if(!ext[k] || m.data>ext[k]) ext[k]=m.data; });
   const bg={}; Object.values(DB.balanco_ger||{}).forEach(r=>{ if(!bg[r.emp] || r.mes>bg[r.emp]) bg[r.emp]=r.mes; });
   const L=[
-    {b:'🧾 Faturamento (vpfatu)', t:['faturamento'], n:(DB.faturamento||[]).filter(f=>!f.manual).length, ate:_sitMax((DB.faturamento||[]).filter(f=>!f.manual), f=>f.dt), campo:'emissão', diario:true},
-    {b:'💰 Comissões (vp42541)', t:['comissoes'], n:(DB.comissoes||[]).length, ate:_sitMax(DB.comissoes, c=>c.competencia_raw), campo:'competência', mes:true},
-    {b:'📋 Contas a receber — títulos (vpdpcl1)', t:['recebiveis'], n:nTit.length, ate:_sitMax(nTit, r=>r.em), campo:'emissão', diario:true},
-    {b:'✅ Baixas financeiras (vpdpcl2)', t:['recebiveis','recebidos'], n:(DB.recebidos||[]).length, ate:(DB.recebidos_info&&DB.recebidos_info.ate)||_sitMax(DB.recebidos, x=>x.dt), campo:'movimento', diario:true, arq:(DB.recebidos_info||{}).arquivo},
+    {b:'🧾 Faturamento (vpfatu)', prog:['vp1252ex'], t:['faturamento'], n:(DB.faturamento||[]).filter(f=>!f.manual).length, ate:_sitMax((DB.faturamento||[]).filter(f=>!f.manual), f=>f.dt), campo:'emissão', diario:true},
+    {b:'💰 Comissões (vp42541)', prog:['vp4254ex'], t:['comissoes'], n:(DB.comissoes||[]).length, ate:_sitMax(DB.comissoes, c=>c.competencia_raw), campo:'competência', mes:true},
+    {b:'📋 Contas a receber — títulos (vpdpcl1)', prog:['vp1352ex'], t:['recebiveis'], n:nTit.length, ate:_sitMax(nTit, r=>r.em), campo:'emissão', diario:true},
+    {b:'✅ Baixas financeiras (vpdpcl2)', prog:['vp1352ex'], t:['recebiveis','recebidos'], n:(DB.recebidos||[]).length, ate:(DB.recebidos_info&&DB.recebidos_info.ate)||_sitMax(DB.recebidos, x=>x.dt), campo:'movimento', diario:true, arq:(DB.recebidos_info||{}).arquivo},
     {b:'💳 Cartão Pagar.me', t:['pagarme'], n:nPM.length, ate:(DB.pagarme_info||{}).extrato||'', campo:'lançamento', diario:true},
     {b:'🧾 Contas a pagar (ERP_PGTO)', t:['pagar_base'], n:(DB.pagar||[]).length, ate:_sitMax(DB.pagar, p=>p.emissao), campo:'emissão', diario:true},
-    {b:'🏦 Movimentos do banco (vpbanc3)', t:['conciliacao'], n:(DB.movimentos_banc||[]).length, ate:_sitMax(DB.movimentos_banc, m=>m.data), campo:'lançamento', diario:true},
+    {b:'🏦 Movimentos do banco (vpbanc3)', prog:['vp1155ex'], t:['conciliacao'], n:(DB.movimentos_banc||[]).length, ate:_sitMax(DB.movimentos_banc, m=>m.data), campo:'lançamento', diario:true},
     {b:'🏦 Extrato bancário', t:['extrato_banco'], n:(DB.extrato_banco||[]).length, ate:_sitMax(DB.extrato_banco, m=>m.data), campo:'lançamento', diario:true,
       det:Object.keys(ext).sort().map(k=>k+' até '+fmtDate(ext[k])).join(' · ')},
-    {b:'📊 Vendas', t:['vendas'], n:(DB.vendas_linhas||[]).length, ate:_sitMax(DB.vendas_linhas, l=>l.de), campo:'pedido', diario:true},
-    {b:'🧵 Matérias-primas (vp3353ex)', t:['materias'], n:((DB.materias||{}).mat||[]).length, ate:_sitMax((DB.materias||{}).mov, m=>m.d), campo:'movimento', diario:true},
-    {b:'👥 Clientes', t:['clientes'], n:(DB.clientes||[]).length},
-    {b:'🤝 Representantes', t:['representantes'], n:(DB.representantes||[]).length},
-    {b:'📋 Naturezas', t:['naturezas'], n:(DB.naturezas||[]).length},
+    {b:'📊 Vendas', prog:['vp3556ex','vp3577ex'], t:['vendas'], n:(DB.vendas_linhas||[]).length, ate:_sitMax(DB.vendas_linhas, l=>l.de), campo:'pedido', diario:true},
+    {b:'🧵 Matérias-primas (vp3353ex)', prog:['vp3353ex'], t:['materias'], n:((DB.materias||{}).mat||[]).length, ate:_sitMax((DB.materias||{}).mov, m=>m.d), campo:'movimento', diario:true},
+    {b:'👥 Clientes', prog:['vp4151ex'], t:['clientes'], n:(DB.clientes||[]).length},
+    {b:'🤝 Representantes', prog:['vp4251ex'], t:['representantes'], n:(DB.representantes||[]).length},
+    {b:'📋 Naturezas', prog:['vp1251ex'], t:['naturezas'], n:(DB.naturezas||[]).length},
     {b:'📊 Balanço gerencial', t:['balanco_ger'], n:Object.keys(DB.balanco_ger||{}).length, ate:'', campo:'mês', det:Object.keys(bg).sort().map(e=>e+' até '+_evMesNome(bg[e])).join(' · ')},
   ];
   L.forEach(x=>{ const u=_sitUltImport(x.t); x.em=u.em; x.nomes=u.nomes; x.gerado=u.gerado;
@@ -7351,8 +7351,10 @@ function _situacaoBasesHtml(compacto){
       <div style="background:#f4f4f4;border-radius:8px;padding:8px 10px"><b style="color:var(--gray-5)">❔ Não reconhecidos (${nao.length})</b><div style="margin-top:4px;color:var(--gray-5);max-height:110px;overflow:auto">${nao.map(esc).join(' · ')||'—'}</div></div>
     </div>`;
   }
-  const linhas=L.map(x=>`<tr style="${x.atrasado?'background:#fff6e5':''}">
-      <td style="padding:4px 6px;font-weight:600;white-space:nowrap">${x.b}</td>
+  const _rb=!compacto && _roboPodeMarcar();   // v2.14.433: marcar bases para o robô buscar só elas
+  const linhas=L.map((x,i)=>`<tr style="${x.atrasado?'background:#fff6e5':''}">
+      ${_rb?`<td style="padding:4px 6px;width:22px">${x.prog?`<input type="checkbox" class="rb-sel" data-prog="${x.prog.join(',')}" title="O robô busca no Audience: ${x.prog.join(', ')}" onchange="_roboSelConta()">`:''}</td>`:''}
+      <td style="padding:4px 6px;font-weight:600;white-space:nowrap">${x.b}${_rb&&x.prog?` <span style="font-weight:400;font-size:10.5px;color:var(--gray-5)">${x.prog.join(' + ')}</span>`:''}</td>
       <td style="padding:4px 6px;text-align:right;color:var(--gray-5)">${x.n?x.n.toLocaleString('pt-BR'):'<span style="color:#c0392b">vazio</span>'}</td>
       <td style="padding:4px 6px;white-space:nowrap;font-weight:700;color:${x.atrasado?'#b9770e':'inherit'}">${x.campo?`${fmtAte(x)} <span style="font-weight:400;color:var(--gray-5);font-size:11px">(${x.campo})</span>`:'—'}${x.atrasado?` <span style="font-size:11px">· ${x.dias} dias atrás</span>`:''}</td>
       <td style="padding:4px 6px;white-space:nowrap;font-size:11.5px">${x.em?new Date(x.em).toLocaleString('pt-BR'):'—'}${x.gerado?(()=>{ const vel=x.em && (new Date(x.em)-new Date(x.gerado))>20*3600*1000; return `<div style="font-size:10.5px;color:${vel?'#b45309;font-weight:700':'var(--gray-5)'}" title="Data do próprio arquivo (o robô do Audience grava a data do zip gerado)">${vel?'⚠ ':''}arquivo gerado em ${new Date(x.gerado).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}${vel?' — antigo: o Audience não gerou um novo':''}</div>`; })():''}</td>
@@ -7361,9 +7363,31 @@ function _situacaoBasesHtml(compacto){
       <span style="font-size:12px;color:var(--gray-5)">até que data cada base está atualizada · em amarelo: mais de 4 dias sem dado novo</span></div>
     <div class="card-body">${leitura}
       <div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px">
-        <thead><tr style="background:var(--gray-1)"><th style="text-align:left;padding:5px 6px">Base</th><th style="text-align:right;padding:5px 6px">Registros</th>
+        <thead><tr style="background:var(--gray-1)">${_rb?'<th style="padding:5px 6px"><input type="checkbox" title="Marcar todas" onchange="_roboSelTodas(this.checked)"></th>':''}<th style="text-align:left;padding:5px 6px">Base</th><th style="text-align:right;padding:5px 6px">Registros</th>
           <th style="text-align:left;padding:5px 6px">Atualizada até</th><th style="text-align:left;padding:5px 6px">Última importação</th><th style="text-align:left;padding:5px 6px">Arquivo(s)</th></tr></thead>
-        <tbody>${linhas}</tbody></table></div></div></div>`;
+        <tbody>${linhas}</tbody></table></div>
+      ${_rb?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;padding:10px;background:#eef5fc;border-radius:8px;font-size:12.5px">
+        <b>🤖 Buscar com o robô só o que for marcado</b>
+        <input id="rb-extra" class="form-control" style="width:230px;height:32px;font-size:12.5px" placeholder="outro código (ex.: vp3351ex, vp1234ex)" oninput="_roboSelConta()">
+        <button id="rb-btn" class="btn btn-primary btn-sm" style="background:#1d6fb8;border-color:#1d6fb8" onclick="_roboPedirMarcados()" disabled>🤖 Buscar 0 programa(s)</button>
+        <span style="font-size:11.5px;color:var(--gray-5)">O robô gera só esses no Audience e importa sozinho. Código novo (que o sistema ainda não lê) fica em C:\PINKPOA\EXTRAS\&lt;código&gt;.</span></div>`:''}
+    </div></div>`;
+}
+function _roboSelTodas(v){ document.querySelectorAll('.rb-sel').forEach(c=>c.checked=v); _roboSelConta(); }
+function _roboPodeMarcar(){ try{ return _ehAdmin() || !!(USER&&USER.permissoes&&USER.permissoes.importacao&&(USER.permissoes.importacao.incluir||USER.permissoes.importacao.alterar)); }catch(e){ return false; } }
+function _roboMarcados(){
+  const l=[]; document.querySelectorAll('.rb-sel:checked').forEach(c=>String(c.dataset.prog||'').split(',').forEach(p=>l.push(p)));
+  String((document.getElementById('rb-extra')||{}).value||'').toLowerCase().split(/[\s,;]+/).forEach(p=>{ if(/^vp\d{4}[a-z]{2}$/.test(p)) l.push(p); });
+  return [...new Set(l)];
+}
+function _roboSelConta(){ const b=document.getElementById('rb-btn'); if(!b) return; const l=_roboMarcados();
+  b.disabled=!l.length; b.textContent=`🤖 Buscar ${l.length} programa(s)`; b.title=l.join(', '); }
+async function _roboPedirMarcados(){
+  const l=_roboMarcados(); if(!l.length) return toast('Marque ao menos uma base ou digite um código (ex.: vp1234ex)','error');
+  try{ await _nvFetch('/robo/pedido',{method:'POST',body:{tipo:'somente', programas:l}}); toast(`🤖 Pedido enviado: ${l.join(', ')} — o robô começa em até 10 min`); }
+  catch(e){ return toast(e.message,'error'); }
+  document.querySelectorAll('.rb-sel').forEach(c=>c.checked=false); const x=document.getElementById('rb-extra'); if(x) x.value=''; _roboSelConta();
+  if(typeof _roboCarregar==='function') _roboCarregar();
 }
 function _mostrarResumoLeitura(){
   if(window._impAutoRodando) return;
@@ -7705,9 +7729,9 @@ async function _roboCarregar(){
         ${j.pode&&j.ligado?(fila?`<button class="btn btn-secondary btn-sm" onclick="_roboCancelar()" ${fila.status==='rodando'?'disabled':''}>Cancelar pedido</button>`:`<button class="btn btn-primary btn-sm" style="background:#1d6fb8;border-color:#1d6fb8" onclick="_roboPedir('rotina')">🤖 Gerar agora (rotina do dia)</button><button class="btn btn-secondary btn-sm" onclick="_roboPedir('completo')">Completo (~40 min)</button>`):''}
         ${_ehAdmin()?`<button class="btn btn-secondary btn-sm" onclick="_roboChave()">🔑 ${j.ligado?'Religar / trocar a chave':'Ligar o robô ao sistema'}</button>`:''}
         <button class="btn btn-secondary btn-sm" onclick="_roboCarregar()">↻</button></div></div>
-    <div style="font-size:12px;color:var(--gray-5);margin-top:6px">Rotina do dia = faturamento, contas a receber, comissões, <b>matérias-primas</b>, clientes, representantes e naturezas. O robô confere os pedidos a cada 10 min, gera no Audience (~20 min), copia para C:\PINKPOA\EXPORT e abre o sistema com #importar — a importação é automática. Precisa do computador ligado e do Windows desbloqueado.</div>
+    <div style="font-size:12px;color:var(--gray-5);margin-top:6px">Rotina do dia = faturamento, contas a receber, comissões, <b>matérias-primas</b>, clientes, representantes e naturezas. O robô confere os pedidos a cada 10 min, gera no Audience (~20 min), copia para C:\PINKPOA\EXPORT e abre o sistema com #importar — a importação é automática. Precisa do computador ligado e do Windows desbloqueado. <b>Só algumas bases?</b> Em 📋 Situação das bases, marque as caixinhas (ou digite outro código do Audience, ex.: vp1234ex) e clique em 🤖 Buscar — o robô gera só esses.</div>
     ${(j.pedidos||[]).length?`<div style="margin-top:8px;max-height:220px;overflow:auto"><table style="width:100%;font-size:12px"><thead><tr><th>Pedido</th><th>Por</th><th>Tipo</th><th>Situação</th><th>Início</th><th>Fim</th><th></th></tr></thead><tbody>
-      ${j.pedidos.map(x=>`<tr${x.status==='erro'?' style="background:#fff5f5"':''}><td>${dt(x.pedido_em)}</td><td>${_nvEsc(x.pedido_por||'')}</td><td>${x.tipo==='completo'?'completo':'rotina do dia'}</td><td>${st(x)}</td><td>${dt(x.inicio)}</td><td>${dt(x.fim)}</td>
+      ${j.pedidos.map(x=>`<tr${x.status==='erro'?' style="background:#fff5f5"':''}><td>${dt(x.pedido_em)}</td><td>${_nvEsc(x.pedido_por||'')}</td><td>${x.tipo==='completo'?'completo':x.tipo==='somente'?'só '+_nvEsc(String(x.programas||'').replace(/,/g,', ')):'rotina do dia'}</td><td>${st(x)}</td><td>${dt(x.inicio)}</td><td>${dt(x.fim)}</td>
         <td>${x.resumo?`<button class="btn btn-secondary btn-sm" onclick="_roboLog(${x.id})">ver log</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:''}`;
   if(fila && CURRENT_PAGE==='importacao'){ clearTimeout(window._roboT); window._roboT=setTimeout(_roboCarregar, 60000); }
 }
@@ -13443,7 +13467,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.432","2026-12-04 09:30","Contas a Pagar voltou a mostrar os títulos: a atualização pelo ERP (FinPro) marcava cancelado=\"0\" e a tela escondia tudo como cancelado"],
+const ALTERACOES=[["2.14.433","2026-12-04 10:00","🤖 Situação das bases: marque as bases (ou digite outro código do Audience, ex.: vp1234ex) e o robô busca só esses programas e importa sozinho"],
+["2.14.432","2026-12-04 09:30","Contas a Pagar voltou a mostrar os títulos: a atualização pelo ERP (FinPro) marcava cancelado=\"0\" e a tela escondia tudo como cancelado"],
 ["2.14.431","2026-12-04 09:00","🤖 Robô do Audience mais firme: tela presa fecha com ESC (o X fechava o Audience inteiro), o login responde Sim ao \"interromper seu processo?\" da sessão que caiu, espera o aviso vpwait sumir e o vp4254ex confere o F9 da 1.ª tela"],
 ["2.14.430","2026-12-04 09:00","🤖 Robô do Audience não deixa nenhum programa de fora: fecha telas paradas antes de cada programa (uma vpsel aberta travava todos os seguintes) e quem falha ganha mais 2 tentativas no fim; log avisa FICOU DE FORA"],
 ["2.14.429","2026-12-03 15:00","🤖 Robô do Audience pelo sistema (Importação): botão Gerar agora (rotina do dia ou completo), o robô confere os pedidos a cada 10 min, gera e importa sozinho; mostra se o robô está ligado e o log de cada geração"],

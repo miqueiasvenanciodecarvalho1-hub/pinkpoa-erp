@@ -9,7 +9,8 @@
 # Log: C:\PINKPOA\logs\AAAA-MM-DD.log  ·  prints de erro: C:\PINKPOA\logs\erro_*.png
 param(
   [string[]]$Somente,   # ex.: -Somente vp1252ex,vp1352ex  (testes)
-  [switch]$Completo     # roda TODOS os programas (cadastros, produtos, estoques...) em vez da rotina diária
+  [switch]$Completo,    # roda TODOS os programas (cadastros, produtos, estoques...) em vez da rotina diária
+  [switch]$Importar     # com -Somente: abre o PinkPoa com #importar no fim (pedido feito pelo app)
 )
 # Rotina diária: vp1252ex e vp4254ex de 01/01 do ano atual até hoje; vp1352ex e vp3353ex (matérias-primas) completos
 # (o Contas a Receber é a foto da carteira — filtrar por data apagaria títulos antigos ainda em aberto).
@@ -279,7 +280,7 @@ try {
   FechaViewer
   Copia
   # aciona o PinkPoa: o app (v2.14.375+) com #importar varre a pasta conectada (C:\PINKPOA\EXPORT) e importa o que for novo
-  if (-not $Somente) {
+  if (-not $Somente -or $Importar) {
     Start-Process 'https://www.pinkpoafinanceiro.com.br/#importar'
     Log 'PinkPoa aberto com #importar (a importação roda no navegador em ~1 min; precisa estar logado e com a pasta conectada)'
   }

@@ -36,6 +36,12 @@ if (-not $r.pedido) { exit 0 }
 
 $p = $r.pedido; Log ("pedido {0} ({1}) — gerando" -f $p.id, $p.tipo)
 $a = "-NoProfile -ExecutionPolicy Bypass -File `"$pasta\gerar_tudo.ps1`""; if ($p.tipo -eq 'completo') { $a += ' -Completo' }
+# v2.14.433: "somente" = só os programas marcados no app (o sistema já validou: vpNNNNxx separados por vírgula)
+if ($p.tipo -eq 'somente') {
+  $progs = @(([string]$p.programas) -split ',' | Where-Object { $_ -match '^vp\d{4}[a-z]{2}$' })
+  if (-not $progs.Count) { Log "pedido $($p.id) sem programa válido"; exit 0 }
+  $a += ' -Importar -Somente ' + ($progs -join ',')
+}
 $ok = $false
 try { $proc = Start-Process powershell.exe -ArgumentList $a -Wait -PassThru -WindowStyle Minimized; $ok = ($proc.ExitCode -eq 0) }
 catch { Log ("não abriu o gerar_tudo: " + $_.Exception.Message) }
