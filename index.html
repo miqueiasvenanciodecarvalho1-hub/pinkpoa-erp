@@ -567,7 +567,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.430</span>
+      ">v2.14.431</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -13205,7 +13205,7 @@ function cardRoboAudience(){
       (o mesmo que <b>Importação → ⚡ Importar tudo</b>) e salva no servidor.</p>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12.5px;margin:10px 0">
         <span class="badge badge-blue">1 · Audience gera os .zip</span>→<span class="badge badge-blue">2 · robô copia para EXPORT</span>→<span class="badge badge-blue">3 · abre o app com #importar</span>→<span class="badge badge-green">4 · app importa e salva no servidor</span></div>
-        <div style="font-size:12px;color:var(--gray-5);margin:4px 0 8px">Passo 3/4 no Chrome: se a pasta ainda não estiver liberada, aparece uma <b>faixa roxa no topo</b> com o botão <b>📂 Liberar a pasta e importar</b>. Clique e escolha <b>“Permitir em todas as visitas”</b> — feito uma vez, as próximas rodadas importam sozinhas. Antes de abrir cada programa o robô fecha telas paradas que ficaram abertas (ex.: a <b>vpsel</b> de um vp4254ex que falhou travava todos os seguintes); quem falhar ganha <b>mais 2 tentativas</b> no fim, e o log mostra <b>FICOU DE FORA</b> se ainda assim algum não gerar.</div>
+        <div style="font-size:12px;color:var(--gray-5);margin:4px 0 8px">Passo 3/4 no Chrome: se a pasta ainda não estiver liberada, aparece uma <b>faixa roxa no topo</b> com o botão <b>📂 Liberar a pasta e importar</b>. Clique e escolha <b>“Permitir em todas as visitas”</b> — feito uma vez, as próximas rodadas importam sozinhas. Antes de abrir cada programa o robô fecha telas paradas que ficaram abertas (ex.: a <b>vpsel</b> de um vp4254ex que falhou travava todos os seguintes); quem falhar ganha <b>mais 2 tentativas</b> no fim, e o log mostra <b>FICOU DE FORA</b> se ainda assim algum não gerar. Se o Audience caiu no meio, o login responde <b>Sim</b> ao “interromper seu processo?” e espera o aviso “aguarde” (vpwait) sumir.</div>
       ${sec('📅 Rotina diária — programas e filtros', tab(['Programa','Arquivos para o app','Período','Por quê'],[
         [cod('vp1252ex'),'vpfatu1, vpfatu2 (faturamento)','01/01 do ano atual até hoje','o app soma as notas pela chave — as de anos anteriores continuam na base'],
         [cod('vp1352ex'),'vpdpcl1, vpdpcl2 (contas a receber e baixas)','<b>completo</b> (sem filtro)','é a foto da carteira: o arquivo mais novo substitui o anterior; filtrar por data apagaria títulos antigos ainda em aberto'],
@@ -13441,7 +13441,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.430","2026-12-04 09:00","🤖 Robô do Audience não deixa nenhum programa de fora: fecha telas paradas antes de cada programa (uma vpsel aberta travava todos os seguintes) e quem falha ganha mais 2 tentativas no fim; log avisa FICOU DE FORA"],
+const ALTERACOES=[["2.14.431","2026-12-04 09:00","🤖 Robô do Audience mais firme: tela presa fecha com ESC (o X fechava o Audience inteiro), o login responde Sim ao \"interromper seu processo?\" da sessão que caiu, espera o aviso vpwait sumir e o vp4254ex confere o F9 da 1.ª tela"],
+["2.14.430","2026-12-04 09:00","🤖 Robô do Audience não deixa nenhum programa de fora: fecha telas paradas antes de cada programa (uma vpsel aberta travava todos os seguintes) e quem falha ganha mais 2 tentativas no fim; log avisa FICOU DE FORA"],
 ["2.14.429","2026-12-03 15:00","🤖 Robô do Audience pelo sistema (Importação): botão Gerar agora (rotina do dia ou completo), o robô confere os pedidos a cada 10 min, gera e importa sozinho; mostra se o robô está ligado e o log de cada geração"],
   ["2.14.428","2026-12-03 13:00","Importação › situação das bases: mostra a data em que o arquivo foi GERADO (a do zip do Audience) e avisa ⚠ quando o arquivo importado é antigo — o robô usou um zip velho porque o Audience não gerou um novo"],
   ["2.14.427","2026-12-03 12:00","Contas a Pagar direto do ERP pelo FinPro (RM FASHION e RK): botão ☁ Atualizar pelo ERP e atualização sozinha ao abrir o sistema (a cada 3 h) — alimenta o Contas a Pagar e o fechamento sem subir o ERP_PGTO"],

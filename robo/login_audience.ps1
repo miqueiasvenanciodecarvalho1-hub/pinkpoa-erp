@@ -15,12 +15,29 @@ public class PkFrente { [DllImport("user32.dll")] static extern IntPtr GetForegr
   public static string Titulo() { var s = new StringBuilder(256); GetWindowText(GetForegroundWindow(), s, 256); return s.ToString(); } }
 '@
 function Tecla($janela, $teclas) {
-  $ws.AppActivate($janela) | Out-Null; Start-Sleep -Milliseconds 300
-  $t = [PkFrente]::Titulo()
+  # vpwait = aviso do próprio Audience que fecha sozinho ("aguarde...") — espera até 60 s em vez de parar
+  for ($w = 0; $w -lt 60; $w++) {
+    $ws.AppActivate($janela) | Out-Null; Start-Sleep -Milliseconds 300
+    $t = [PkFrente]::Titulo()
+    if ($t -like "$janela*" -or $t -notlike 'vpwait*') { break }
+    Start-Sleep 1
+  }
   if ($t -notlike "$janela*") { throw "Parei: a janela da frente é '$t', não o Audience ($janela). Ninguém pode usar o computador durante o login do robô." }
   $ws.SendKeys($teclas)
 }
-if ($ws.AppActivate('VerUP')) { Write-Host 'Audience já está aberto.' -ForegroundColor Green; return }
+function Avisos {
+  # avisos vpsegu: o comum fecha com F9; o "Você quer interromper seu processo?" (sessão anterior do mesmo usuário
+  # que caiu, ex.: o Audience fechou no meio de uma rodada) só aceita F1=Sim / F3=Não — responde Sim para liberar o usuário
+  $quieto = 0
+  for ($k = 0; $k -lt 60 -and $quieto -lt 8; $k++) {
+    if ($ws.AppActivate('vpsegu')) {
+      $quieto = 0; Start-Sleep -Milliseconds 500; Tecla 'vpsegu' '{F9}'; Start-Sleep 2
+      if ($ws.AppActivate('vpsegu')) { Start-Sleep -Milliseconds 300; Tecla 'vpsegu' '{F1}'; Write-Host 'Sessão anterior presa interrompida (F1=Sim).'; Start-Sleep 3 }
+      else { Write-Host 'Aviso vpsegu fechado.' }
+    } else { $quieto++; Start-Sleep -Milliseconds 500 }
+  }
+}
+if ($ws.AppActivate('VerUP')) { Avisos; Write-Host 'Audience já está aberto.' -ForegroundColor Green; return }
 Write-Host 'Abrindo o Audience...' -ForegroundColor Yellow
 Start-Process 'C:\Audience\sp2tccli.exe' -WorkingDirectory 'C:\Audience'
 # espera até 3 min; se o Audience avisar "Problemas de conexão — Quer tentar se reconectar?", responde Sim (até 3 vezes)
@@ -44,9 +61,6 @@ try { Tecla 'vpsenha' $pw } finally { $pw = $null }
 Start-Sleep -Milliseconds 500
 Tecla 'vpsenha' '{F9}'
 Start-Sleep 5
-for ($k = 0; $k -lt 20; $k++) {
-  if ($ws.AppActivate('vpsegu')) { Start-Sleep -Milliseconds 500; Tecla 'vpsegu' '{F9}'; Write-Host 'Aviso vpsegu fechado.'; Start-Sleep 3; break }
-  Start-Sleep -Milliseconds 500
-}
+Avisos
 if ($ws.AppActivate('VerUP')) { Start-Sleep -Milliseconds 500; Tecla 'VerUP' $cfg.Filial; Start-Sleep -Milliseconds 500; Tecla 'VerUP' '{ENTER}'; Start-Sleep 4 }
 Write-Host "Login concluído (empresa $($cfg.Empresa), filial $($cfg.Filial))." -ForegroundColor Green

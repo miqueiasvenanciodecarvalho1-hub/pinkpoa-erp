@@ -103,13 +103,20 @@ function LimpaTelas {
     $ps = TelasParadas; if (-not $ps.Count) { return }
     foreach ($t in $ps) {
       Log "  fechando tela parada: $t"
-      if ($r -le 2) { $h = [PkWin]::Janelas()[$t]; if ($h) { [PkMsg]::PostMessage($h, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null } }   # WM_CLOSE (= botão X)
-      elseif (Ativa $t) { $ws.SendKeys('{ESC}') }
+      # só ESC: o X (WM_CLOSE) na tela do programa fecha o Audience inteiro (visto em 04/12/2026)
+      if (Ativa $t) { $ws.SendKeys('{ESC}') }
       Start-Sleep 1
     }
     Start-Sleep 1
   }
   if ((TelasParadas).Count) { Print 'tela_presa'; throw "Tela presa que não fecha: $((TelasParadas) -join ' | ')" }
+}
+function GaranteAudience {
+  # se o Audience fechou no meio (erro), entra de novo antes da próxima tentativa
+  if (Achar 'VerUP*') { return }
+  Log '  Audience fechado — entrando de novo'
+  & 'C:\PINKPOA\login_audience.ps1'
+  if (-not (Achar 'VerUP*')) { throw 'Não consegui entrar no Audience de novo.' }
 }
 function AbrePrograma($p) {
   # campo ao lado do botão EXECUTAR (janela principal maximizada em 1920x1080)
@@ -121,6 +128,8 @@ function AbrePrograma($p) {
   # até 2 tentativas: logo depois do login o Audience às vezes ainda não aceita o primeiro programa
   for ($tent = 1; $tent -le 2; $tent++) {
     Ativa $t | Out-Null
+    # vpwait = aviso do Audience que fecha sozinho: espera até 60 s
+    for ($w = 0; $w -lt 60 -and ((PkFrenteTitulo) -like 'vpwait*'); $w++) { Start-Sleep 1; Ativa $t | Out-Null }
     if ((Achar 'VerUP*') -and -not ((PkFrenteTitulo) -like 'VerUP*')) { throw "Parei: a janela da frente não é o Audience — alguém está usando o computador." }
     Clica 1343 208
     $ws.SendKeys("{HOME}+{END}$p~")
@@ -173,9 +182,12 @@ function Passo($titulo, $teclas, $espera) {
 function GeraComissoes($opcao) {
   # vp4254ex — passos do roteiro_relatorios.md (01 = títulos normais -> vp42541a; 02 = antecipações -> vp42541b)
   $ini = Get-Date
-  AbrePrograma 'vp4254ex' | Out-Null
+  $j = AbrePrograma 'vp4254ex'
+  Start-Sleep 2; Ativa $j | Out-Null   # a lista 01/02 demora um pouco para aceitar tecla
   $tipo = '{HOME}'; if ($opcao -eq 2) { $tipo += '{DOWN}' }
-  $ws.SendKeys($tipo); Start-Sleep -Milliseconds 400; $ws.SendKeys('{F9}'); Start-Sleep 3
+  $ws.SendKeys($tipo); Start-Sleep -Milliseconds 600; ApertaF9 $j
+  for ($k = 0; $k -lt 10 -and -not (Achar 'vpsel*'); $k++) { Start-Sleep 1 }
+  if (-not (Achar 'vpsel*') -and (Achar 'vp4254ex*')) { Log '  vp4254ex: F9 de novo'; ApertaF9 (Achar 'vp4254ex*'); Start-Sleep 3 }
   Passo 'vpsel' '{HOME}' 300;    $ws.SendKeys('{DOWN}'); Start-Sleep -Milliseconds 300; $ws.SendKeys('{ENTER}'); Start-Sleep 2
   $ws.SendKeys('{F5}'); Start-Sleep 1; $ws.SendKeys('{F9}'); Start-Sleep 2
   Passo 'vpsel' '{F9}' 3000
@@ -229,7 +241,7 @@ function CopiaComissoes($a, $b) {
 $erros = 0; $falhou = @()
 try {
   Log '===== início'
-  if (-not (Achar 'VerUP*')) { & 'C:\PINKPOA\login_audience.ps1' }
+  & 'C:\PINKPOA\login_audience.ps1'   # entra se estiver fechado; aberto, só responde avisos vpsegu (ex.: interromper sessão presa)
   if (-not (Achar 'VerUP*')) { throw 'Não consegui entrar no Audience.' }
   # com powershell -File a lista chega como um texto só ("vp4151ex,vp4251ex"): separa por vírgula/espaço
   if ($Somente) { $Somente = @($Somente -split '[,; ]+' | Where-Object { $_ }) }
@@ -251,6 +263,7 @@ try {
     $agora = @($falhou); $falhou = @()
     foreach ($p in $agora) {
       try {
+        GaranteAudience
         Log "tentando de novo ($volta.ª vez): $p"
         if ($p -eq 'vp4254ex') { $a = GeraComissoes 1; $b = GeraComissoes 2; CopiaComissoes $a $b }
         else { GeraSimples $p }
