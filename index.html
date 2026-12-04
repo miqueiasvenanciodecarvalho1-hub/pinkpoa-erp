@@ -567,7 +567,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.433</span>
+      ">v2.14.434</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -6953,6 +6953,16 @@ function _tipoTemNovo(tipoKey){
   return tipo.slots.some(s=>{ const a=_scan.porSlot[tipoKey+'|'+s.key]; if(!a) return false;
     return a.arquivos ? _novosDoBucket(a).length>0 : !a.ja; });
 }
+// v2.14.434: arquivo lido de novo com o MESMO conteúdo de um já importado = base conferida (o Audience não tem dado novo).
+// Grava "visto" no registro do arquivo para a Situação das bases mostrar "conferido em … — igual ao Audience".
+function _marcarConferidos(){
+  try{ if(!_scan || !DB.arquivos_importados) return 0; const em=new Date().toISOString(); let n=0;
+    IMPORT_TIPOS.forEach(t=>{ if(!_tipoPronto(t.key) || _tipoTemNovo(t.key)) return;
+      t.slots.forEach(sl=>{ const a=_scan.porSlot[t.key+'|'+sl.key]; if(!a) return;
+        (a.arquivos?a.arquivos.filter(x=>x.ja):[a]).forEach(x=>{ const r=x&&x.hash&&DB.arquivos_importados[x.hash]; if(r){ r.visto=em; r.vistoTipos=Object.assign({}, r.vistoTipos||{}, {[t.key]:em}); n++; } }); }); });
+    if(n) try{ _asAgendar(); }catch(e){}
+    return n; }catch(e){ console.warn('conferidos', e); return 0; }
+}
 function _registrarImportados(lista, tipoKey){
   DB.arquivos_importados = DB.arquivos_importados || {};
   const em=new Date().toISOString();
@@ -7301,12 +7311,13 @@ async function importarTipoAuto(tipoKey, silencioso) {
 // ═══════════ v2.14.350: SITUAÇÃO DAS BASES — o que foi lido, o que faltou e ATÉ QUE DATA cada base está atualizada ═══════════
 function _sitMax(arr, fn){ let m=''; (arr||[]).forEach(x=>{ const v=String(fn(x)||''); if(v && v>m) m=v; }); return m; }
 function _sitUltImport(tipos){
-  const recs=Object.values(DB.arquivos_importados||{}); let em='', nomes=[], gerado='';
+  const recs=Object.values(DB.arquivos_importados||{}); let em='', nomes=[], gerado='', visto='';
+  recs.forEach(r=>Object.entries(r.vistoTipos||{}).forEach(([t,v])=>{ if(tipos.includes(t) && v>visto) visto=v; }));
   recs.forEach(r=>{ const ts=r.tipos?Object.entries(r.tipos):[[r.tipo, r.em]];
     ts.forEach(([t,e])=>{ if(!tipos.includes(t) || !e) return; if(e>em) em=e; }); });
   if(em){ const lim=new Date(new Date(em).getTime()-10*60000).toISOString();
     recs.forEach(r=>{ const ts=r.tipos?Object.entries(r.tipos):[[r.tipo, r.em]]; if(ts.some(([t,e])=>tipos.includes(t) && e && e>=lim)){ nomes.push(r.nome); if(r.gerado && (!gerado || r.gerado<gerado)) gerado=r.gerado; } }); }
-  return {em, nomes:[...new Set(nomes)], gerado};
+  return {em, nomes:[...new Set(nomes)], gerado, visto:visto>em?visto:''};
 }
 function _situacaoBases(){
   const hoje=new Date().toISOString().slice(0,10);
@@ -7331,8 +7342,10 @@ function _situacaoBases(){
     {b:'📋 Naturezas', prog:['vp1251ex'], t:['naturezas'], n:(DB.naturezas||[]).length},
     {b:'📊 Balanço gerencial', t:['balanco_ger'], n:Object.keys(DB.balanco_ger||{}).length, ate:'', campo:'mês', det:Object.keys(bg).sort().map(e=>e+' até '+_evMesNome(bg[e])).join(' · ')},
   ];
-  L.forEach(x=>{ const u=_sitUltImport(x.t); x.em=u.em; x.nomes=u.nomes; x.gerado=u.gerado;
-    if(x.ate && !x.mes){ x.dias=dias(x.ate); } x.atrasado = x.diario && x.dias!=null && x.dias>4; x.vazio=!x.n; });
+  L.forEach(x=>{ const u=_sitUltImport(x.t); x.em=u.em; x.nomes=u.nomes; x.gerado=u.gerado; x.visto=u.visto;
+    if(x.ate && !x.mes){ x.dias=dias(x.ate); }
+    const confRec=x.visto && (Date.now()-new Date(x.visto))<36*3600*1000;   // conferido há menos de 36 h: a data é a do Audience mesmo
+    x.atrasado = x.diario && x.dias!=null && x.dias>4 && !confRec; x.vazio=!x.n; });
   return L;
 }
 function _situacaoBasesHtml(compacto){
@@ -7357,7 +7370,7 @@ function _situacaoBasesHtml(compacto){
       <td style="padding:4px 6px;font-weight:600;white-space:nowrap">${x.b}${_rb&&x.prog?` <span style="font-weight:400;font-size:10.5px;color:var(--gray-5)">${x.prog.join(' + ')}</span>`:''}</td>
       <td style="padding:4px 6px;text-align:right;color:var(--gray-5)">${x.n?x.n.toLocaleString('pt-BR'):'<span style="color:#c0392b">vazio</span>'}</td>
       <td style="padding:4px 6px;white-space:nowrap;font-weight:700;color:${x.atrasado?'#b9770e':'inherit'}">${x.campo?`${fmtAte(x)} <span style="font-weight:400;color:var(--gray-5);font-size:11px">(${x.campo})</span>`:'—'}${x.atrasado?` <span style="font-size:11px">· ${x.dias} dias atrás</span>`:''}</td>
-      <td style="padding:4px 6px;white-space:nowrap;font-size:11.5px">${x.em?new Date(x.em).toLocaleString('pt-BR'):'—'}${x.gerado?(()=>{ const vel=x.em && (new Date(x.em)-new Date(x.gerado))>20*3600*1000; return `<div style="font-size:10.5px;color:${vel?'#b45309;font-weight:700':'var(--gray-5)'}" title="Data do próprio arquivo (o robô do Audience grava a data do zip gerado)">${vel?'⚠ ':''}arquivo gerado em ${new Date(x.gerado).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}${vel?' — antigo: o Audience não gerou um novo':''}</div>`; })():''}</td>
+      <td style="padding:4px 6px;white-space:nowrap;font-size:11.5px">${x.em?new Date(x.em).toLocaleString('pt-BR'):'—'}${x.visto?`<div style="font-size:10.5px;color:var(--green);font-weight:700" title="O arquivo novo veio igual ao já importado: o Audience não tem dado novo desta base">✔ conferido em ${new Date(x.visto).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} — igual ao Audience</div>`:''}${x.gerado?(()=>{ const vel=x.em && (new Date(x.em)-new Date(x.gerado))>20*3600*1000; return `<div style="font-size:10.5px;color:${vel?'#b45309;font-weight:700':'var(--gray-5)'}" title="Data do próprio arquivo (o robô do Audience grava a data do zip gerado)">${vel?'⚠ ':''}arquivo gerado em ${new Date(x.gerado).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}${vel?' — antigo: o Audience não gerou um novo':''}</div>`; })():''}</td>
       <td style="padding:4px 6px;font-size:11px;color:var(--gray-5)">${esc(x.det||x.arq||(x.nomes||[]).slice(0,4).join(', '))}${!x.det&&!x.arq&&(x.nomes||[]).length>4?' …':''}</td></tr>`).join('');
   return `<div class="card" style="margin-bottom:20px"><div class="card-header"><h2>📋 Situação das bases</h2>
       <span style="font-size:12px;color:var(--gray-5)">até que data cada base está atualizada · em amarelo: mais de 4 dias sem dado novo</span></div>
@@ -7400,7 +7413,7 @@ async function importarTudoAuto() {
   const prontos = completos.filter(t => _tipoTemNovo(t.key));   // v217: nada novo = não reimporta
   if (!prontos.length) toast('Nenhum tipo com arquivo novo — conferindo as baixas financeiras (vpdpcl2)…');
   const _semNovo = completos.length - prontos.length;
-  if (_semNovo) toast(`${_semNovo} tipo(s) sem arquivo novo — pulados`);
+  if (_semNovo) { _marcarConferidos(); toast(`${_semNovo} tipo(s) sem arquivo novo — conferidos: iguais ao que já está no sistema`); }
   let ok = 0; const _feitos = new Set();
   for (const t of prontos) { if (await importarTipoAuto(t.key, true)) { ok++; _feitos.add(t.key); } }
   // v2.14.329: BAIXAS FINANCEIRAS (vpdpcl2) sempre atualizadas — mesmo que o Contas a Receber não tenha rodado
@@ -7647,7 +7660,7 @@ async function _impAutoRodar(manual){
     const antes=JSON.stringify(DB.arquivos_importados||{}).length;
     await varrerPasta();
     const temNovo=IMPORT_TIPOS.some(t=>_tipoPronto(t.key) && _tipoTemNovo(t.key));
-    if(temNovo) await importarTudoAuto();
+    if(temNovo) await importarTudoAuto(); else _marcarConferidos();
     window._impAutoRodando=false;
     const novos=JSON.stringify(DB.arquivos_importados||{}).length!==antes;
     marca(temNovo?(novos?'importou arquivos novos ✅':'tentou importar — veja os avisos'):'nada novo na pasta');
@@ -13467,7 +13480,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.433","2026-12-04 10:00","🤖 Situação das bases: marque as bases (ou digite outro código do Audience, ex.: vp1234ex) e o robô busca só esses programas e importa sozinho"],
+const ALTERACOES=[["2.14.434","2026-12-04 10:30","Situação das bases: quando o arquivo novo vem igual ao já importado, mostra \"✔ conferido em … — igual ao Audience\" e tira o aviso amarelo (ex.: matérias-primas sem movimento novo desde 06/11)"],
+["2.14.433","2026-12-04 10:00","🤖 Situação das bases: marque as bases (ou digite outro código do Audience, ex.: vp1234ex) e o robô busca só esses programas e importa sozinho"],
 ["2.14.432","2026-12-04 09:30","Contas a Pagar voltou a mostrar os títulos: a atualização pelo ERP (FinPro) marcava cancelado=\"0\" e a tela escondia tudo como cancelado"],
 ["2.14.431","2026-12-04 09:00","🤖 Robô do Audience mais firme: tela presa fecha com ESC (o X fechava o Audience inteiro), o login responde Sim ao \"interromper seu processo?\" da sessão que caiu, espera o aviso vpwait sumir e o vp4254ex confere o F9 da 1.ª tela"],
 ["2.14.430","2026-12-04 09:00","🤖 Robô do Audience não deixa nenhum programa de fora: fecha telas paradas antes de cada programa (uma vpsel aberta travava todos os seguintes) e quem falha ganha mais 2 tentativas no fim; log avisa FICOU DE FORA"],
