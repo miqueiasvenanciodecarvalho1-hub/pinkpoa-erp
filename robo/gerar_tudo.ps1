@@ -170,6 +170,12 @@ function EsperaZip($p, $ini, [switch]$AjudaF9, [string]$Ext = 'zip') {
 function GeraSimples($p) {
   $ini = Get-Date
   $j = AbrePrograma $p
+  if ($p -eq 'vp3556ex') {
+    # tabelas de preços: sem número o vpprod4 sai vazio. 1 = CUSTO, 2 e 3 = venda (como o usuário roda à mão)
+    Start-Sleep 1; Ativa $j | Out-Null
+    foreach ($t in '1','2','3') { $ws.SendKeys("{HOME}+{END}$t{TAB}"); Start-Sleep -Milliseconds 300 }
+    Log '  vp3556ex: tabelas 1, 2 e 3'
+  }
   ApertaF9 $j
   $z = EsperaZip $p $ini -AjudaF9
   Log ("OK  {0}  {1:N0} bytes  {2}s" -f $z.Name, $z.Length, [int]((Get-Date) - $ini).TotalSeconds)
