@@ -567,7 +567,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.442</span>
+      ">v2.14.443</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -5164,6 +5164,21 @@ function modalPosReceber(){
 // Carteira no fim do mês anterior + faturamento do mês − recebido no mês = carteira esperada; confere com a real
 // (posição no fim do mês) e explica a diferença. Depois: carteira + cartão + cobrança + saldo bancário = posição financeira.
 function _mesAnterior(m){ const [y,mo]=String(m).split('-').map(Number); const d=new Date(y,mo-2,1); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
+// v2.14.443: carteira de duplicatas (sem cartão) do relatório travado — soma os títulos de cada seção (1 atrasados, 2 a vencer, 4 duvidosos)
+function _evolDoTravado(html){
+  if(!html) return null; const d=document.createElement('div'); d.innerHTML=html;
+  const num=t=>{ let x=String(t||'').replace(/[R$\s]/g,''); const neg=/^-|^−|^\(/.test(x); x=x.replace(/[−()-]/g,'').replace(/\./g,'').replace(',','.'); const v=parseFloat(x)||0; return neg?-v:v; };
+  const o={atras:0,aVencer:0,duv:0,cartao:0,nAtras:0,nAven:0,nDuv:0,nCart:0}; let sec='', achou=false;
+  const top=[...d.querySelectorAll('tr')].filter(r=>!r.parentElement.closest('table.dt'));
+  top.forEach(r=>{ const t=r.textContent.replace(/\s+/g,' ').trim();
+    if(/^1 - ATRASADOS/i.test(t)) sec='a'; else if(/^2 - CONTAS/i.test(t)) sec='f'; else if(/^3 - /.test(t)) sec=''; else if(/^4 - DEVEDORES/i.test(t)) sec='d'; else if(/^\d+ - /.test(t)) sec='';
+    if(!sec) return; const dt=r.querySelector('table.dt'); if(!dt) return;
+    dt.querySelectorAll('tr').forEach(x=>{ if(x.querySelector('th') || x.cells.length<6) return; achou=true; const v=num(x.cells[5].textContent), tp=x.cells[4].textContent.trim();
+      if(tp==='Cartão'){ o.cartao+=v; o.nCart++; return; }
+      if(sec==='a'){ o.atras+=v; o.nAtras++; } else if(sec==='f'){ o.aVencer+=v; o.nAven++; } else { o.duv+=v; o.nDuv++; } }); });
+  if(!achou) return null;
+  ['atras','aVencer','duv','cartao'].forEach(k=>o[k]=+o[k].toFixed(2)); o.total=+(o.atras+o.aVencer+o.duv).toFixed(2); o.n=o.nAtras+o.nAven+o.nDuv; o.travado=true; return o;
+}
 function _evolDados(emp, mes){
   const fil=_empresaFiliais(emp), fs=new Set(fil.map(String)), mesA=_mesAnterior(mes);
   const _z=v=>String(v==null?'':v).trim().replace(/^0+(?=\d)/,'');
@@ -5175,7 +5190,11 @@ function _evolDados(emp, mes){
       if(b[0]==='a'){ o.atras+=v; o.nAtras++; } else if(b[0]==='f'){ o.aVencer+=v; o.nAven++; } else if(b[0]==='d'){ o.duv+=v; o.nDuv++; } });
     Object.keys(o).forEach(k=>{ if(!/^n/.test(k)) o[k]=r2(o[k]); }); o.total=r2(o.atras+o.aVencer+o.duv); o.n=o.nAtras+o.nAven+o.nDuv; o.corte=D.corte; return o; };
   const Di=_posReceberDados(fil, mesA), Df=_posReceberDados(fil, mes);
-  const ini=parte(Di), fim=parte(Df);
+  let ini=parte(Di); const fim=parte(Df);
+  // v2.14.443: se o mês anterior foi TRAVADO, a carteira inicial é a do fechamento travado (lida do relatório gravado).
+  // Recalcular um mês passado hoje não devolve os títulos pagos depois do corte e dava a carteira inicial a menor.
+  try{ const tv=(DB.fech_receber||{})[emp+'|'+mesA], T=tv&&_evolDoTravado(tv.html);
+    if(T && T.total>0){ T.calc=ini.total; T.corte=ini.corte; T.travadoEm=tv.em; ini=T; } }catch(e){ console.warn('evolução travado', e); }
   const N=_nfsMesDados(fil, mes);
   // títulos (duplicatas) lançados no contas a receber com emissão no mês
   let titV=0, titN=0; (DB.recebiveis||[]).forEach(r=>{ if(r.origem==='pagarme' || !okF(r.f)) return; if(String(r.em||'').slice(0,7)===mes){ titV+=n(r.v); titN++; } });
@@ -5232,7 +5251,7 @@ function _evolLinhas(E){
   L.push(['','À vencer',i.aVencer,`${i.nAven} título(s)`]);
   L.push(['','Atrasados (até 6 meses)',i.atras,`${i.nAtras} título(s)`]);
   L.push(['','Devedores duvidosos (+ de 6 meses)',i.duv,`${i.nDuv} título(s)`]);
-  L.push(['sub',`CARTEIRA DE DUPLICATAS EM ${dI}`,i.total,`${i.n} título(s)`]);
+  L.push(['sub',`CARTEIRA DE DUPLICATAS EM ${dI}`,i.total,`${i.n} título(s)${i.travado?` · do fechamento TRAVADO${i.travadoEm?' em '+new Date(i.travadoEm).toLocaleDateString('pt-BR'):''} (recalculado hoje: ${_rcFmt(i.calc)})`:''}`]);
   L.push(['','Total do contas a receber na Posição de fechamento',E.fechI.total,`com cartão${E.cobI?' e cobrança':''}, sem duvidosos${E.travI!=null?' · travado: '+_rcFmt(E.travI):''}`]);
   L.push(['sec',`2 - (+) FATURAMENTO DE ${mN}`]);
   L.push(['',`NFS emitidas — bruto (${N.nNF} notas)`,N.bruto+(N.ecom||0),N.ecom?'inclui e-commerce':'']);
@@ -7426,7 +7445,7 @@ async function importarTudoAuto() {
   // (ex.: só o vpdpcl2 é novo e o vpdpcl1 não está na pasta). Usa o vpdpcl2 mais novo COM dados.
   try{
     if(!_feitos.has('recebiveis')){
-      const cands=(_scan.lidos||[]).filter(c=>(c.cols||[]).includes('vup-codimovi') && (c.cols||[]).includes('dc2-vlorliqu') && c.dados!==false && c.getFile);
+      const cands=(_scan.lidos||[]).filter(c=>(c.cols||[]).includes('vup-codimovi') && (c.cols||[]).includes('dc2-vlorliqu') && c.dados!==false && c.getFile && !/^vp4254/i.test(c.nome||''));   // v2.14.443: vp42541a/b = comissões, não é o vpdpcl2
       cands.sort((a,b)=>_ordemArq(b,a));
       const c=cands[0];
       if(c && (_impForcar || DB.abat_repo_v!==3 || !(_jaImportado(c.hash,'recebiveis') || _jaImportado(c.hash,'recebidos')) || ((DB.recebidos_info||{}).hash && DB.recebidos_info.hash!==c.hash))){
@@ -7446,8 +7465,9 @@ async function importarTudoAuto() {
   try{
     if(!Object.keys(DB.abat_repo||{}).length){
       // procura o vpdpcl2 pela ASSINATURA DE COLUNAS entre TODOS os arquivos varridos (independe da classificação)
-      let cand=(_scan.lidos||[]).find(c => (c.cols||[]).includes('vup-codimovi') && (c.cols||[]).includes('dc2-vlorprin'));
-      if(!cand) cand=(_scan.lidos||[]).find(c => (c.cols||[]).includes('vup-codimovi') && (c.cols||[]).includes('vup-numrclie'));
+      const _naoCom=c=>!/^vp4254/i.test(c.nome||'');
+      let cand=(_scan.lidos||[]).find(c => _naoCom(c) && (c.cols||[]).includes('vup-codimovi') && (c.cols||[]).includes('dc2-vlorprin'));
+      if(!cand) cand=(_scan.lidos||[]).find(c => _naoCom(c) && (c.cols||[]).includes('vup-codimovi') && (c.cols||[]).includes('vup-numrclie'));
       if(cand && cand.getFile){
         const file = await cand.getFile();
         const r = await lerArqImport(file); const rows=(r&&r.rows)||[];
@@ -8423,6 +8443,7 @@ async function importarTrocaDireto(){
 }
 function processarPagamentos(rows, arquivo, opts) {
   function col(row,...keys){for(const k of keys){const v=row[k]||'';if(String(v).trim())return String(v).trim();}return '';}
+  if(/^vp4254/i.test(String(arquivo||''))){ const msg=`"${arquivo}" é de comissões — não substitui as baixas (vpdpcl2)`; console.warn(msg); return {total:(rows||[]).length, erros:0, avisos:[msg], ignorado:true}; }   // v2.14.443
   // v2.14.342: arquivo de baixas MAIS ANTIGO que o já carregado nunca substitui (um vpdpcl2 velho de outra pasta/computador
   // desfazia as baixas novas — ex.: outubro voltava de 50 para 28 baixas)
   { let _ate0=''; (rows||[]).forEach(row=>{ const d=pDate(col(row,'vup-datacont')); if(d && d>_ate0) _ate0=d; });
@@ -13528,7 +13549,7 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.442","2026-12-04 14:10","📊 Posição de fechamento abre no último mês fechado (em dezembro: novembro, corte 30/11); se escolher o mês corrente, o que vence depois de hoje fica em A VENCER, não em atrasados"],["2.14.441","2026-12-04 13:40","🏦 Saldo mês a mês: aplicação (CDB/fundo) dos meses anteriores à posição do FinPro deixa de repetir o valor de hoje — estima o valor do mês entre o aplicado na data da aplicação e a posição, proporcional aos dias"],["2.14.440","2026-12-04 13:00","🏦 Bancos do fechamento: opção “fora do saldo” — o banco fica cadastrado com o valor, mas não soma no total (posição, balanço e relatórios)"],["2.14.439","2026-12-04 12:30","🏦 Saldos do fechamento pela API: soma a cobrança D+1 (liquidação de cobrança do dia útil seguinte = boletos pagos no dia do fechamento). Itaú segue manual até ter API"],["2.14.438","2026-12-04 09:00","💳 Cartão de crédito: cancelamentos agrupados por mês (vendas, parcelas e valor estornado), clique no mês para ver as transações"],["2.14.437","2026-12-04 14:45","🏦 Saldo mês a mês: nos meses antes da posição do FinPro, a linha ↳ aplicações conta só as aplicações já feitas até o fim daquele mês (o fundo aplicado em 10/11 não aparece mais em setembro e outubro)"],
+const ALTERACOES=[["2.14.443","2026-12-04 15:30","📈 Evolução da carteira parte do fechamento TRAVADO do mês anterior (o recalculado hoje perdia os títulos pagos depois do corte); 🔁 baixas financeiras: o arquivo de comissões vp42541b não substitui mais o vpdpcl2"],["2.14.442","2026-12-04 14:10","📊 Posição de fechamento abre no último mês fechado (em dezembro: novembro, corte 30/11); se escolher o mês corrente, o que vence depois de hoje fica em A VENCER, não em atrasados"],["2.14.441","2026-12-04 13:40","🏦 Saldo mês a mês: aplicação (CDB/fundo) dos meses anteriores à posição do FinPro deixa de repetir o valor de hoje — estima o valor do mês entre o aplicado na data da aplicação e a posição, proporcional aos dias"],["2.14.440","2026-12-04 13:00","🏦 Bancos do fechamento: opção “fora do saldo” — o banco fica cadastrado com o valor, mas não soma no total (posição, balanço e relatórios)"],["2.14.439","2026-12-04 12:30","🏦 Saldos do fechamento pela API: soma a cobrança D+1 (liquidação de cobrança do dia útil seguinte = boletos pagos no dia do fechamento). Itaú segue manual até ter API"],["2.14.438","2026-12-04 09:00","💳 Cartão de crédito: cancelamentos agrupados por mês (vendas, parcelas e valor estornado), clique no mês para ver as transações"],["2.14.437","2026-12-04 14:45","🏦 Saldo mês a mês: nos meses antes da posição do FinPro, a linha ↳ aplicações conta só as aplicações já feitas até o fim daquele mês (o fundo aplicado em 10/11 não aparece mais em setembro e outubro)"],
   ["2.14.436","2026-12-04 13:30","🏦 Banco › Saldo mês a mês: saldo corrigido — o FinPro manda a aplicação automática (Invest Fácil/ContaMax) dentro do disponível e a tela somava as duas vezes (por isso a conta corrente repetia 648 mil). Agora fechamento = disponível + aplicações (CDB, fundos) cadastradas no FinPro › 📈 Aplicações, a mesma conta do FinPro; linhas ↳ conta corrente, ↳ aplicação automática e ↳ aplicações (FinPro)"],
   ["2.14.435","2026-12-04 11:00","🤖 Robô do Audience: só gera quando alguém pede ou no horário que o administrador definir (⏰ Definir horários); começa em segundos depois do pedido (antes: até 10 min) e dá sinal durante a geração"],
 ["2.14.434","2026-12-04 10:30","Situação das bases: quando o arquivo novo vem igual ao já importado, mostra \"✔ conferido em … — igual ao Audience\" e tira o aviso amarelo (ex.: matérias-primas sem movimento novo desde 06/11)"],
