@@ -92,9 +92,29 @@ function ApertaF9($titulo) {
   Ativa $titulo | Out-Null
   if ($bt) { $r = $bt.Current.BoundingRectangle; Clica ([int]($r.X + $r.Width/2)) ([int]($r.Y + $r.Height/2)) } else { $ws.SendKeys('{F9}') }
 }
+Add-Type @'
+using System; using System.Runtime.InteropServices;
+public static class PkMsg { [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, int m, IntPtr w, IntPtr l); }
+'@ -ErrorAction SilentlyContinue
+function TelasParadas { @(Titulos | Where-Object { $_ -like 'vp*' -and $_ -notlike 'VerUP*' -and $_ -notlike 'vpregix*' -and (TemF9 $_) }) }
+function LimpaTelas {
+  # fecha telas de seleção/datas que ficaram abertas (têm F9=Ok = não estão processando); nunca mexe em tela processando
+  for ($r = 1; $r -le 4; $r++) {
+    $ps = TelasParadas; if (-not $ps.Count) { return }
+    foreach ($t in $ps) {
+      Log "  fechando tela parada: $t"
+      if ($r -le 2) { $h = [PkWin]::Janelas()[$t]; if ($h) { [PkMsg]::PostMessage($h, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null } }   # WM_CLOSE (= botão X)
+      elseif (Ativa $t) { $ws.SendKeys('{ESC}') }
+      Start-Sleep 1
+    }
+    Start-Sleep 1
+  }
+  if ((TelasParadas).Count) { Print 'tela_presa'; throw "Tela presa que não fecha: $((TelasParadas) -join ' | ')" }
+}
 function AbrePrograma($p) {
   # campo ao lado do botão EXECUTAR (janela principal maximizada em 1920x1080)
   FechaViewer
+  LimpaTelas   # tela parada de um programa que falhou (ex.: vpsel do vp4254ex) bloqueia todos os seguintes
   $t = Achar 'VerUP*'; if (-not $t) { throw 'Janela principal do Audience não encontrada.' }
   [PkWin]::ShowWindow([PkWin]::Janelas()[$t], 3) | Out-Null   # maximiza
   Ativa $t | Out-Null
@@ -145,7 +165,9 @@ function GeraSimples($p) {
   Log ("OK  {0}  {1:N0} bytes  {2}s" -f $z.Name, $z.Length, [int]((Get-Date) - $ini).TotalSeconds)
 }
 function Passo($titulo, $teclas, $espera) {
-  if (-not (Ativa $titulo)) { Print 'vp4254ex'; throw "Não achei a janela '$titulo'." }
+  # espera a janela aparecer (até 15 s) e ativa pelo título completo
+  $j = $null; for ($k = 0; $k -lt 15 -and -not $j; $k++) { $j = Achar "$titulo*"; if (-not $j) { Start-Sleep 1 } }
+  if (-not $j -or -not (Ativa $j)) { Print 'vp4254ex'; throw "Não achei a janela '$titulo'." }
   $ws.SendKeys($teclas); Start-Sleep -Milliseconds $espera
 }
 function GeraComissoes($opcao) {
@@ -219,21 +241,28 @@ try {
       else { GeraSimples $p }
     } catch {
       $erros++; $falhou += $p; Log "ERRO $p : $($_.Exception.Message)"
-      # fecha só telas paradas (com F9=Ok); nunca mexe em tela processando
-      foreach ($t in (Titulos | Where-Object { $_ -like 'vp*' -and $_ -notlike 'VerUP*' -and (TemF9 $_) })) { if (Ativa $t) { $ws.SendKeys('{ESC}'); Start-Sleep 1 } }
-      # espera a tela de andamento de outro programa acabar (até 15 min) antes de seguir
+      # espera a tela de andamento de outro programa acabar (até 15 min) e fecha as telas paradas (com F9=Ok)
       for ($k = 0; $k -lt 180 -and (Titulos | Where-Object { $_ -like 'vp*' -and $_ -notlike 'VerUP*' -and -not (TemF9 $_) }); $k++) { Start-Sleep 5 }
+      try { LimpaTelas } catch { Log "ERRO: $($_.Exception.Message)" }
     }
   }
-  # quem falhou ganha mais uma chance no fim (ex.: o primeiro programa logo depois do login)
-  foreach ($p in @($falhou)) {
-    try {
-      Log "tentando de novo: $p"
-      if ($p -eq 'vp4254ex') { $a = GeraComissoes 1; $b = GeraComissoes 2; CopiaComissoes $a $b }
-      else { GeraSimples $p }
-      $erros--; Log "OK na segunda tentativa: $p"
-    } catch { Log "ERRO de novo $p : $($_.Exception.Message)" }
+  # nenhum fica de fora: quem falhou ganha mais 2 chances no fim, com as telas paradas fechadas antes
+  for ($volta = 2; $volta -le 3 -and $falhou.Count; $volta++) {
+    $agora = @($falhou); $falhou = @()
+    foreach ($p in $agora) {
+      try {
+        Log "tentando de novo ($volta.ª vez): $p"
+        if ($p -eq 'vp4254ex') { $a = GeraComissoes 1; $b = GeraComissoes 2; CopiaComissoes $a $b }
+        else { GeraSimples $p }
+        $erros--; Log "OK na $volta.ª tentativa: $p"
+      } catch {
+        $falhou += $p; Log "ERRO de novo $p : $($_.Exception.Message)"
+        for ($k = 0; $k -lt 180 -and (Titulos | Where-Object { $_ -like 'vp*' -and $_ -notlike 'VerUP*' -and -not (TemF9 $_) }); $k++) { Start-Sleep 5 }
+        try { LimpaTelas } catch { Log "ERRO: $($_.Exception.Message)" }
+      }
+    }
   }
+  if ($falhou.Count) { Log "FICOU DE FORA (3 tentativas): $($falhou -join ', ')" }
   FechaViewer
   Copia
   # aciona o PinkPoa: o app (v2.14.375+) com #importar varre a pasta conectada (C:\PINKPOA\EXPORT) e importa o que for novo
