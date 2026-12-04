@@ -567,7 +567,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.431</span>
+      ">v2.14.432</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -3584,7 +3584,7 @@ function _cpvDados(){
   const addM=(m,n)=>{ let y=+m.slice(0,4), mm=+m.slice(5,7)+n; while(mm<1){mm+=12;y--;} while(mm>12){mm-=12;y++;} return y+'-'+String(mm).padStart(2,'0'); };
   const man=_cpvManual(), tit=[], V={};
   (DB.pagar||[]).forEach(p=>{
-    if(!_pgEhComissao(p) || p.cancfin) return;
+    if(!_pgEhComissao(p) || _pgCanc(p)) return;
     const ch=_pgChave(p), mv=man[ch]; let k='', comp='', modo='';
     if(mv && mv.ignorar){ tit.push({p,ch,k:'',comp:'',modo:'ignorado'}); return; }
     if(mv && mv.k){ k=mv.k; comp=mv.comp; modo='manual'; }
@@ -5942,6 +5942,8 @@ function _pgDataUS(v){                  // EMISSAO vem sempre m/d/aa
   const y=m[3].length===2?('20'+m[3]):m[3];
   return `${y}-${String(m[1]).padStart(2,'0')}-${String(m[2]).padStart(2,'0')}`;
 }
+// v2.14.432: cancelado só quando CANCFIN vem preenchido com algo diferente de 0/N (a base do FinPro grava '0')
+function _pgCanc(p){ const c=String((p&&p.cancfin)||'').trim(); return !!c && c!=='0' && !/^N/i.test(c); }
 function processarPagar(rows){
   function col(row,...ks){ for(const k of ks){ const v=row[k]; if(v!=null && String(v).trim()!=='') return String(v).trim(); } return ''; }
   const out=[]; let erros=0;
@@ -5961,7 +5963,7 @@ function processarPagar(rows){
       desc:_pgNum(col(row,'valor_desc')), juros:_pgNum(col(row,'juros'))+_pgNum(col(row,'multa'))+_pgNum(col(row,'mora')),
       plano:col(row,'codpla'), planoDesc:col(row,'descpla'), cc:col(row,'ccusto'), cob:col(row,'desccob'),
       np:col(row,'np'), npt:col(row,'npt'), obs:col(row,'sdescricao'),
-      previsao:col(row,'previsão','previsao'), cancfin:col(row,'cancfin'), sdocOri:col(row,'sdoc'),
+      previsao:col(row,'previsão','previsao'), cancfin:(c=>(c && c!=='0' && !/^N/i.test(c))?'1':'')(col(row,'cancfin')), sdocOri:col(row,'sdoc'),
       banco:col(row,'banco'), status: baixado?'baixado':'aberto'
     });
   });
@@ -10919,7 +10921,7 @@ async function pagarFinproSincronizar(silencioso){
             emissao:t.emissao||'', venc:t.vencimento||'', venc_ori:t.vencimentoOriginal||'', pgmto:t.pagamento||'',
             valor_origem:String(t.valorOrigem||0), valor_pago:String(t.valorPago||0), codpla:t.conta, descpla:t.contaDescricao,
             np:t.parcela==null?'':String(t.parcela), npt:t.parcelas==null?'':String(t.parcelas), sdescricao:t.descricao||'',
-            'previsão':t.previsao?'S':'N', cancfin:t.cancelado?'1':'0', recebido:t.situacao==='PAGO'?'BAIXADO':'' }); });
+            'previsão':t.previsao?'S':'N', cancfin:t.cancelado?'1':'', recebido:t.situacao==='PAGO'?'BAIXADO':'' }); });
         if(!j.paginas || pg>=j.paginas) break; }
       a=new Date(b); a.setDate(a.getDate()+1); }
     const atual=(DB.pagar||[]).filter(p=>/^(RMF|RK)$/i.test(p.emp)).length;
@@ -10971,7 +10973,7 @@ function _pgDados(){
   const _aberto=p=>_pgAbertoEm(p, corte), _venc=p=>_aberto(p) && p.venc && p.venc<=corte;
   const _antigo=p=>_aberto(p) && _pgMuitoAntigo(p, corte);
   const bus=String(f.bus||'').toLowerCase();
-  let d=P.filter(p=>!p.cancfin);
+  let d=P.filter(p=>!_pgCanc(p));
   if(f.emp) d=d.filter(p=>p.emp===f.emp);
   if(f.pla) d=d.filter(p=>(p.planoDesc||p.plano||'(sem plano)')===f.pla);
   if(f.cc)  d=d.filter(p=>(p.cc||'(sem centro de custo)')===f.cc);
@@ -13441,7 +13443,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.431","2026-12-04 09:00","🤖 Robô do Audience mais firme: tela presa fecha com ESC (o X fechava o Audience inteiro), o login responde Sim ao \"interromper seu processo?\" da sessão que caiu, espera o aviso vpwait sumir e o vp4254ex confere o F9 da 1.ª tela"],
+const ALTERACOES=[["2.14.432","2026-12-04 09:30","Contas a Pagar voltou a mostrar os títulos: a atualização pelo ERP (FinPro) marcava cancelado=\"0\" e a tela escondia tudo como cancelado"],
+["2.14.431","2026-12-04 09:00","🤖 Robô do Audience mais firme: tela presa fecha com ESC (o X fechava o Audience inteiro), o login responde Sim ao \"interromper seu processo?\" da sessão que caiu, espera o aviso vpwait sumir e o vp4254ex confere o F9 da 1.ª tela"],
 ["2.14.430","2026-12-04 09:00","🤖 Robô do Audience não deixa nenhum programa de fora: fecha telas paradas antes de cada programa (uma vpsel aberta travava todos os seguintes) e quem falha ganha mais 2 tentativas no fim; log avisa FICOU DE FORA"],
 ["2.14.429","2026-12-03 15:00","🤖 Robô do Audience pelo sistema (Importação): botão Gerar agora (rotina do dia ou completo), o robô confere os pedidos a cada 10 min, gera e importa sozinho; mostra se o robô está ligado e o log de cada geração"],
   ["2.14.428","2026-12-03 13:00","Importação › situação das bases: mostra a data em que o arquivo foi GERADO (a do zip do Audience) e avisa ⚠ quando o arquivo importado é antigo — o robô usou um zip velho porque o Audience não gerou um novo"],
