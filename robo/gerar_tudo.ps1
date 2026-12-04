@@ -145,12 +145,12 @@ function TemF9($titulo) {
   $c = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'F9=Ok')
   return [bool]$el.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $c)
 }
-function EsperaZip($p, $ini, [switch]$AjudaF9) {
+function EsperaZip($p, $ini, [switch]$AjudaF9, [string]$Ext = 'zip') {
   # espera o zip; enquanto houver janela do programa/vpregix, está processando.
   $parada = 0; $f9 = 0; $nada = 0
   while ($true) {
     Start-Sleep 5
-    $z = Get-ChildItem $arq -Filter "$($emp)_*_$($p)_*.zip" | Where-Object { $_.LastWriteTime -gt $ini } | Sort-Object LastWriteTime | Select-Object -Last 1
+    $z = Get-ChildItem $arq -Filter "$($emp)_*_$($p)_*.$Ext" | Where-Object { $_.LastWriteTime -gt $ini } | Sort-Object LastWriteTime | Select-Object -Last 1
     if ($z) {
       # espera a tela do programa fechar antes de seguir
       for ($k = 0; $k -lt 24 -and (Achar "$p*"); $k++) { Start-Sleep 5 }
@@ -162,7 +162,7 @@ function EsperaZip($p, $ini, [switch]$AjudaF9) {
     $comF9 = $doProg | Where-Object { $_ -notlike 'vpregix*' -and (TemF9 $_) } | Select-Object -First 1
     if ($comF9) { $parada += 5 } else { $parada = 0 }
     if ($AjudaF9 -and $comF9 -and $parada -ge 10 -and $f9 -lt 4) { $f9++; Log "  tela '$comF9' -> F9"; ApertaF9 $comF9; $parada = 0 }
-    if ($parada -ge 60 -or $nada -ge 60 -or ((Get-Date) - $ini).TotalMinutes -gt 30) { Print $p; throw "O zip do $p não apareceu. Janelas: $($tit -join ' | ')" }
+    if ($parada -ge 60 -or $nada -ge 60 -or ((Get-Date) - $ini).TotalMinutes -gt 30) { Print $p; throw "O $Ext do $p não apareceu. Janelas: $($tit -join ' | ')" }
   }
 }
 
@@ -172,6 +172,15 @@ function GeraSimples($p) {
   $j = AbrePrograma $p
   ApertaF9 $j
   $z = EsperaZip $p $ini -AjudaF9
+  Log ("OK  {0}  {1:N0} bytes  {2}s" -f $z.Name, $z.Length, [int]((Get-Date) - $ini).TotalSeconds)
+}
+function GeraRelatorio($p) {
+  # relatório (não exportação): F9 nas telas, o Audience grava <empresa>_..._<programa>_<data>.html em C:\Audience\arq
+  $ini = Get-Date; $script:progAtual = $p; $script:mapaN = 0
+  $j = AbrePrograma $p
+  ApertaF9 $j
+  $z = EsperaZip $p $ini -AjudaF9 -Ext 'html'
+  FechaViewer
   Log ("OK  {0}  {1:N0} bytes  {2}s" -f $z.Name, $z.Length, [int]((Get-Date) - $ini).TotalSeconds)
 }
 function Passo($titulo, $teclas, $espera) {
@@ -224,7 +233,8 @@ function Copia {
 # ---------- foto do fechamento (estoques) ----------
 # O 3577 (produto acabado) e o 3353 (matérias-primas) só dão o estoque DO DIA em que rodam.
 # Na 1ª rodada de cada mês (de preferência no dia 1º) o robô roda também o vp3577ex e o vp3556ex (preços/custos)
-# e guarda uma cópia fixa em C:\PINKPOA\FOTOS\fechamento_AAAA-MM (AAAA-MM = mês que fechou).
+# e o vp3752 (OFs em processo nas oficinas, com valorização) e guarda uma cópia fixa em
+# C:\PINKPOA\FOTOS\fechamento_AAAA-MM (AAAA-MM = mês que fechou).
 $fotos   = 'C:\PINKPOA\FOTOS'
 $mesFech = (Get-Date).AddMonths(-1).ToString('yyyy-MM')
 $dirFoto = Join-Path $fotos "fechamento_$mesFech"
@@ -236,8 +246,16 @@ function FotoMes {
   if ($falta -contains 'vp3577ex.csv' -or $falta -contains 'vpmate3.csv') { Log "FOTO do fechamento $mesFech NÃO tirada (arquivo de hoje faltando: $($falta -join ', ')) — tenta na próxima rodada"; return }
   New-Item -ItemType Directory -Force $dirFoto | Out-Null
   foreach ($n in $fotoArq) { $f = Join-Path $destino $n; if (Test-Path $f) { Copy-Item $f (Join-Path $dirFoto $n) -Force } }
+  $emProc = ''
+  $h3752 = Get-ChildItem $arq -Filter "$($emp)_*_vp3752_*.html" -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -ge $hoje } | Sort-Object LastWriteTime | Select-Object -Last 1
+  if ($h3752) {
+    Copy-Item $h3752.FullName (Join-Path $dirFoto 'vp3752.html') -Force
+    $t = ([IO.File]::ReadAllText($h3752.FullName, [Text.Encoding]::GetEncoding(1252)) -replace '<[^>]+>', ' ' -replace '&nbsp;', ' ' -replace '\s+', ' ')
+    if ($t -match 'Totais gerais\s+([\d\.\s]+?)\s+([\d\.]+,\d{2})') { $emProc = "Em processo (vp3752, peças nas oficinas): R$ $($matches[2])`r`n" }
+    else { $emProc = "Em processo: vp3752.html guardado (total não lido — abrir o arquivo)`r`n" }
+  } else { $falta += 'vp3752 (html)' }
   $txt = "Foto do estoque para o fechamento de $mesFech`r`nTirada em $(Get-Date -Format 'dd/MM/yyyy HH:mm') (posição do Audience nesse momento).`r`n" +
-         "vp3577ex = produto acabado (região Estoques/Reservas x preço de custo) · vpmate* = matérias-primas (vp3353ex) · vpprod* = produtos e preços (vp3556ex)`r`n" +
+         "vp3577ex = produto acabado (região Estoques/Reservas x preço de custo) · vpmate* = matérias-primas (vp3353ex) · vpprod* = produtos e preços (vp3556ex) · vp3752.html = OFs em processo nas oficinas`r`n" + $emProc +
          $(if ($falta.Count) { "Sem arquivo do dia: $($falta -join ', ')`r`n" } else { '' })
   [IO.File]::WriteAllText((Join-Path $dirFoto 'LEIA.txt'), $txt, [Text.Encoding]::UTF8)
   Log "FOTO do fechamento $mesFech guardada em $dirFoto"
@@ -269,11 +287,12 @@ try {
   if ($Somente) { $Somente = @($Somente -split '[,; ]+' | Where-Object { $_ }) }
   $lista = if ($Somente) { $Somente } elseif ($Completo) { $simples + 'vp4254ex' } else { $diario }
   # 1ª rodada do mês: entra o produto acabado e os preços para a foto do fechamento
-  if (-not $Somente -and -not $Completo -and -not (Test-Path (Join-Path $dirFoto 'vp3577ex.csv'))) { $lista = @($lista) + 'vp3577ex','vp3556ex' | Select-Object -Unique; Log "1ª rodada de $((Get-Date).ToString('MM/yyyy')): inclui vp3577ex e vp3556ex para a foto do fechamento $mesFech" }
+  if (-not $Somente -and -not $Completo -and -not (Test-Path (Join-Path $dirFoto 'vp3577ex.csv'))) { $lista = @($lista) + 'vp3577ex','vp3556ex','vp3752' | Select-Object -Unique; Log "1ª rodada de $((Get-Date).ToString('MM/yyyy')): inclui vp3577ex, vp3556ex e vp3752 para a foto do fechamento $mesFech" }
   Log "programas: $($lista -join ', ')"
   foreach ($p in $lista) {
     try {
       if ($p -eq 'vp4254ex') { $a = GeraComissoes 1; $b = GeraComissoes 2; CopiaComissoes $a $b }
+      elseif ($p -eq 'vp3752') { GeraRelatorio $p }
       else { GeraSimples $p }
     } catch {
       $erros++; $falhou += $p; Log "ERRO $p : $($_.Exception.Message)"
@@ -290,6 +309,7 @@ try {
         GaranteAudience
         Log "tentando de novo ($volta.ª vez): $p"
         if ($p -eq 'vp4254ex') { $a = GeraComissoes 1; $b = GeraComissoes 2; CopiaComissoes $a $b }
+        elseif ($p -eq 'vp3752') { GeraRelatorio $p }
         else { GeraSimples $p }
         $erros--; Log "OK na $volta.ª tentativa: $p"
       } catch {
