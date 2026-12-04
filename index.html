@@ -567,7 +567,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.440</span>
+      ">v2.14.441</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -13524,7 +13524,7 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.440","2026-12-04 13:00","🏦 Bancos do fechamento: opção “fora do saldo” — o banco fica cadastrado com o valor, mas não soma no total (posição, balanço e relatórios)"],["2.14.439","2026-12-04 12:30","🏦 Saldos do fechamento pela API: soma a cobrança D+1 (liquidação de cobrança do dia útil seguinte = boletos pagos no dia do fechamento). Itaú segue manual até ter API"],["2.14.438","2026-12-04 09:00","💳 Cartão de crédito: cancelamentos agrupados por mês (vendas, parcelas e valor estornado), clique no mês para ver as transações"],["2.14.437","2026-12-04 14:45","🏦 Saldo mês a mês: nos meses antes da posição do FinPro, a linha ↳ aplicações conta só as aplicações já feitas até o fim daquele mês (o fundo aplicado em 10/11 não aparece mais em setembro e outubro)"],
+const ALTERACOES=[["2.14.441","2026-12-04 13:40","🏦 Saldo mês a mês: aplicação (CDB/fundo) dos meses anteriores à posição do FinPro deixa de repetir o valor de hoje — estima o valor do mês entre o aplicado na data da aplicação e a posição, proporcional aos dias"],["2.14.440","2026-12-04 13:00","🏦 Bancos do fechamento: opção “fora do saldo” — o banco fica cadastrado com o valor, mas não soma no total (posição, balanço e relatórios)"],["2.14.439","2026-12-04 12:30","🏦 Saldos do fechamento pela API: soma a cobrança D+1 (liquidação de cobrança do dia útil seguinte = boletos pagos no dia do fechamento). Itaú segue manual até ter API"],["2.14.438","2026-12-04 09:00","💳 Cartão de crédito: cancelamentos agrupados por mês (vendas, parcelas e valor estornado), clique no mês para ver as transações"],["2.14.437","2026-12-04 14:45","🏦 Saldo mês a mês: nos meses antes da posição do FinPro, a linha ↳ aplicações conta só as aplicações já feitas até o fim daquele mês (o fundo aplicado em 10/11 não aparece mais em setembro e outubro)"],
   ["2.14.436","2026-12-04 13:30","🏦 Banco › Saldo mês a mês: saldo corrigido — o FinPro manda a aplicação automática (Invest Fácil/ContaMax) dentro do disponível e a tela somava as duas vezes (por isso a conta corrente repetia 648 mil). Agora fechamento = disponível + aplicações (CDB, fundos) cadastradas no FinPro › 📈 Aplicações, a mesma conta do FinPro; linhas ↳ conta corrente, ↳ aplicação automática e ↳ aplicações (FinPro)"],
   ["2.14.435","2026-12-04 11:00","🤖 Robô do Audience: só gera quando alguém pede ou no horário que o administrador definir (⏰ Definir horários); começa em segundos depois do pedido (antes: até 10 min) e dá sinal durante a geração"],
 ["2.14.434","2026-12-04 10:30","Situação das bases: quando o arquivo novo vem igual ao já importado, mostra \"✔ conferido em … — igual ao Audience\" e tira o aviso amarelo (ex.: matérias-primas sem movimento novo desde 06/11)"],
@@ -16550,7 +16550,13 @@ async function _bkMeses(a){
       const bEm=m=>{ if(infK.includes(m)) return {v:+AM[m].b, inf:true, doc:AM[m].doc||'', t:AM[m].det};
         const ant=infK.filter(k=>k<m).pop(), dep=infK.find(k=>k>m);
         if(ant){ const t=soma(_bkFimMes(ant),_bkFimMes(m)); return {v:+AM[ant].b+(t.apl-t.res), est:ant}; }
-        if(dep){ const fm=_bkFimMes(m), L=(AM[dep].itens||[]).filter(x=>!x.dataAplic || x.dataAplic<=fm); return L.length?{v:Math.round(L.reduce((s,x)=>s+(+x.valor||0),0)*100)/100, est:dep}:null; }   // antes da posição: só o que já estava aplicado no fim do mês (valor de hoje, sem o rendimento)
+        // v2.14.441: antes da posição, o valor NAQUELE mês (não o de hoje): entre o aplicado na data da aplicação e a posição do FinPro,
+        // proporcional aos dias (o rendimento do CDI é quase linear em poucos meses). Sem data/valor aplicado, fica o valor da posição.
+        if(dep){ const fm=_bkFimMes(m), L=(AM[dep].itens||[]).filter(x=>!x.dataAplic || x.dataAplic<=fm);
+          const vEm=x=>{ const vf=+x.valor||0, va=+x.valorAplicado||0, da=x.dataAplic, dp=x.dataPosicao||hoje;
+            if(!da || !va || dp<=da) return vf; const f=Math.max(0, Math.min(1, (new Date(fm+'T12:00')-new Date(da+'T12:00'))/(new Date(dp+'T12:00')-new Date(da+'T12:00'))));
+            return va+(vf-va)*f; };
+          return L.length?{v:Math.round(L.reduce((s,x)=>s+vEm(x),0)*100)/100, est:dep}:null; }
         return null; };
       // conferência: saldo real (extrato importado ou PDF) × calculado a partir do saldo de hoje
       const conf=[]; if(ancD!=null){ const porMes={}; refs.forEach(r=>porMes[r.d.slice(0,7)]=r);
@@ -16606,7 +16612,7 @@ function _bkMesesDesenhar(){
           <table style="font-size:11.5px;margin-top:4px"><thead><tr><th style="text-align:left;padding:2px 8px">Dia</th><th style="text-align:right;padding:2px 8px">Saldo real</th><th style="text-align:right;padding:2px 8px">Calculado a partir de hoje</th><th style="text-align:right;padding:2px 8px">Diferença</th><th style="text-align:left;padding:2px 8px">Fonte</th></tr></thead><tbody>
           ${l.conf.slice(-12).map(x=>`<tr><td style="padding:2px 8px">${dt(x.d)}</td><td style="text-align:right;padding:2px 8px">${fmt(x.real)}</td><td style="text-align:right;padding:2px 8px">${fmt(x.calc)}</td><td style="text-align:right;padding:2px 8px;${Math.abs(x.dif)<1?'color:#1e7b45':'color:var(--red);font-weight:700'}">${Math.abs(x.dif)<1?'—':fmt(x.dif)}</td><td style="padding:2px 8px;color:var(--gray-5)">${_nvEsc(x.o||'')}</td></tr>`).join('')}</tbody></table>
           ${ok?'':'<div style="font-size:11px;color:var(--gray-6);margin-top:4px">Diferença = lançamentos que faltam no FinPro, rendimento da aplicação automática ou saldo de hoje desatualizado. Se a diferença é igual em todos os meses, o problema é o saldo de hoje; se muda, faltam lançamentos naquele período.</div>'}</div>`; }).join('')}
-    <div style="font-size:11.5px;color:var(--gray-5);margin-top:4px">Aplicações (CDB, fundos) vêm do <b>FinPro › Bancos › 📈 Aplicações</b> (lá se lê o PDF do banco ou digita): <b>negrito</b> = posição do FinPro daquele mês; <i>itálico</i> = estimado a partir da posição mais perto ± aplicações e resgates do extrato (sem o rendimento). Passe o mouse para ver cada aplicação.${D.apErro?` <span style="color:var(--red)">⚠ Não consegui ler as aplicações do FinPro: ${_nvEsc(D.apErro)}</span>`:(D.nAp?'':' <span style="color:#92400e">Nenhuma aplicação cadastrada no FinPro para estas empresas.</span>')}</div>
+    <div style="font-size:11.5px;color:var(--gray-5);margin-top:4px">Aplicações (CDB, fundos) vêm do <b>FinPro › Bancos › 📈 Aplicações</b> (lá se lê o PDF do banco ou digita): <b>negrito</b> = posição do FinPro daquele mês; <i>itálico</i> = estimado: depois de uma posição, ela ± aplicações e resgates do extrato; antes da primeira posição, o valor daquele mês entre o aplicado (na data da aplicação) e a posição, proporcional aos dias. Passe o mouse para ver cada aplicação.${D.apErro?` <span style="color:var(--red)">⚠ Não consegui ler as aplicações do FinPro: ${_nvEsc(D.apErro)}</span>`:(D.nAp?'':' <span style="color:#92400e">Nenhuma aplicação cadastrada no FinPro para estas empresas.</span>')}</div>
     ${faltam.length?`<div style="font-size:12px;color:#92400e;margin-top:6px;padding:8px 10px;background:#fffbeb;border:1px solid #fcd34d;border-radius:var(--radius)">⚠ <b>Meses sem extrato</b> (fundo amarelo): sem os lançamentos não dá para saber o saldo — aparece "—" (e nos meses antes deles também). Importe o extrato do Bradesco desses meses em <b>Importação</b> ou <b>Conciliação › Extrato do banco</b>.</div>`:''}
     ${linhas.some(l=>l.fora)?'<div style="font-size:11.5px;color:var(--gray-5);margin-top:4px">Conta riscada = marcada "fora do saldo" no FinPro (não entra no total).</div>':''}`;
 }
