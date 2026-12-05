@@ -567,7 +567,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.479</span>
+      ">v2.14.481</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -2297,12 +2297,17 @@ function _cliStats(){
   window._cliSt={k:chave,S}; return S;
 }
 const _CLI_ST={ativo:['Ativo','badge-green','comprou nos últimos 90 dias'],risco:['Em risco','badge-amber','última compra entre 91 e 180 dias'],inativo:['Inativo','badge-red','sem compra há mais de 180 dias'],nunca:['Nunca comprou','badge-gray','sem nota de venda no faturamento']};
+// v2.14.481: 🔗 REPRESENTANTE x CLIENTE — o cliente pertence ao rep do cadastro; sem cadastro, ao rep da última venda
+function _cliRepDe(c){ const z=v=>String(v==null?'':v).trim().replace(/^0+(?=\d)/,''), x=_cliStats()[z(c.codigo)]||{}; return String(c.rep||c.representante||x.rep||''); }
+function _repCarteira(r){ const S=_cliStats(), z=v=>String(v==null?'':v).trim().replace(/^0+(?=\d)/,'');
+  return (DB.clientes||[]).filter(c=>_cliRepDe(c)===String(r)).map(c=>({c,x:S[z(c.codigo)]||{st:'nunca',vl12:0,n:0,ab:0,venc:0}})); }
+function _repVerClientes(r,mapa){ closeModal(); window._cliF={rep:String(r)}; window._cliView=mapa?'mapa':'lista'; clientesFiltro=''; clientesPag=1; navigate('clientes'); }
 function _cliRepNome(c){ const r=(DB.representantes||[]).find(x=>String(x.codigo)===String(c)); return r?(r.fantasia||r.nome):(c?('Rep '+c):''); }
 function _cliOrd(k){ const o=window._cliO=window._cliO||{k:'nome',d:1}; if(o.k===k) o.d=-o.d; else { o.k=k; o.d=(k==='nome'||k==='cid')?1:-1; } clientesPag=1; renderClientes(); }
 function renderClientes() {
   const S=_cliStats(), F=window._cliF=window._cliF||{}, O=window._cliO=window._cliO||{k:'nome',d:1}, z=v=>String(v==null?'':v).trim().replace(/^0+(?=\d)/,'');
   const st=c=>S[z(c.codigo)]||{n:0,vl:0,vl12:0,n12:0,ab:0,venc:0,st:'nunca',dias:null,tk:0,rep:''};
-  const repDe=c=>String(c.rep||c.representante||st(c).rep||'');
+  const repDe=c=>_cliRepDe(c);
   const q=String(clientesFiltro||'').toLowerCase().trim(), qd=q.replace(/\D/g,'');
   const todos=DB.clientes||[];
   const filtered=todos.filter(c=>{ const x=st(c);
@@ -2344,17 +2349,19 @@ function renderClientes() {
           <label style="font-size:12px;display:flex;gap:4px;align-items:center"><input type="checkbox" ${F.venc?'checked':''} onchange="window._cliF.venc=this.checked?'1':'';clientesPag=1;renderClientes()"> com vencido</label>
           ${(F.rep||F.uf||F.st||F.venc||clientesFiltro)?`<button class="btn btn-secondary btn-sm" onclick="window._cliF={};clientesFiltro='';clientesPag=1;renderClientes()">✕ Limpar</button>`:''}
           <button class="btn btn-secondary btn-sm" onclick="_cliExcel()">⬇ Excel</button>
+          <div class="pp-tabs"><div class="pp-tab ${window._cliView!=='mapa'?'on':''}" onclick="window._cliView='lista';renderClientes()">📋 Lista</div><div class="pp-tab ${window._cliView==='mapa'?'on':''}" onclick="window._cliView='mapa';renderClientes()">🗺 Mapa</div></div>
           <button class="btn btn-primary" onclick="modalNovoCliente()">＋ Novo</button>
         </div>
       </div>
-      <div class="card-table" style="overflow-x:auto">
+      ${window._cliView==='mapa'?`<div style="padding:8px 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12px;color:#7a6f75;text-transform:none"><span id="cli-mapa-info"></span><span style="margin-left:auto">cor:</span><select class="form-control" style="width:auto" onchange="window._cliMapCor=this.value;renderClientes()"><option value="">situação</option><option value="rep" ${window._cliMapCor==='rep'?'selected':''}>representante</option></select><span>tamanho:</span><select class="form-control" style="width:auto" onchange="window._cliMapModo=this.value;renderClientes()"><option value="n" ${window._cliMapModo!=='v'?'selected':''}>nº de clientes</option><option value="v" ${window._cliMapModo==='v'?'selected':''}>faturado 12 meses</option></select></div><div id="cli-mapa" style="height:640px;border-top:1px solid var(--gray-2);position:relative;z-index:0"></div>`:''}
+      <div class="card-table" style="overflow-x:auto;${window._cliView==='mapa'?'display:none':''}">
         <table>
           <thead><tr>${th('nome','Cliente')}${th('cid','Cidade/UF')}<th>Representante</th>${th('ult','Última compra')}${th('v12','Compras 12m',1)}${th('n','Notas',1)}${th('tk','Ticket médio',1)}${th('ab','Em aberto',1)}${th('venc','Vencido',1)}<th>Situação</th><th></th></tr></thead>
           <tbody>${slice.length ? slice.map(c=>{ const x=st(c), s=_CLI_ST[x.st]; return `
             <tr style="cursor:pointer" onclick="modalFichaCliente(${c.id})">
               <td><span style="font-family:monospace;color:var(--gray-5);font-size:11px">${_nvEsc(c.codigo||'—')}</span> <strong>${_nvEsc(c.razao_social)}</strong>${c.nome_fantasia?`<br><span style="font-size:11px;color:var(--gray-5)">${_nvEsc(c.nome_fantasia)} · ${_nvEsc(c.cnpj_fmt||c.cnpj||'')}</span>`:''}</td>
               <td style="white-space:nowrap">${_nvEsc(c.cidade||'—')}${c.estado?'/'+_nvEsc(c.estado):''}</td>
-              <td style="font-size:12px">${_nvEsc(_cliRepNome(repDe(c))||'—')}</td>
+              <td style="font-size:12px">${repDe(c)?`<a href="#" onclick="event.stopPropagation();modalFichaRep('${_nvEsc(repDe(c))}');return false">${_nvEsc(_cliRepNome(repDe(c)))}</a>`:'—'}</td>
               <td style="white-space:nowrap;font-size:12px">${x.ult?fmtDate(x.ult)+`<br><span style="color:var(--gray-5)">há ${x.dias} dias</span>`:'—'}</td>
               <td style="text-align:right;white-space:nowrap">${x.vl12?fmt(x.vl12):'—'}</td>
               <td style="text-align:right">${x.n||'—'}</td>
@@ -2376,11 +2383,62 @@ function renderClientes() {
       </div>
     </div>`;
   window._cliVis=filtered;
+  if(window._cliView==='mapa') setTimeout(()=>_cliMapa(filtered), 30);
 }
 function _cliExcel(){ if(typeof XLSX==='undefined') return toast('Excel indisponível','error'); const S=_cliStats(), z=v=>String(v==null?'':v).trim().replace(/^0+(?=\d)/,'');
   const rows=[['CÓDIGO','RAZÃO SOCIAL','FANTASIA','CNPJ','CIDADE','UF','REPRESENTANTE','ÚLTIMA COMPRA','DIAS','COMPRAS 12M','NOTAS','TICKET MÉDIO','PEÇAS','EM ABERTO','VENCIDO','PRAZO MÉDIO (dias)','PAGA EM (dias)','ATRASO MÉDIO (dias)','SITUAÇÃO']].concat((window._cliVis||DB.clientes||[]).map(c=>{ const x=S[z(c.codigo)]||{}; const r=v=>v==null?'':Math.round(v);
     return [c.codigo,c.razao_social,c.nome_fantasia,c.cnpj_fmt||c.cnpj,c.cidade,c.estado,_cliRepNome(c.rep||x.rep||''),x.ult||'',x.dias==null?'':x.dias,+(x.vl12||0).toFixed(2),x.n||0,+(x.tk||0).toFixed(2),x.qt||0,+(x.ab||0).toFixed(2),+(x.venc||0).toFixed(2),r(x.przM),r(x.pagM),r(x.atrM),(_CLI_ST[x.st||'nunca']||[''])[0]]; }));
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Clientes'); XLSX.writeFile(wb, 'clientes_'+new Date().toISOString().slice(0,10)+'.xlsx'); }
+// v2.14.480: 🗺 MAPA DOS CLIENTES — um ponto por município (coordenadas IBGE, base pública), tamanho pelo nº de clientes ou faturado,
+// cor pela situação. Clique: clientes da cidade com endereço, ficha, 📍 Google Maps e 📷 fotos da loja (abre a página da loja no Google).
+function _cliNorm(t){ return String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim(); }
+async function _cliMunicipios(){
+  if(window._muniIdx) return window._muniIdx;
+  const [M,E]=await Promise.all(['municipios','estados'].map(n=>fetch('https://cdn.jsdelivr.net/gh/kelvins/municipios-brasileiros@main/json/'+n+'.json').then(r=>{ if(!r.ok) throw new Error('não baixou a lista de cidades'); return r.json(); })));
+  const uf={}; E.forEach(e=>uf[e.codigo_uf]=e.uf); const I={};
+  M.forEach(m=>{ const k=_cliNorm(m.nome)+'|'+uf[m.codigo_uf]; I[k]=[m.latitude,m.longitude,m.nome,uf[m.codigo_uf]]; I[_cliNorm(m.nome).replace(/ D[AEO]S? /g,' ')+'|'+uf[m.codigo_uf]]=I[k]; });
+  return window._muniIdx=I;
+}
+function _cliCarregaLeaflet(){ if(window.L && window.L.map) return Promise.resolve();
+  return new Promise((ok,er)=>{ const c=document.createElement('link'); c.rel='stylesheet'; c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(c);
+    const j=document.createElement('script'); j.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; j.onload=ok; j.onerror=()=>er(new Error('não carregou o mapa')); document.head.appendChild(j); }); }
+function _cliEnd(c){ return [[c.endereco,c.numero].filter(Boolean).join(', '),c.complemento,c.bairro,[c.cidade,c.estado].filter(Boolean).join('/'),c.cep?'CEP '+c.cep:''].filter(Boolean).join(' — '); }
+function _cliGoogle(c, foto){ const q=[c.nome_fantasia||c.razao_social, [c.endereco,c.numero].filter(Boolean).join(' '), c.bairro, c.cidade, c.estado].filter(Boolean).join(', ');
+  return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(foto?q:_cliEnd(c).replace(/ — /g,', ')); }
+async function _cliMapa(lista){
+  const el=document.getElementById('cli-mapa'); if(!el) return; el.innerHTML='<div style="padding:20px;color:#8b8088">Carregando o mapa e as cidades…</div>';
+  let I; try{ await _cliCarregaLeaflet(); I=await _cliMunicipios(); }catch(e){ el.innerHTML='<div style="padding:20px;color:#b42318">'+_nvEsc(e.message)+'</div>'; return; }
+  const S=_cliStats(), z=v=>String(v==null?'':v).trim().replace(/^0+(?=\d)/,''), modo=window._cliMapModo||'n', G={}, sem=[];
+  lista.forEach(c=>{ const k=_cliNorm(c.cidade)+'|'+String(c.estado||'').toUpperCase(), m=I[k]||I[_cliNorm(c.cidade).replace(/ D[AEO]S? /g,' ')+'|'+String(c.estado||'').toUpperCase()];
+    if(!m){ sem.push(c); return; } const g=G[k]=G[k]||{m,cl:[],v:0,st:{ativo:0,risco:0,inativo:0,nunca:0}}; const x=S[z(c.codigo)]||{st:'nunca',vl12:0}; g.cl.push(c); g.v+=x.vl12||0; g.st[x.st||'nunca']++; });
+  el.innerHTML=''; if(window._cliMapObj){ try{ window._cliMapObj.remove(); }catch(e){} }
+  const map=window._cliMapObj=L.map(el,{scrollWheelZoom:true}).fitBounds([[-33.8,-73.9],[5.3,-34.8]]);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(map);
+  const arr=Object.values(G), mx=Math.max(1,...arr.map(g=>modo==='v'?g.v:g.cl.length));
+  const PAL=['#C85E8A','#1d6fb8','#1e7b45','#e0a43b','#7c3aed','#0f766e','#b42318','#8f3563','#0891b2','#65a30d','#ea580c','#4338ca'];
+  const porRep=window._cliMapCor==='rep', rT={}; if(porRep){ arr0().forEach(g=>g.cl.forEach(c=>{ const r=_cliRepDe(c)||'—'; rT[r]=(rT[r]||0)+1; })); }
+  const rCor={}; Object.entries(rT).sort((a,b)=>b[1]-a[1]).forEach(([r],i)=>rCor[r]=i<PAL.length?PAL[i]:'#94a3b8');
+  const domRep=g=>{ const t={}; g.cl.forEach(c=>{ const r=_cliRepDe(c)||'—'; t[r]=(t[r]||0)+1; }); return Object.entries(t).sort((a,b)=>b[1]-a[1])[0][0]; };
+  function arr0(){ return Object.values(G); }
+  const cor=g=>porRep?rCor[domRep(g)]:g.st.ativo>0?'#1e7b45':g.st.risco>0?'#e0a43b':g.st.inativo>0?'#c0392b':'#94a3b8';
+  window._cliMapG=arr;
+  arr.sort((a,b)=>(modo==='v'?b.v-a.v:b.cl.length-a.cl.length)).forEach((g,i)=>{ const val=modo==='v'?g.v:g.cl.length;
+    L.circleMarker([g.m[0],g.m[1]],{radius:5+Math.sqrt(val/mx)*24,color:'#fff',weight:1.5,fillColor:cor(g),fillOpacity:.78})
+      .bindTooltip(`<b>${_nvEsc(g.m[2])}/${g.m[3]}</b><br>${g.cl.length} cliente(s) · ${fmt(g.v)} em 12 meses${porRep?'<br>🤝 '+_nvEsc(_cliRepNome(domRep(g))||'sem representante'):''}`)
+      .on('click',()=>_cliMapCidade(i)).addTo(map); });
+  const leg=document.getElementById('cli-mapa-info');
+  if(leg) leg.innerHTML=`${arr.length} cidade(s) · ${lista.length-sem.length} de ${lista.length} clientes no mapa${sem.length?` · <a href="#" onclick="_cliMapSem();return false">${sem.length} sem cidade reconhecida</a>`:''} · cor: ${porRep?Object.entries(rT).sort((a,b)=>b[1]-a[1]).slice(0,PAL.length).map(([r,n])=>`<a href="#" style="color:${rCor[r]};white-space:nowrap" title="filtrar este representante" onclick="window._cliF.rep='${_nvEsc(r==='—'?'':r)}';renderClientes();return false">● ${_nvEsc(r==='—'?'sem rep':_cliRepNome(r))} (${n})</a>`).join(' ')+(Object.keys(rT).length>PAL.length?' <span style="color:#94a3b8">● outros</span>':''):`<span style="color:#1e7b45">● tem ativo</span> <span style="color:#e0a43b">● em risco</span> <span style="color:#c0392b">● só inativos</span> <span style="color:#94a3b8">● nunca compraram</span>`}`;
+  window._cliMapSemL=sem;
+}
+function _cliMapCidade(i){ const g=(window._cliMapG||[])[i]; if(!g) return; const S=_cliStats(), z=v=>String(v==null?'':v).trim().replace(/^0+(?=\d)/,'');
+  const L2=g.cl.slice().sort((a,b)=>((S[z(b.codigo)]||{}).vl12||0)-((S[z(a.codigo)]||{}).vl12||0));
+  openModal(`🗺 ${_nvEsc(g.m[2])}/${g.m[3]} — ${g.cl.length} cliente(s)`, `<div style="text-transform:none;font-size:12.5px"><div style="margin-bottom:8px;color:#7a6f75">Faturado 12 meses na cidade: <b>${fmt(g.v)}</b> · ativos ${g.st.ativo} · em risco ${g.st.risco} · inativos ${g.st.inativo} · nunca compraram ${g.st.nunca}</div>
+    <div style="max-height:60vh;overflow:auto">${L2.map(c=>{ const x=S[z(c.codigo)]||{st:'nunca'}, s=_CLI_ST[x.st];
+      return `<div style="border:1px solid #ece7ea;border-radius:12px;padding:10px 12px;margin-bottom:8px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <div style="flex:1;min-width:240px"><b>${_nvEsc(c.nome_fantasia||c.razao_social)}</b> <span class="badge ${s[1]}">${s[0]}</span><br><span style="color:#7a6f75">${_nvEsc(c.razao_social)} · ${_nvEsc(c.cnpj_fmt||c.cnpj||'')}</span><br>📍 ${_nvEsc(_cliEnd(c)||'sem endereço no cadastro')}<br><span style="color:#7a6f75">🤝 ${_nvEsc(_cliRepNome(c.rep||x.rep||'')||'—')} · 12 meses ${fmt(x.vl12||0)}${x.ult?' · última compra '+fmtDate(x.ult):''}${c.telefone||c.celular?' · 📞 '+_nvEsc(c.celular||c.telefone):''}</span></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><a class="btn btn-secondary btn-sm" target="_blank" rel="noopener" href="${_cliGoogle(c,true)}">📷 Fotos da loja</a><a class="btn btn-secondary btn-sm" target="_blank" rel="noopener" href="${_cliGoogle(c,false)}">📍 Google Maps</a><button class="btn btn-primary btn-sm" onclick="closeModal();modalFichaCliente(${c.id})">Ficha</button></div></div>`; }).join('')}</div>
+    <div style="font-size:11px;color:#8b8088;margin-top:6px">📷 abre a página da loja no Google Maps (fotos, Street View, horário e avaliações) — o endereço só vai para o Google quando você clica.</div></div>`, '<button class="btn btn-primary" onclick="closeModal()">Fechar</button>', 'lg'); }
+function _cliMapSem(){ const L2=window._cliMapSemL||[]; openModal(`Clientes sem cidade reconhecida (${L2.length})`, `<div style="text-transform:none;max-height:60vh;overflow:auto"><table class="pp-t"><thead><tr><th>Cliente</th><th>Cidade/UF no cadastro</th><th></th></tr></thead><tbody>${L2.map(c=>`<tr><td>${_nvEsc(c.razao_social)}</td><td>${_nvEsc(c.cidade||'—')}/${_nvEsc(c.estado||'—')}</td><td><button class="btn btn-secondary btn-sm" onclick="closeModal();modalEditarCliente(${c.id})">✏️</button></td></tr>`).join('')}</tbody></table></div>`); }
 function modalFichaCliente(id){
   const c=(DB.clientes||[]).find(x=>x.id===id); if(!c) return; const z=v=>String(v==null?'':v).trim().replace(/^0+(?=\d)/,''), cod=z(c.codigo);
   const x=_cliStats()[cod]||{n:0,vl:0,vl12:0,ab:0,venc:0,st:'nunca',qt:0,dev:0}, s=_CLI_ST[x.st], hj=new Date().toISOString().slice(0,10), E=_nvEsc, n0=v=>Number(v||0).toLocaleString('pt-BR');
@@ -2417,7 +2475,7 @@ function modalFichaCliente(id){
       <div><div style="font-weight:700;margin-bottom:4px">📋 Títulos em aberto (${n0(TT.length)})</div>
         <div style="max-height:230px;overflow:auto"><table style="width:100%;font-size:11.5px"><thead><tr><th>Título</th><th>Emissão</th><th>Vencimento</th><th style="text-align:right">Saldo</th></tr></thead><tbody>${TT.map(r=>{ const sal=Number(r.sal!=null?r.sal:r.v)||0, vc=r.e&&r.e<hj; return `<tr${vc?' style="color:var(--red);font-weight:600"':''}><td>${E(r.t)}${r.d?'/'+E(r.d):''}</td><td>${r.em?fmtDate(r.em):'—'}</td><td>${r.e?fmtDate(r.e):'—'}${vc?' ⚠':''}</td><td style="text-align:right">${fmt(sal)}</td></tr>`; }).join('')||'<tr><td colspan="4" style="color:var(--gray-5)">Nada em aberto</td></tr>'}</tbody></table></div></div>
     </div></div>`,
-    `<button class="btn btn-secondary" onclick="closeModal();modalEditarCliente(${c.id})">✏️ Editar cadastro</button><button class="btn btn-primary" onclick="closeModal()">Fechar</button>`, 'lg');
+    `<a class="btn btn-secondary" target="_blank" rel="noopener" href="${_cliGoogle(c,true)}">📷 Fotos da loja</a><a class="btn btn-secondary" target="_blank" rel="noopener" href="${_cliGoogle(c,false)}">📍 Google Maps</a><button class="btn btn-secondary" onclick="closeModal();modalEditarCliente(${c.id})">✏️ Editar cadastro</button><button class="btn btn-primary" onclick="closeModal()">Fechar</button>`, 'lg');
 }
 
 function modalNovoCliente() {
@@ -2510,12 +2568,16 @@ const _ui={
   kpi:(l,v,s,c,delta,clk)=>`<div class="pp-kpi" style="--c:${c||'#C85E8A'};${clk?'cursor:pointer':''}" ${clk?`onclick="${clk}"`:''}><div class="l">${l}</div><div class="v">${v}${delta!=null&&isFinite(delta)?`<span class="d ${delta>=0?'pp-up':'pp-dn'}">${delta>=0?'▲':'▼'} ${Math.abs(delta).toFixed(1).replace('.',',')}%</span>`:''}</div>${s?`<div class="s">${s}</div>`:''}</div>`,
   card:(t,sub,body,extra)=>`<div class="pp-card"><div class="h"><b>${t}</b>${sub?`<span>${sub}</span>`:''}${extra?`<div style="margin-left:auto">${extra}</div>`:''}</div><div class="b">${body}</div></div>`,
   // colunas com eixo Y, grade e rótulos; S=[{l,v,v2?}] (v2 = série de comparação, desenhada atrás)
-  col:(S,o)=>{ o=o||{}; const W=640,H=o.h||200,L=54,B=24,T=10,w=W-L-8,h=H-B-T, mx=Math.max(1,...S.map(x=>Math.max(x.v||0,x.v2||0))), rg=mx/4, mg=Math.pow(10,Math.floor(Math.log10(rg))), stp=[1,2,2.5,5,10].find(k=>k*mg>=rg)*mg, top=stp*4;
-    const f=o.f||(v=>v>=1e6?(v/1e6).toFixed(1).replace('.',',')+' mi':v>=1e3?Math.round(v/1e3)+' mil':String(Math.round(v))), bw=w/S.length;
+  col:(S,o)=>{ o=o||{}; const W=640,H=o.h||210,L=62,B=24,T=18,w=W-L-8,h=H-B-T, mx=Math.max(1,...S.map(x=>Math.max(x.v||0,x.v2||0))), rg=mx/4, mg=Math.pow(10,Math.floor(Math.log10(rg))), stp=[1,2,2.5,5,10].find(k=>k*mg>=rg)*mg, top=stp*4;
+    const f=o.f||(v=>'R$ '+(v>=1e6?(v/1e6).toFixed(1).replace('.',',')+' mi':v>=1e3?Math.round(v/1e3)+' mil':String(Math.round(v)))), bw=w/S.length;
+    const fc=v=>v>=1e6?(v/1e6).toFixed(2).replace('.',',')+' mi':v>=1e3?Math.round(v/1e3)+' mil':String(Math.round(v));   // v2.14.481: valor em cima da barra
     let g=''; for(let i=0;i<=4;i++){ const y=T+h-h*i/4; g+=`<line x1="${L}" x2="${W-8}" y1="${y}" y2="${y}" stroke="#f0e8ed"/><text x="${L-6}" y="${y+4}" text-anchor="end" font-size="10" fill="#9a8f96">${f(top*i/4)}</text>`; }
     S.forEach((x,i)=>{ const cx=L+i*bw; if(x.v2){ const hh=x.v2/top*h; g+=`<rect x="${cx+bw*0.18}" y="${T+h-hh}" width="${bw*0.64}" height="${hh}" rx="3" fill="#eadde4"><title>${x.l} (ano anterior): ${o.fmt?o.fmt(x.v2):x.v2}</title></rect>`; }
-      const hh=(x.v||0)/top*h; g+=`<rect x="${cx+bw*0.26}" y="${T+h-hh}" width="${bw*0.48}" height="${Math.max(hh,0)}" rx="3" fill="${o.cor||'#C85E8A'}"><title>${x.l}: ${o.fmt?o.fmt(x.v):x.v}</title></rect><text x="${cx+bw/2}" y="${H-7}" text-anchor="middle" font-size="10" fill="#7a6f75">${x.l}</text>`; });
-    return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${g}</svg>${o.leg?`<div style="font-size:11px;color:#8b8088;margin-top:4px">${o.leg}</div>`:''}`; },
+      const hh=(x.v||0)/top*h; g+=`<rect x="${cx+bw*0.26}" y="${T+h-hh}" width="${bw*0.48}" height="${Math.max(hh,0)}" rx="3" fill="${o.cor||'#C85E8A'}"><title>${x.l}: ${o.fmt?o.fmt(x.v):x.v}</title></rect>${x.v&&o.rot!==false?`<text x="${cx+bw/2}" y="${T+h-hh-4}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#5b2b43">${fc(x.v)}</text>`:''}<text x="${cx+bw/2}" y="${H-7}" text-anchor="middle" font-size="10" fill="#7a6f75">${x.l}</text>`; });
+    const t2=S.some(x=>x.v2), tb=o.fmt&&o.tab!==false?`<div style="overflow:auto;max-height:300px;margin-top:8px"><table class="pp-t" style="font-size:12px"><thead><tr><th>Mês</th><th class="r">${o.n1||'Valor'}</th>${t2?`<th class="r">${o.n2||'Ano anterior'}</th><th class="r">Variação</th>`:''}</tr></thead><tbody>
+      ${S.map(x=>`<tr><td>${x.l}</td><td class="r"><b>${x.v?o.fmt(x.v):'—'}</b></td>${t2?`<td class="r" style="color:#8b8088">${x.v2?o.fmt(x.v2):'—'}</td><td class="r">${x.v2&&x.v?`<span class="pp-chip ${x.v>=x.v2?'pp-up':'pp-dn'}">${x.v>=x.v2?'▲':'▼'} ${Math.abs((x.v/x.v2-1)*100).toFixed(0)}%</span>`:'—'}</td>`:''}</tr>`).join('')}
+      <tr><td><b>Total</b></td><td class="r"><b>${o.fmt(S.reduce((a,x)=>a+(x.v||0),0))}</b></td>${t2?`<td class="r" style="color:#8b8088">${o.fmt(S.reduce((a,x)=>a+(x.v2||0),0))}</td><td></td>`:''}</tr></tbody></table></div>`:'';
+    return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${g}</svg>${tb}${o.leg?`<div style="font-size:11px;color:#8b8088;margin-top:4px">${o.leg}</div>`:''}`; },
   hbar:(I,o)=>{ o=o||{}; const mx=Math.max(1,...I.map(x=>Math.abs(x.v))); return I.map(x=>`<div style="display:grid;grid-template-columns:minmax(120px,38%) 1fr auto;gap:10px;align-items:center;margin:5px 0;${x.clk?'cursor:pointer':''}" ${x.clk?`onclick="${x.clk}"`:''}><div style="font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${x.l}">${x.l}</div><div class="pp-meter"><i style="width:${Math.abs(x.v)/mx*100}%;background:${x.c||o.cor||'#C85E8A'}"></i></div><div style="font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;min-width:96px;text-align:right">${o.fmt?o.fmt(x.v):x.v}${x.s?`<div style="font-size:10.5px;color:#8b8088;font-weight:500">${x.s}</div>`:''}</div></div>`).join(''); },
   donut:(P,o)=>{ o=o||{}; const t=P.reduce((a,x)=>a+Math.max(0,x.v),0)||1, R=52, C=2*Math.PI*R; let a=0;
     const arcs=P.map(x=>{ const f=Math.max(0,x.v)/t, d=`<circle r="${R}" cx="70" cy="70" fill="none" stroke="${x.c}" stroke-width="22" stroke-dasharray="${f*C} ${C}" stroke-dashoffset="${-a*C}" transform="rotate(-90 70 70)"><title>${x.l}: ${(f*100).toFixed(1)}%</title></circle>`; a+=f; return d; }).join('');
@@ -2539,14 +2601,71 @@ function _repStats(){
   Object.values(R).forEach(x=>{ x.ret=x.cA.size?[...x.cA].filter(c=>x.c12.has(c)).length/x.cA.size:null; x.retN=[...x.cA].filter(c=>x.c12.has(c)).length;
     x.novos=[...x.c12].filter(c=>pri[c]>=d365).length; x.perd=[...x.cA].filter(c=>!x.c12.has(c)).length; x.tk=x.n12?x.vl12/x.n12:0;
     x.cres=x.vlA?(x.vl12/x.vlA-1)*100:null; x.devP=x.vl12?x.dev12/x.vl12*100:0;
-    x.cart=(DB.clientes||[]).filter(c=>String(c.rep||'')===x.r).length; x.posit=x.cart?Math.min(1,[...x.c12].filter(c=>(DB.clientes||[]).some(k=>z(k.codigo)===c && String(k.rep||'')===x.r)).length/x.cart):null;
+    const CT=_repCarteira(x.r); x.cart=CT.length; x.cartSt={ativo:0,risco:0,inativo:0,nunca:0}; CT.forEach(o=>x.cartSt[o.x.st||'nunca']++); x.posit=x.cart?Math.min(1,CT.filter(o=>x.c12.has(z(o.c.codigo))).length/x.cart):null;
     x.meses=x.pri?Math.max(0,Math.round((new Date(hj)-new Date(x.pri))/(30.44*864e5))):0;
     let ve=0, ab=0, pg=0, pgv=0; [...x.c12].forEach(c=>{ const s=CS[c]; if(!s) return; if(String(s.rep||'')===x.r){ ve+=s.venc||0; ab+=s.ab||0; } if(s.pagM!=null){ pg+=s.pagM*(x.cli[c]||0); pgv+=x.cli[c]||0; } });
     x.venc=ve; x.ab=ab; x.pag=pgv?pg/pgv:null; x.dias=x.ult?Math.round((new Date(hj)-new Date(x.ult))/864e5):null; });
   window._repSt={k:ch,R}; return R;
 }
+// v2.14.481: 👗 REPRESENTANTES POR COLEÇÃO — base Vendas (vp3577ex): vendido, faturado, a faturar, cancelado, peças e clientes
+// por rep em cada coleção; retenção entre coleções = clientes do rep que compraram na coleção anterior e voltaram nesta.
+function _repColStats(){
+  const L=DB.vendas_linhas||[], ch=L.length; if(window._rcSt && window._rcSt.k===ch) return window._rcSt.R;
+  const z=v=>String(v==null?'':v).trim().replace(/^0+(?=\d)/,''), COLt=!_ehAdmin()?((USER&&USER.permissoes&&USER.permissoes._colecoes)||[]):[];
+  const C={}; L.forEach(l=>{ const cl=l.cl||'(sem coleção)'; if(COLt.length && !COLt.includes(cl)) return;
+    const c=C[cl]=C[cl]||{cl,ini:'',vd:0,ft:0,sd:0,cn:0,qt:0,cli:new Set(),reps:{}}; const r=z(l.rp)||'—', v=Number(l.vl)||0, q=Number(l.qt)||0;
+    const x=c.reps[r]=c.reps[r]||{r,vd:0,ft:0,sd:0,cn:0,qt:0,cli:new Set(),ped:new Set()};
+    if(l.reg==='Vendas'){ c.vd+=v; c.qt+=q; x.vd+=v; x.qt+=q; if(l.cn){ x.cli.add(z(l.cn)); c.cli.add(z(l.cn)); } if(l.pd) x.ped.add(l.pd); if(l.de && (!c.ini||l.de<c.ini)) c.ini=l.de; }
+    else if(l.reg==='Faturamentos'){ c.ft+=v; x.ft+=v; } else if(l.reg==='Saldos a faturar'){ c.sd+=v; x.sd+=v; } else if(l.reg==='Cancelamentos'){ c.cn+=v; x.cn+=v; } });
+  const R=Object.values(C).filter(c=>c.vd>0||c.ft>0).sort((a,b)=>(a.ini||'9999').localeCompare(b.ini||'9999')||a.cl.localeCompare(b.cl));
+  window._rcSt={k:ch,R}; return R;
+}
+function _repNomeZ(r){ const z=v=>String(v==null?'':v).trim().replace(/^0+(?=\d)/,''), k=(DB.representantes||[]).find(x=>z(x.codigo)===z(r)); return k?(k.fantasia||k.nome):(r==='—'?'sem representante':'Rep '+r); }
+function _renderRepColecoes(){
+  _uiCss(); const R=_repColStats(), n0=v=>Number(v||0).toLocaleString('pt-BR'), el=document.getElementById('content');
+  if(!R.length){ el.innerHTML=_repAbas()+`<div class="pp-card"><div class="b" style="color:#7a6f75">Sem a base de Vendas (vp3577ex) neste aparelho. Importe em ⬆ Importação para ver os representantes por coleção.</div></div>`; return; }
+  let sel=window._repCol; if(!R.some(c=>c.cl===sel)) sel=window._repCol=R[R.length-1].cl;
+  const i=R.findIndex(c=>c.cl===sel), C=R[i], A=i>0?R[i-1]:null, z=v=>String(v==null?'':v).trim().replace(/^0+(?=\d)/,'');
+  const reps=Object.values(C.reps).filter(x=>x.vd>0||x.ft>0).map(x=>{ const a=A&&A.reps[x.r]; const vol=a?[...a.cli].filter(c=>x.cli.has(c)).length:0;
+    return Object.assign(x,{vdA:a?a.vd:null, ret:a&&a.cli.size?vol/a.cli.size:null, vol, cliA:a?a.cli.size:0, novos:a?[...x.cli].filter(c=>!a.cli.has(c)).length:x.cli.size, tk:x.ped.size?x.vd/x.ped.size:0}); });
+  if(A) Object.values(A.reps).forEach(a=>{ if(!C.reps[a.r] && a.vd>0) reps.push({r:a.r,vd:0,ft:0,sd:0,cn:0,qt:0,cli:new Set(),ped:new Set(),vdA:a.vd,ret:0,vol:0,cliA:a.cli.size,novos:0,tk:0}); });
+  const O=window._rcO=window._rcO||{k:'vd',d:-1}, val={nome:x=>_repNomeZ(x.r).toUpperCase(),vd:x=>x.vd,cres:x=>x.vdA?x.vd/x.vdA:-1,ft:x=>x.ft,sd:x=>x.sd,cn:x=>x.cn,qt:x=>x.qt,cli:x=>x.cli.size,novos:x=>x.novos,ret:x=>x.ret==null?-1:x.ret,tk:x=>x.tk,sh:x=>x.vd};
+  const fv=val[O.k]||val.vd; reps.sort((a,b)=>{ const P=fv(a),Q=fv(b); return (P<Q?-1:P>Q?1:0)*O.d; });
+  const th=(k,t,r)=>`<th class="${r?'r':''}" style="cursor:pointer" onclick="window._rcO=window._rcO||{};if(window._rcO.k==='${k}')window._rcO.d=-window._rcO.d;else{window._rcO.k='${k}';window._rcO.d=${k==='nome'?1:-1}}renderRepresentantes()">${t}${O.k===k?(O.d>0?' ▲':' ▼'):''}</th>`;
+  const pc=v=>v==null?'—':Math.round(v*100)+'%', retCor=v=>v==null?'#9a8f96':v>=.6?'#1e7b45':v>=.4?'#b45309':'#b42318';
+  const retG=A&&A.cli.size?[...A.cli].filter(c=>C.cli.has(c)).length/A.cli.size:null, ult=R.slice(-8);
+  const PAL=['#C85E8A','#1d6fb8','#1e7b45','#e0a43b','#7c3aed','#0f766e','#b42318','#8f3563'], topR=reps.filter(x=>x.vd>0).slice().sort((a,b)=>b.vd-a.vd).slice(0,8);
+  // matriz rep x coleção (últimas 8 coleções)
+  const todosR=[...new Set(ult.flatMap(c=>Object.keys(c.reps)))].map(r=>({r,t:ult.reduce((s,c)=>s+((c.reps[r]||{}).vd||0),0)})).filter(o=>o.t>0).sort((a,b)=>b.t-a.t);
+  const mx=Math.max(1,...ult.flatMap(c=>Object.values(c.reps).map(x=>x.vd)));
+  el.innerHTML=_repAbas()+`<div class="pp-wrap">
+    <div class="pp-tabs">${R.slice().reverse().map(c=>`<div class="pp-tab ${c.cl===sel?'on':''}" onclick="window._repCol='${String(c.cl).replace(/'/g,"\\'")}';renderRepresentantes()">${_nvEsc(c.cl)}</div>`).join('')}</div>
+    <div class="pp-grid pp-k">
+      ${_ui.kpi('Vendido na coleção', fmt(C.vd), A?`coleção anterior (${_nvEsc(A.cl)}) ${fmt(A.vd)}`:'primeira coleção da base', '#C85E8A', A&&A.vd?(C.vd/A.vd-1)*100:null)}
+      ${_ui.kpi('Faturado', fmt(C.ft), C.vd?Math.round(C.ft/C.vd*100)+'% do vendido':'', '#1e7b45')}
+      ${_ui.kpi('A faturar', fmt(C.sd), 'saldo + reservado', '#1d6fb8')}
+      ${_ui.kpi('Cancelado', fmt(C.cn), C.vd?(C.cn/C.vd*100).toFixed(1).replace('.',',')+'% do vendido':'', C.cn>0?'#b42318':'#64748b')}
+      ${_ui.kpi('Clientes', n0(C.cli.size), `${n0(C.qt)} peças · ${reps.filter(x=>x.vd>0).length} representantes`, '#7c3aed')}
+      ${_ui.kpi('Retenção da coleção', pc(retG), A?'clientes da coleção anterior que voltaram':'—', retCor(retG))}
+    </div>
+    <div class="pp-grid pp-2">
+      ${_ui.card('Ranking da coleção','vendido por representante · clique para abrir a ficha',_ui.hbar(reps.filter(x=>x.vd>0).slice().sort((a,b)=>b.vd-a.vd).slice(0,12).map(x=>({l:_nvEsc(_repNomeZ(x.r)),v:x.vd,s:x.vdA?((x.vd>=x.vdA?'▲ ':'▼ ')+Math.abs((x.vd/x.vdA-1)*100).toFixed(0)+'%'):'novo',clk:`modalFichaRep('${x.r}')`})),{fmt:fmt}))}
+      ${_ui.card('Participação na coleção','% do vendido',_ui.donut(topR.map((x,k)=>({l:_nvEsc(_repNomeZ(x.r)),v:x.vd,c:PAL[k]})).concat(reps.filter(x=>x.vd>0).length>8?[{l:'outros',v:C.vd-topR.reduce((s,x)=>s+x.vd,0),c:'#d8c3cf'}]:[]),{centro:n0(reps.filter(x=>x.vd>0).length),sub:'representantes',fmt:fmt}))}
+    </div>
+    ${_ui.card(`Representantes na coleção ${_nvEsc(C.cl)}`,A?`comparado com ${_nvEsc(A.cl)} · clique no título para ordenar`:'clique no título para ordenar',`<div style="overflow:auto;max-height:520px"><table class="pp-t"><thead><tr>${th('nome','Representante')}${th('vd','Vendido',1)}${th('cres','x anterior',1)}${th('sh','Part.',1)}${th('ft','Faturado',1)}${th('sd','A faturar',1)}${th('cn','Cancelado',1)}${th('qt','Peças',1)}${th('cli','Clientes',1)}${th('novos','Novos',1)}${th('ret','Retenção',1)}${th('tk','Ticket/pedido',1)}</tr></thead><tbody>
+      ${reps.map(x=>`<tr style="cursor:pointer" onclick="modalFichaRep('${x.r}')"><td><b>${_nvEsc(_repNomeZ(x.r))}</b></td><td class="r"><b>${x.vd?fmt(x.vd):'—'}</b></td>
+        <td class="r">${x.vdA==null?'<span class="pp-chip" style="background:#eef2ff;color:#4338ca">novo</span>':!x.vd?'<span class="pp-chip pp-dn">não vendeu</span>':`<span class="pp-chip ${x.vd>=x.vdA?'pp-up':'pp-dn'}">${x.vd>=x.vdA?'▲':'▼'} ${Math.abs((x.vd/x.vdA-1)*100).toFixed(0)}%</span>`}</td>
+        <td class="r">${C.vd?(x.vd/C.vd*100).toFixed(1).replace('.',',')+'%':'—'}</td><td class="r">${x.ft?fmt(x.ft):'—'}</td><td class="r">${x.sd?fmt(x.sd):'—'}</td><td class="r" style="color:${x.cn>0?'#b42318':'inherit'}">${x.cn?fmt(x.cn):'—'}</td>
+        <td class="r">${n0(x.qt)}</td><td class="r">${n0(x.cli.size)}</td><td class="r" style="color:#1e7b45">${x.novos?'+'+x.novos:'—'}</td>
+        <td class="r"><span style="color:${retCor(x.ret)};font-weight:700">${pc(x.ret)}</span>${x.cliA?` <span style="color:#9a8f96;font-size:11px">${x.vol}/${x.cliA}</span>`:''}</td><td class="r">${x.tk?fmt(x.tk):'—'}</td></tr>`).join('')}</tbody></table></div>
+      <div style="font-size:11px;color:#8b8088;margin-top:8px">Vendido = pedidos da coleção (região Vendas do 3577) · Retenção = clientes do representante que compraram na coleção anterior e voltaram nesta · Novos = clientes que não compraram dele na coleção anterior.</div>`)}
+    ${_ui.card('Evolução por coleção','vendido de cada representante nas últimas coleções',`<div style="overflow:auto;max-height:520px"><table class="pp-t"><thead><tr><th>Representante</th>${ult.map(c=>`<th class="r">${_nvEsc(c.cl)}</th>`).join('')}</tr></thead><tbody>
+      ${todosR.map(o=>`<tr style="cursor:pointer" onclick="modalFichaRep('${o.r}')"><td><b>${_nvEsc(_repNomeZ(o.r))}</b></td>${ult.map(c=>{ const v=(c.reps[o.r]||{}).vd||0; return `<td class="r" style="background:${v?`rgba(200,94,138,${(.08+.55*v/mx).toFixed(2)})`:'transparent'};${c.cl===sel?'font-weight:700':''}">${v?fmt(v):'—'}</td>`; }).join('')}</tr>`).join('')}
+      <tr><td><b>Total</b></td>${ult.map(c=>`<td class="r"><b>${fmt(c.vd)}</b></td>`).join('')}</tr></tbody></table></div>`)}
+  </div>`;
+}
 function _repTempo(m){ return m>=12?`${Math.floor(m/12)} ano${Math.floor(m/12)>1?'s':''}${m%12?` e ${m%12} m`:''}`:`${m} mes${m===1?'':'es'}`; }
-function _repAbas(){ const a=window._repAba||'analise'; return `<div class="pp-tabs" style="margin-bottom:12px">${[['analise','📊 Análise comercial'],['cadastro','🗂 Cadastro']].map(([k,t])=>`<div class="pp-tab ${a===k?'on':''}" onclick="window._repAba='${k}';renderRepresentantes()">${t}</div>`).join('')}</div>`; }
+function _repAbas(){ const a=window._repAba||'analise'; return `<div class="pp-tabs" style="margin-bottom:12px">${[['analise','📊 Análise comercial'],['colecoes','👗 Por coleção'],['cadastro','🗂 Cadastro']].map(([k,t])=>`<div class="pp-tab ${a===k?'on':''}" onclick="window._repAba='${k}';renderRepresentantes()">${t}</div>`).join('')}</div>`; }
 function _repOrd(k){ const o=window._repO=window._repO||{k:'vl12',d:-1}; if(o.k===k) o.d=-o.d; else { o.k=k; o.d=k==='nome'?1:-1; } renderRepresentantes(); }
 function _renderRepAnalise(){
   _uiCss(); const R=_repStats(), L=Object.values(R).filter(x=>x.vl12>0||x.vlA>0), n0=v=>Number(v||0).toLocaleString('pt-BR'), pc=v=>v==null?'—':(v*100).toFixed(0)+'%';
@@ -2612,10 +2731,21 @@ function modalFichaRep(r){
     <div class="pp-grid pp-2">
       ${_ui.card('Top clientes','12 meses',_ui.hbar(topC.map(([c,v])=>({l:_nvEsc(cn(c)),v})),{fmt:fmt}))}
       ${_ui.card('Clientes perdidos',`${x.perd} compraram no ano anterior e não voltaram`,perd.length?`<div style="max-height:260px;overflow:auto"><table class="pp-t"><tbody>${perd.map(c=>{ const s=(typeof _cliStats==='function'?_cliStats():{})[c]||{}; return `<tr><td>${_nvEsc(cn(c))}</td><td class="r" style="white-space:nowrap">${s.ult?'última '+fmtDate(s.ult):''}</td></tr>`; }).join('')}</tbody></table></div>`:'<span style="color:#8b8088">Nenhum 🎉</span>')}
-    </div></div>`, '<button class="btn btn-primary" onclick="closeModal()">Fechar</button>', 'lg');
+    </div>
+    ${(()=>{ const RC=(typeof _repColStats==='function'?_repColStats():[]).slice(-8), z=v=>String(v==null?'':v).trim().replace(/^0+(?=\d)/,''), rr=z(r); if(!RC.length) return '';
+      const S2=RC.map(c=>{ const y=c.reps[rr]||{vd:0,cli:new Set(),qt:0}; return {l:_nvEsc(c.cl),v:y.vd,s:`${y.cli.size} clientes · ${n0(y.qt)} pç${c.vd?' · '+(y.vd/c.vd*100).toFixed(1).replace('.',',')+'% da coleção':''}`,c:'#8f3563',clk:`closeModal();window._repAba='colecoes';window._repCol='${String(c.cl).replace(/'/g,"\\'")}';navigate('representantes')`}; });
+      return _ui.card('👗 Por coleção','vendido nas últimas coleções · clique para ver a coleção',_ui.hbar(S2,{fmt:fmt})); })()}
+    ${(()=>{ const CT=_repCarteira(r).sort((a,b)=>(b.x.vl12||0)-(a.x.vl12||0)||ordNome(a.c.razao_social,b.c.razao_social)), cs=x.cartSt||{};
+      const outro=CT.filter(o=>o.x.rep && String(o.x.rep)!==String(r)).length;
+      return _ui.card(`👥 Carteira de clientes (${n0(CT.length)})`,`<span style="color:#1e7b45">${cs.ativo||0} ativos</span> · <span style="color:#b45309">${cs.risco||0} em risco</span> · <span style="color:#b42318">${cs.inativo||0} inativos</span> · ${cs.nunca||0} nunca compraram${outro?` · ⚠ ${outro} com última venda por outro rep`:''}`,
+        CT.length?`<div style="max-height:320px;overflow:auto"><table class="pp-t"><thead><tr><th>Cliente</th><th>Cidade/UF</th><th>Situação</th><th class="r">12 meses</th><th>Última compra</th><th class="r">Vencido</th></tr></thead><tbody>${CT.map(o=>{ const s=_CLI_ST[o.x.st||'nunca'], ot=o.x.rep && String(o.x.rep)!==String(r);
+          return `<tr style="cursor:pointer" onclick="closeModal();modalFichaCliente(${o.c.id})"><td><b>${_nvEsc(o.c.nome_fantasia||o.c.razao_social)}</b>${ot?` <span title="última venda pelo rep ${_nvEsc(_cliRepNome(o.x.rep))}" style="color:#b45309">⚠ ${_nvEsc(_cliRepNome(o.x.rep))}</span>`:''}</td><td>${_nvEsc([o.c.cidade,o.c.estado].filter(Boolean).join('/'))}</td><td><span class="badge ${s[1]}">${s[0]}</span></td><td class="r">${o.x.vl12?fmt(o.x.vl12):'—'}</td><td>${o.x.ult?fmtDate(o.x.ult):'—'}</td><td class="r" style="color:${o.x.venc>0?'#b42318':'inherit'}">${o.x.venc>0?fmt(o.x.venc):'—'}</td></tr>`; }).join('')}</tbody></table></div>`:'<div style="color:#8b8088">Nenhum cliente vinculado a este representante.</div>',
+        `<button class="btn btn-secondary btn-sm" onclick="_repVerClientes('${_nvEsc(r)}')">📋 Lista</button> <button class="btn btn-secondary btn-sm" onclick="_repVerClientes('${_nvEsc(r)}',1)">🗺 Mapa</button>`); })()}
+    </div>`, `<button class="btn btn-secondary" onclick="_repVerClientes('${_nvEsc(r)}',1)">🗺 Clientes no mapa</button><button class="btn btn-primary" onclick="closeModal()">Fechar</button>`, 'lg');
 }
 function renderRepresentantes() {
   if((window._repAba||'analise')==='analise') return _renderRepAnalise();   // v2.14.478
+  if(window._repAba==='colecoes') return _renderRepColecoes();   // v2.14.481
   const busca    = document.getElementById('rep-busca')?.value.toLowerCase() || '';
   const filtroUF = document.getElementById('rep-uf')?.value || '';
   const filtroTx = document.getElementById('rep-taxa')?.value || '';
@@ -14494,7 +14624,9 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.479","2026-12-05 18:00","👗 Produtos › Análise comercial: faturado 12m x anterior, peças, preço médio, markup, cancelamento, carteira, estoque, cobertura, parados, curva ABC, por grupo e por coleção, painel ordenável e Excel"],
+const ALTERACOES=[["2.14.481","2026-12-05 19:30","🔗 Representantes x Clientes: a ficha do representante mostra a carteira completa (situação, 12 meses, última compra, vencido e aviso quando outro rep fez a última venda) com botões 📋 Lista e 🗺 Mapa; no mapa de clientes, cor por representante com legenda que filtra; nome do rep clicável na lista de clientes; carteira e positivação usam o mesmo vínculo (cadastro › última venda) · 👗 Representantes › Por coleção: vendido, faturado, a faturar, cancelado, peças, clientes, novos e retenção entre coleções por representante, ranking, participação e evolução das últimas coleções; a ficha do rep mostra o vendido por coleção"],
+  ["2.14.480","2026-12-05 19:00","👥 Clientes › 🗺 Mapa do Brasil: um ponto por cidade (tamanho pelo nº de clientes ou faturado, cor pela situação), clique mostra os clientes com endereço, ficha, 📍 Google Maps e 📷 fotos da loja; os mesmos botões na ficha do cliente"],
+  ["2.14.479","2026-12-05 18:00","👗 Produtos › Análise comercial: faturado 12m x anterior, peças, preço médio, markup, cancelamento, carteira, estoque, cobertura, parados, curva ABC, por grupo e por coleção, painel ordenável e Excel"],
   ["2.14.478","2026-12-05 16:00","🤝 Representantes › Análise comercial: faturado 12m x ano anterior, crescimento, clientes atendidos, novos, perdidos, retenção, positivação, ticket, devolução, vencido, prazo de pagamento e tempo de representação; gráficos (mês a mês, ranking, retenção, tempo) e ficha do representante; novo kit visual dos painéis"],
   ["2.14.477","2026-12-05 14:00","👥 Clientes: painel (ativos, em risco, inativos, faturado 12 meses, ticket, em aberto/vencido, top clientes), lista com representante, última compra, compras 12m, ticket, em aberto e vencido (ordenar e filtrar) e FICHA do cliente com compras por mês, médias, frequência, prazo concedido, prazo de pagamento, atraso, itens mais comprados, notas e títulos"],
   ["2.14.476","2026-12-05 12:00","Faturamento › Situação dos pedidos como conta fechada: VENDAS TOTAL = FATURADO + A FATURAR (saldo + reservado) + CANCELADO, pelos mesmos pedidos, com % de cada parte, barra e a diferença se não fechar"],
