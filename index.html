@@ -567,7 +567,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.478</span>
+      ">v2.14.479</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -2316,14 +2316,14 @@ function renderClientes() {
   // painel
   const A=todos.map(st), cnt=k=>A.filter(x=>x.st===k).length, f12=A.reduce((s,x)=>s+x.vl12,0), n12=A.filter(x=>x.n12>0).length, nn12=A.reduce((s,x)=>s+x.n12,0);
   const ab=A.reduce((s,x)=>s+x.ab,0), vc=A.reduce((s,x)=>s+x.venc,0), n0=v=>Number(v||0).toLocaleString('pt-BR');
-  const kp=(t,v,sub,cor,clk)=>`<div class="kpi-card" style="padding:11px 13px;border-left:4px solid ${cor};${clk?'cursor:pointer':''}" ${clk?`onclick="${clk}"`:''}><div class="kpi-label">${t}</div><div class="kpi-value" style="font-size:19px">${v}</div><div class="kpi-sub">${sub}</div></div>`;
+  _uiCss(); const kp=(t,v,sub,cor,clk)=>_ui.kpi(t,v,sub,cor,null,clk);
   const top=todos.map(c=>({c,x:st(c)})).filter(o=>o.x.vl12>0).sort((a,b)=>b.x.vl12-a.x.vl12).slice(0,8), mx=top.length?top[0].x.vl12:1;
   const ufs=[...new Set(todos.map(c=>String(c.estado||'').toUpperCase()).filter(Boolean))].sort(), reps=[...new Set(todos.map(repDe).filter(Boolean))].sort((a,b)=>String(_cliRepNome(a)).localeCompare(String(_cliRepNome(b))));
   const th=(k,t,al)=>`<th style="cursor:pointer;white-space:nowrap;${al?'text-align:right':''}" onclick="_cliOrd('${k}')">${t}${O.k===k?(O.d>0?' ▲':' ▼'):''}</th>`;
   const sel=(id,ph,ops,v)=>`<select class="form-control" style="width:auto" onchange="window._cliF.${id}=this.value;clientesPag=1;renderClientes()"><option value="">${ph}</option>${ops.map(([k,t])=>`<option value="${_nvEsc(k)}" ${v===k?'selected':''}>${_nvEsc(t)}</option>`).join('')}</select>`;
   const stF=k=>`window._cliF.st=window._cliF.st==='${k}'?'':'${k}';clientesPag=1;renderClientes()`;
   document.getElementById('content').innerHTML = `
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin-bottom:12px">
+    <div class="pp-grid pp-k" style="margin-bottom:12px">
       ${kp('Clientes', n0(todos.length), `${n0(n12)} compraram em 12 meses`, 'var(--pink)')}
       ${kp('Ativos', n0(cnt('ativo')), 'compra nos últimos 90 dias', '#1e7b45', stF('ativo'))}
       ${kp('Em risco', n0(cnt('risco')), '91 a 180 dias sem comprar', '#b45309', stF('risco'))}
@@ -2331,8 +2331,8 @@ function renderClientes() {
       ${kp('Faturado 12 meses', fmt(f12), `ticket médio ${fmt(nn12?f12/nn12:0)}`, '#1d6fb8')}
       ${kp('Em aberto', fmt(ab), `vencido ${fmt(vc)}`, vc>0?'var(--red)':'#64748b', `window._cliF.venc=window._cliF.venc?'':'1';clientesPag=1;renderClientes()`)}
     </div>
-    ${top.length?`<div class="card" style="padding:12px 16px;margin-bottom:12px"><div style="font-weight:700;margin-bottom:6px">🏆 Top clientes — últimos 12 meses</div>
-      ${top.map(o=>`<div style="display:flex;align-items:center;gap:8px;margin:3px 0;cursor:pointer" onclick="modalFichaCliente(${o.c.id})"><div style="width:240px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${_nvEsc(o.c.nome_fantasia||o.c.razao_social)}</div><div style="flex:1;background:var(--gray-1);border-radius:4px;height:14px"><div style="width:${o.x.vl12/mx*100}%;background:var(--pink);height:14px;border-radius:4px"></div></div><div style="width:120px;text-align:right;font-size:12px;font-weight:700">${fmt(o.x.vl12)}</div></div>`).join('')}</div>`:''}
+    ${top.length?`<div class="pp-grid pp-2" style="margin-bottom:12px">${_ui.card('Top clientes — últimos 12 meses','clique para abrir a ficha',_ui.hbar(top.map(o=>({l:_nvEsc(o.c.nome_fantasia||o.c.razao_social),v:o.x.vl12,s:`${o.x.n12} nota(s) · ticket ${fmt(o.x.n12?o.x.vl12/o.x.n12:0)}`,clk:`modalFichaCliente(${o.c.id})`})),{fmt:fmt}))}
+      ${_ui.card('Situação da carteira','pela data da última compra',_ui.donut([{l:'Ativos (até 90 dias)',v:cnt('ativo'),c:'#1e7b45'},{l:'Em risco (91–180)',v:cnt('risco'),c:'#e0a43b'},{l:'Inativos (+180)',v:cnt('inativo'),c:'#c0392b'},{l:'Nunca compraram',v:cnt('nunca'),c:'#cbd5e1'}],{centro:n0(todos.length),sub:'clientes',fmt:n0}))}</div>`:''}
     <div class="card">
       <div class="card-header" style="flex-wrap:wrap;gap:8px">
         <h2>Clientes <span style="font-weight:400;color:var(--gray-5);font-size:13px">(${n0(filtered.length)} de ${n0(todos.length)})</span></h2>
@@ -2492,7 +2492,7 @@ function atualizarCliente(id) {
 function _uiCss(){ if(document.getElementById('pp-ui-css')) return; const st=document.createElement('style'); st.id='pp-ui-css'; st.textContent=`
   .pp-wrap{text-transform:none;display:flex;flex-direction:column;gap:14px}
   .pp-grid{display:grid;gap:12px} .pp-k{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))} .pp-2{grid-template-columns:repeat(auto-fit,minmax(420px,1fr))} @media(max-width:700px){.pp-2{grid-template-columns:1fr}}
-  .pp-kpi{background:#fff;border:1px solid #ece7ea;border-radius:14px;padding:14px 16px;position:relative;overflow:hidden;box-shadow:0 1px 2px rgba(20,10,15,.04)}
+  .pp-kpi,.pp-card,.pp-tabs{text-transform:none} .pp-kpi{background:#fff;border:1px solid #ece7ea;border-radius:14px;padding:14px 16px;position:relative;overflow:hidden;box-shadow:0 1px 2px rgba(20,10,15,.04)}
   .pp-kpi:before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c,#C85E8A)}
   .pp-kpi .l{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#7a6f75;font-weight:600}
   .pp-kpi .v{font-size:22px;font-weight:800;color:#1f1720;margin-top:4px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
@@ -2887,7 +2887,92 @@ function salvarNovoRep() {
 
 
 // ── PRODUTOS ──────────────────────────────────────────────────
+// ═══ 👗 PRODUTOS — análise comercial (v2.14.479): faturado 12m x anterior, ABC, grupos, coleções, preço médio, markup,
+// cancelamento, carteira, estoque, cobertura e parados. Fonte: pedidos do Audience (vp3577ex) + preços + estoque.
+function _prodStats(){
+  const ch=[(DB.vendas_linhas||[]).length,(DB.estoques_vend||[]).length,(DB.produtos_vend||[]).length].join('|'); if(window._prSt && window._prSt.k===ch) return window._prSt.D;
+  const ms=_ui12(), m0=ms[0], mA0=(+m0.slice(0,4)-1)+m0.slice(4), mAf=(+ms[11].slice(0,4)-1)+ms[11].slice(4), m6=ms[6];
+  const P={}, g=l=>P[l.rz]=P[l.rz]||{rz:l.rz,ds:l.ds||'',gr:l.gr||'—',cl:l.cl||'—',ft:0,qf:0,ftA:0,vd:0,qv:0,cn:0,sd:0,qs:0,ult:'',est:0,estV:0};
+  const M={}; ms.forEach(m=>M[m]={ft:0,qf:0,ftA:0});
+  (DB.vendas_linhas||[]).forEach(l=>{ if(!l.rz) return; const x=g(l), v=Number(l.vl)||0, q=Number(l.qt)||0;
+    if(l.reg==='Faturamentos'){ const m=l.df||''; if(m>=m0){ x.ft+=v; x.qf+=q; if(M[m]){ M[m].ft+=v; M[m].qf+=q; } } else if(m>=mA0 && m<=mAf){ x.ftA+=v; const mm=(+m.slice(0,4)+1)+m.slice(4); if(M[mm]) M[mm].ftA+=v; } if(m>x.ult) x.ult=m; }
+    else if(l.reg==='Vendas'){ if((l.de||'')>=m0){ x.vd+=v; x.qv+=q; } }
+    else if(l.reg==='Cancelamentos'){ if((l.df||l.de||'')>=m0) x.cn+=v; }
+    else if(l.reg==='Saldos a faturar'){ x.sd+=v; x.qs+=q; } });
+  (DB.estoques_vend||[]).forEach(e=>{ if(!e.rz) return; const x=P[e.rz]||g(e); x.est+=Number(e.qt)||0; x.estV+=Number(e.vt)||0; });
+  const pr=DB.precos_vend||{};
+  const L=Object.values(P); L.forEach(x=>{ const c=pr[x.rz]||{}, at=+c.atacado||0, va=+c.varejo||0; x.at=at; x.va=va; x.mk=at>0&&va>0?(va-at)/at*100:null;
+    x.pm=x.qf?x.ft/x.qf:0; x.cres=x.ftA?(x.ft/x.ftA-1)*100:null; x.cnP=x.vd?x.cn/x.vd*100:0; x.cob=x.qf?x.est/(x.qf/12):(x.est?Infinity:0); x.parado=x.est>0 && (!x.ult || x.ult<m6); });
+  const ord=L.filter(x=>x.ft>0).sort((a,b)=>b.ft-a.ft), tot=ord.reduce((a,x)=>a+x.ft,0); let ac=0;
+  ord.forEach(x=>{ ac+=x.ft; x.abc=ac/tot<=0.8||ac-x.ft===0?'A':ac/tot<=0.95?'B':'C'; });
+  const D={L,M,ms,tot}; window._prSt={k:ch,D}; return D;
+}
+function _prodAbas(){ const a=window._prodAba||'analise'; return `<div class="pp-tabs" style="margin-bottom:12px">${[['analise','📊 Análise comercial'],['cadastro','🗂 Cadastro']].map(([k,t])=>`<div class="pp-tab ${a===k?'on':''}" onclick="window._prodAba='${k}';renderProdutos()">${t}</div>`).join('')}</div>`; }
+function _prodOrd(k){ const o=window._prO=window._prO||{k:'ft',d:-1}; if(o.k===k) o.d=-o.d; else { o.k=k; o.d=(k==='ds'||k==='abc')?1:-1; } renderProdutos(); }
+function _renderProdAnalise(){
+  _uiCss(); const D=_prodStats(), L=D.L, n0=v=>Number(v||0).toLocaleString('pt-BR'), F=window._prF=window._prF||{};
+  const fl=L.filter(x=>(!F.gr||x.gr===F.gr)&&(!F.cl||x.cl===F.cl)&&(!F.abc||x.abc===F.abc)&&(!F.par||x.parado)&&(!F.q||(x.rz+' '+x.ds).toUpperCase().includes(F.q.toUpperCase())));
+  const S=k=>fl.reduce((a,x)=>a+(x[k]||0),0), ft=S('ft'), ftA=S('ftA'), qf=S('qf'), vd=S('vd'), cn=S('cn'), sd=S('sd'), qs=S('qs'), est=S('est'), estV=S('estV');
+  const vendidos=fl.filter(x=>x.ft>0).length, mkL=fl.filter(x=>x.mk!=null&&x.ft>0), mkM=mkL.length?mkL.reduce((a,x)=>a+x.mk*x.ft,0)/mkL.reduce((a,x)=>a+x.ft,0):null;
+  const cob=qf?est/(qf/12):null, par=fl.filter(x=>x.parado), parV=par.reduce((a,x)=>a+x.estV,0);
+  const serie=D.ms.map(m=>({l:_uiMes(m).slice(0,3),v:fl===L?D.M[m].ft:fl.reduce((a,x)=>a,0)}));
+  // série mensal com filtro: refaz pelas linhas
+  if(fl!==L){ const set=new Set(fl.map(x=>x.rz)), MM={}; D.ms.forEach(m=>MM[m]={ft:0,ftA:0}); const m0=D.ms[0], mA0=(+m0.slice(0,4)-1)+m0.slice(4);
+    (DB.vendas_linhas||[]).forEach(l=>{ if(l.reg!=='Faturamentos'||!set.has(l.rz)) return; const m=l.df||''; if(MM[m]) MM[m].ft+=Number(l.vl)||0; else if(m>=mA0){ const mm=(+m.slice(0,4)+1)+m.slice(4); if(MM[mm]) MM[mm].ftA+=Number(l.vl)||0; } });
+    serie.forEach((x,i)=>{ x.v=MM[D.ms[i]].ft; x.v2=MM[D.ms[i]].ftA; }); } else serie.forEach((x,i)=>x.v2=D.M[D.ms[i]].ftA);
+  const agg=k=>{ const G={}; fl.forEach(x=>{ const g=G[x[k]]=G[x[k]]||{l:x[k],v:0,q:0,A:0}; g.v+=x.ft; g.q+=x.qf; g.A+=x.ftA; }); return Object.values(G).filter(x=>x.v>0).sort((a,b)=>b.v-a.v); };
+  const grs=agg('gr'), cls=agg('cl');
+  const abc=['A','B','C'].map((k,i)=>{ const a=fl.filter(x=>x.abc===k); return {l:`Classe ${k} · ${n0(a.length)} produtos`,v:a.reduce((s,x)=>s+x.ft,0),c:['#8f3563','#e284ad','#f3d3e2'][i]}; });
+  const O=window._prO=window._prO||{k:'ft',d:-1}, val={ds:x=>x.ds,abc:x=>x.abc||'Z',ft:x=>x.ft,cres:x=>x.cres==null?-1e9:x.cres,qf:x=>x.qf,pm:x=>x.pm,mk:x=>x.mk==null?-1e9:x.mk,cnP:x=>x.cnP,sd:x=>x.sd,est:x=>x.est,cob:x=>x.cob===Infinity?1e9:x.cob};
+  const fv=val[O.k]||val.ft, rows=fl.filter(x=>x.ft>0||x.est>0||x.sd>0).sort((a,b)=>{ const A=fv(a),B=fv(b); return (A<B?-1:A>B?1:0)*O.d; });
+  const th=(k,t,r)=>`<th class="${r?'r':''}" style="cursor:pointer" onclick="_prodOrd('${k}')">${t}${O.k===k?(O.d>0?' ▲':' ▼'):''}</th>`;
+  const opts=(arr,v)=>arr.map(x=>`<option value="${_nvEsc(x)}" ${v===x?'selected':''}>${_nvEsc(x)}</option>`).join('');
+  const G0=[...new Set(L.map(x=>x.gr))].sort(), C0=[...new Set(L.map(x=>x.cl))].sort();
+  const set=(k,v)=>`window._prF.${k}=${v};renderProdutos()`;
+  const cobTxt=v=>v==null||!isFinite(v)?(v===Infinity?'sem venda':'—'):v>=1?v.toFixed(1).replace('.',',')+' meses':Math.round(v*30)+' dias';
+  if(!L.length){ document.getElementById('content').innerHTML=_prodAbas()+`<div class="pp-card"><div class="b">Sem pedidos importados — a análise usa o vp3577ex (pedidos, faturamento, carteira e estoque).</div></div>`; return; }
+  document.getElementById('content').innerHTML=_prodAbas()+`<div class="pp-wrap">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <input class="form-control" style="max-width:220px" placeholder="Referência ou descrição…" value="${_nvEsc(F.q||'')}" onchange="window._prF.q=this.value;renderProdutos()">
+      <select class="form-control" style="width:auto" onchange="${set('gr','this.value')}"><option value="">Todos os grupos</option>${opts(G0,F.gr)}</select>
+      <select class="form-control" style="width:auto" onchange="${set('cl','this.value')}"><option value="">Todas as coleções</option>${opts(C0,F.cl)}</select>
+      <select class="form-control" style="width:auto" onchange="${set('abc','this.value')}"><option value="">Curva ABC</option>${['A','B','C'].map(k=>`<option ${F.abc===k?'selected':''}>${k}</option>`).join('')}</select>
+      <label style="font-size:12.5px;display:flex;gap:5px;align-items:center"><input type="checkbox" ${F.par?'checked':''} onchange="window._prF.par=this.checked;renderProdutos()"> só parados</label>
+      ${Object.values(F).some(Boolean)?`<button class="btn btn-secondary btn-sm" onclick="window._prF={};renderProdutos()">✕ Limpar</button>`:''}
+      <button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="_prodExcel()">⬇ Excel</button></div>
+    <div class="pp-grid pp-k">
+      ${_ui.kpi('Faturado 12 meses', fmt(ft), `ano anterior ${fmt(ftA)}`, '#C85E8A', ftA?(ft/ftA-1)*100:null)}
+      ${_ui.kpi('Peças faturadas', n0(qf), `preço médio ${fmt(qf?ft/qf:0)} por peça`, '#1d6fb8')}
+      ${_ui.kpi('Produtos vendidos', n0(vendidos), `de ${n0((DB.produtos_vend||[]).length||L.length)} no cadastro`, '#7c3aed')}
+      ${_ui.kpi('Markup médio', mkM==null?'—':mkM.toFixed(0)+'%', 'varejo sobre atacado, ponderado pelo faturado', '#0f766e')}
+      ${_ui.kpi('Cancelamento', (vd?cn/vd*100:0).toFixed(1).replace('.',',')+'%', `${fmt(cn)} dos pedidos de 12 meses`, cn>0?'#b42318':'#64748b')}
+      ${_ui.kpi('Carteira a faturar', fmt(sd), `${n0(qs)} peças`, '#b45309')}
+      ${_ui.kpi('Estoque', n0(est)+' pç', `${fmt(estV)} · cobertura ${cobTxt(cob)}`, '#334155')}
+      ${_ui.kpi('Parados', n0(par.length), `com estoque e sem venda há 6 meses · ${fmt(parV)}`, par.length?'#b42318':'#64748b', set('par','true'))}
+    </div>
+    <div class="pp-grid pp-2">
+      ${_ui.card('Faturamento mês a mês','últimos 12 meses (rosa) x ano anterior (cinza)',_ui.col(serie,{fmt:fmt}))}
+      ${_ui.card('Curva ABC','A = 80% do faturado · B = próximos 15% · C = últimos 5%',_ui.donut(abc,{centro:n0(vendidos),sub:'produtos',fmt:fmt}))}
+    </div>
+    <div class="pp-grid pp-2">
+      ${_ui.card('Por grupo','faturado 12 meses · clique para filtrar',_ui.hbar(grs.slice(0,12).map(g=>({l:_nvEsc(g.l),v:g.v,s:`${n0(g.q)} pç${g.A?` · ${g.v>=g.A?'▲':'▼'} ${Math.abs((g.v/g.A-1)*100).toFixed(0)}%`:''}`,clk:`window._prF.gr='${String(g.l).replace(/'/g,"\\'")}';renderProdutos()`})),{fmt:fmt}))}
+      ${_ui.card('Por coleção','faturado 12 meses · clique para filtrar',_ui.hbar(cls.slice(0,12).map(g=>({l:_nvEsc(g.l),v:g.v,s:`${n0(g.q)} pç`,c:'#8f3563',clk:`window._prF.cl='${String(g.l).replace(/'/g,"\\'")}';renderProdutos()`})),{fmt:fmt}))}
+    </div>
+    ${_ui.card('Painel por produto',`${n0(rows.length)} produtos · clique no título para ordenar`,`<div style="overflow:auto;max-height:600px"><table class="pp-t"><thead><tr>${th('abc','ABC')}${th('ds','Produto')}<th>Grupo</th><th>Coleção</th>${th('ft','Faturado 12m',1)}${th('cres','Cresc.',1)}${th('qf','Peças',1)}${th('pm','Preço médio',1)}${th('mk','Markup',1)}${th('cnP','Cancel.',1)}${th('sd','Carteira',1)}${th('est','Estoque',1)}${th('cob','Cobertura',1)}</tr></thead><tbody>
+      ${rows.slice(0,400).map(x=>`<tr${x.parado?' style="background:#fff7f7"':''}><td><span class="pp-chip" style="background:${x.abc==='A'?'#8f3563':x.abc==='B'?'#e284ad':x.abc==='C'?'#f3d3e2':'#eee'};color:${x.abc==='A'?'#fff':'#5b1f3d'}">${x.abc||'—'}</span></td>
+        <td><span style="font-family:monospace;color:#9a8f96">${_nvEsc(x.rz)}</span> <b>${_nvEsc(x.ds)}</b>${x.parado?' <span class="pp-chip pp-dn">parado</span>':''}</td><td>${_nvEsc(x.gr)}</td><td>${_nvEsc(x.cl)}</td>
+        <td class="r"><b>${x.ft?fmt(x.ft):'—'}</b></td><td class="r">${x.cres==null?(x.ft?'<span class="pp-chip" style="background:#eef2ff;color:#4338ca">novo</span>':'—'):`<span class="pp-chip ${x.cres>=0?'pp-up':'pp-dn'}">${x.cres>=0?'▲':'▼'} ${Math.abs(x.cres).toFixed(0)}%</span>`}</td>
+        <td class="r">${x.qf?n0(x.qf):'—'}</td><td class="r">${x.pm?fmt(x.pm):'—'}</td><td class="r">${x.mk==null?'—':x.mk.toFixed(0)+'%'}</td><td class="r" style="color:${x.cnP>10?'#b42318':'inherit'}">${x.vd?x.cnP.toFixed(1).replace('.',',')+'%':'—'}</td>
+        <td class="r">${x.sd?fmt(x.sd):'—'}</td><td class="r">${x.est?n0(x.est):'—'}</td><td class="r">${x.est?cobTxt(x.cob):'—'}</td></tr>`).join('')}</tbody></table></div>
+      <div style="font-size:11px;color:#8b8088;margin-top:8px">Faturado/peças = pedidos faturados nos últimos 12 meses (vp3577ex) · Cobertura = estoque ÷ média mensal de peças faturadas · Parado = tem estoque e não fatura há 6 meses · Markup = (varejo − atacado) ÷ atacado.</div>`)}
+  </div>`;
+  window._prVis=rows;
+}
+function _prodExcel(){ if(typeof XLSX==='undefined') return toast('Excel indisponível','error');
+  const rows=[['ABC','REFERÊNCIA','DESCRIÇÃO','GRUPO','COLEÇÃO','FATURADO 12M','FATURADO ANO ANT.','PEÇAS','PREÇO MÉDIO','ATACADO','VAREJO','MARKUP %','CANCEL %','CARTEIRA','ESTOQUE','VALOR ESTOQUE','COBERTURA (meses)','PARADO']].concat((window._prVis||[]).map(x=>[x.abc||'',x.rz,x.ds,x.gr,x.cl,+x.ft.toFixed(2),+x.ftA.toFixed(2),x.qf,+x.pm.toFixed(2),x.at,x.va,x.mk==null?'':+x.mk.toFixed(1),+x.cnP.toFixed(1),+x.sd.toFixed(2),x.est,+x.estV.toFixed(2),isFinite(x.cob)?+x.cob.toFixed(1):'',x.parado?'SIM':'']));
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Produtos'); XLSX.writeFile(wb, 'produtos_analise_'+new Date().toISOString().slice(0,10)+'.xlsx'); }
 function renderProdutos() {
+  if((window._prodAba||'analise')==='analise') return _renderProdAnalise();   // v2.14.479
   const busca  = document.getElementById('prod-busca')?.value.toLowerCase()||'';
   const fGrp   = document.getElementById('prod-grp')?.value||'';
   const fCol   = document.getElementById('prod-col')?.value||'';
@@ -2928,7 +3013,7 @@ function renderProdutos() {
   const _atv = dados.map(p=>precosMap[p.rz]?.at||0).filter(v=>v>0);
   const atMedio = _atv.length ? _atv.reduce((a,b)=>a+b,0)/_atv.length : 0;
 
-  document.getElementById('content').innerHTML = `
+  document.getElementById('content').innerHTML = `${_prodAbas()}
     <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px">
       <div class="kpi-card pink">
         <div class="kpi-label">Total Produtos${temFiltro?' (filtrado)':''}</div>
@@ -14409,7 +14494,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.478","2026-12-05 16:00","🤝 Representantes › Análise comercial: faturado 12m x ano anterior, crescimento, clientes atendidos, novos, perdidos, retenção, positivação, ticket, devolução, vencido, prazo de pagamento e tempo de representação; gráficos (mês a mês, ranking, retenção, tempo) e ficha do representante; novo kit visual dos painéis"],
+const ALTERACOES=[["2.14.479","2026-12-05 18:00","👗 Produtos › Análise comercial: faturado 12m x anterior, peças, preço médio, markup, cancelamento, carteira, estoque, cobertura, parados, curva ABC, por grupo e por coleção, painel ordenável e Excel"],
+  ["2.14.478","2026-12-05 16:00","🤝 Representantes › Análise comercial: faturado 12m x ano anterior, crescimento, clientes atendidos, novos, perdidos, retenção, positivação, ticket, devolução, vencido, prazo de pagamento e tempo de representação; gráficos (mês a mês, ranking, retenção, tempo) e ficha do representante; novo kit visual dos painéis"],
   ["2.14.477","2026-12-05 14:00","👥 Clientes: painel (ativos, em risco, inativos, faturado 12 meses, ticket, em aberto/vencido, top clientes), lista com representante, última compra, compras 12m, ticket, em aberto e vencido (ordenar e filtrar) e FICHA do cliente com compras por mês, médias, frequência, prazo concedido, prazo de pagamento, atraso, itens mais comprados, notas e títulos"],
   ["2.14.476","2026-12-05 12:00","Faturamento › Situação dos pedidos como conta fechada: VENDAS TOTAL = FATURADO + A FATURAR (saldo + reservado) + CANCELADO, pelos mesmos pedidos, com % de cada parte, barra e a diferença se não fechar"],
   ["2.14.475","2026-12-05 11:00","Faturamento: quadro 📦 Situação dos pedidos — pedidos vendidos, faturado, a faturar (carteira), pedidos cancelados, notas canceladas e qualquer outra situação do Audience (ex.: reservas); o leitor do vp3577ex passa a guardar todas as situações"],
