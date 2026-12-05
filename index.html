@@ -567,7 +567,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.477</span>
+      ">v2.14.478</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -2488,7 +2488,134 @@ function atualizarCliente(id) {
 }
 
 // ── REPRESENTANTES ────────────────────────────────────────────
+// v2.14.478: 🎨 KIT VISUAL DOS PAINÉIS — cartões, gráficos SVG com eixo/grade, barras, rosca e tabelas no mesmo padrão
+function _uiCss(){ if(document.getElementById('pp-ui-css')) return; const st=document.createElement('style'); st.id='pp-ui-css'; st.textContent=`
+  .pp-wrap{text-transform:none;display:flex;flex-direction:column;gap:14px}
+  .pp-grid{display:grid;gap:12px} .pp-k{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))} .pp-2{grid-template-columns:repeat(auto-fit,minmax(420px,1fr))} @media(max-width:700px){.pp-2{grid-template-columns:1fr}}
+  .pp-kpi{background:#fff;border:1px solid #ece7ea;border-radius:14px;padding:14px 16px;position:relative;overflow:hidden;box-shadow:0 1px 2px rgba(20,10,15,.04)}
+  .pp-kpi:before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c,#C85E8A)}
+  .pp-kpi .l{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#7a6f75;font-weight:600}
+  .pp-kpi .v{font-size:22px;font-weight:800;color:#1f1720;margin-top:4px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .pp-kpi .s{font-size:11.5px;color:#8b8088;margin-top:2px} .pp-kpi .d{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;margin-left:6px;vertical-align:middle}
+  .pp-up{background:#e7f6ec;color:#1e7b45} .pp-dn{background:#fdecec;color:#b42318}
+  .pp-card{background:#fff;border:1px solid #ece7ea;border-radius:14px;box-shadow:0 1px 2px rgba(20,10,15,.04);overflow:hidden}
+  .pp-card .h{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #f2edf0} .pp-card .h b{font-size:14px;color:#1f1720} .pp-card .h span{font-size:12px;color:#8b8088}
+  .pp-card .b{padding:12px 16px}
+  .pp-t{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums} .pp-t th{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:#7a6f75;font-weight:700;text-align:left;padding:8px 10px;background:#faf7f9;border-bottom:1px solid #eee5ea;position:sticky;top:0;white-space:nowrap}
+  .pp-t td{padding:8px 10px;border-bottom:1px solid #f4eff2} .pp-t tr:hover td{background:#fdf6fa} .pp-t .r{text-align:right} .pp-t th.r{text-align:right}
+  .pp-chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700}
+  .pp-tabs{display:flex;gap:6px;flex-wrap:wrap} .pp-tab{padding:7px 14px;border-radius:999px;border:1px solid #e6dce2;background:#fff;font-size:13px;font-weight:600;cursor:pointer;color:#5b4f57} .pp-tab.on{background:#C85E8A;border-color:#C85E8A;color:#fff}
+  .pp-meter{height:8px;background:#f1eaee;border-radius:999px;overflow:hidden} .pp-meter i{display:block;height:100%;border-radius:999px}`; document.head.appendChild(st); }
+const _ui={
+  kpi:(l,v,s,c,delta,clk)=>`<div class="pp-kpi" style="--c:${c||'#C85E8A'};${clk?'cursor:pointer':''}" ${clk?`onclick="${clk}"`:''}><div class="l">${l}</div><div class="v">${v}${delta!=null&&isFinite(delta)?`<span class="d ${delta>=0?'pp-up':'pp-dn'}">${delta>=0?'▲':'▼'} ${Math.abs(delta).toFixed(1).replace('.',',')}%</span>`:''}</div>${s?`<div class="s">${s}</div>`:''}</div>`,
+  card:(t,sub,body,extra)=>`<div class="pp-card"><div class="h"><b>${t}</b>${sub?`<span>${sub}</span>`:''}${extra?`<div style="margin-left:auto">${extra}</div>`:''}</div><div class="b">${body}</div></div>`,
+  // colunas com eixo Y, grade e rótulos; S=[{l,v,v2?}] (v2 = série de comparação, desenhada atrás)
+  col:(S,o)=>{ o=o||{}; const W=640,H=o.h||200,L=54,B=24,T=10,w=W-L-8,h=H-B-T, mx=Math.max(1,...S.map(x=>Math.max(x.v||0,x.v2||0))), rg=mx/4, mg=Math.pow(10,Math.floor(Math.log10(rg))), stp=[1,2,2.5,5,10].find(k=>k*mg>=rg)*mg, top=stp*4;
+    const f=o.f||(v=>v>=1e6?(v/1e6).toFixed(1).replace('.',',')+' mi':v>=1e3?Math.round(v/1e3)+' mil':String(Math.round(v))), bw=w/S.length;
+    let g=''; for(let i=0;i<=4;i++){ const y=T+h-h*i/4; g+=`<line x1="${L}" x2="${W-8}" y1="${y}" y2="${y}" stroke="#f0e8ed"/><text x="${L-6}" y="${y+4}" text-anchor="end" font-size="10" fill="#9a8f96">${f(top*i/4)}</text>`; }
+    S.forEach((x,i)=>{ const cx=L+i*bw; if(x.v2){ const hh=x.v2/top*h; g+=`<rect x="${cx+bw*0.18}" y="${T+h-hh}" width="${bw*0.64}" height="${hh}" rx="3" fill="#eadde4"><title>${x.l} (ano anterior): ${o.fmt?o.fmt(x.v2):x.v2}</title></rect>`; }
+      const hh=(x.v||0)/top*h; g+=`<rect x="${cx+bw*0.26}" y="${T+h-hh}" width="${bw*0.48}" height="${Math.max(hh,0)}" rx="3" fill="${o.cor||'#C85E8A'}"><title>${x.l}: ${o.fmt?o.fmt(x.v):x.v}</title></rect><text x="${cx+bw/2}" y="${H-7}" text-anchor="middle" font-size="10" fill="#7a6f75">${x.l}</text>`; });
+    return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${g}</svg>${o.leg?`<div style="font-size:11px;color:#8b8088;margin-top:4px">${o.leg}</div>`:''}`; },
+  hbar:(I,o)=>{ o=o||{}; const mx=Math.max(1,...I.map(x=>Math.abs(x.v))); return I.map(x=>`<div style="display:grid;grid-template-columns:minmax(120px,38%) 1fr auto;gap:10px;align-items:center;margin:5px 0;${x.clk?'cursor:pointer':''}" ${x.clk?`onclick="${x.clk}"`:''}><div style="font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${x.l}">${x.l}</div><div class="pp-meter"><i style="width:${Math.abs(x.v)/mx*100}%;background:${x.c||o.cor||'#C85E8A'}"></i></div><div style="font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;min-width:96px;text-align:right">${o.fmt?o.fmt(x.v):x.v}${x.s?`<div style="font-size:10.5px;color:#8b8088;font-weight:500">${x.s}</div>`:''}</div></div>`).join(''); },
+  donut:(P,o)=>{ o=o||{}; const t=P.reduce((a,x)=>a+Math.max(0,x.v),0)||1, R=52, C=2*Math.PI*R; let a=0;
+    const arcs=P.map(x=>{ const f=Math.max(0,x.v)/t, d=`<circle r="${R}" cx="70" cy="70" fill="none" stroke="${x.c}" stroke-width="22" stroke-dasharray="${f*C} ${C}" stroke-dashoffset="${-a*C}" transform="rotate(-90 70 70)"><title>${x.l}: ${(f*100).toFixed(1)}%</title></circle>`; a+=f; return d; }).join('');
+    return `<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><svg viewBox="0 0 140 140" style="width:140px;height:140px">${arcs}<text x="70" y="66" text-anchor="middle" font-size="18" font-weight="800" fill="#1f1720">${o.centro||''}</text><text x="70" y="84" text-anchor="middle" font-size="10" fill="#8b8088">${o.sub||''}</text></svg>
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:12.5px">${P.map(x=>`<div style="display:flex;gap:8px;align-items:center"><span style="width:10px;height:10px;border-radius:3px;background:${x.c}"></span>${x.l} <b style="margin-left:auto;padding-left:12px">${o.fmt?o.fmt(x.v):x.v}</b> <span style="color:#8b8088">${(Math.max(0,x.v)/t*100).toFixed(0)}%</span></div>`).join('')}</div></div>`; }
+};
+const _ui12=()=>{ const out=[]; for(let k=11;k>=0;k--){ const d=new Date(); d.setDate(15); d.setMonth(d.getMonth()-k); out.push(d.toISOString().slice(0,7)); } return out; };
+const _uiMes=m=>['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+m.slice(5,7)-1]+'/'+m.slice(2,4);
+// ═══ 🤝 REPRESENTANTES — análise comercial (12 meses x 12 anteriores) ═══
+function _repStats(){
+  const ch=[(DB.faturamento||[]).length,(DB.clientes||[]).length,(DB.recebiveis||[]).length].join('|'); if(window._repSt && window._repSt.k===ch) return window._repSt.R;
+  const hj=new Date().toISOString().slice(0,10), d365=new Date(Date.now()-365*864e5).toISOString().slice(0,10), d730=new Date(Date.now()-730*864e5).toISOString().slice(0,10), z=v=>String(v==null?'':v).trim().replace(/^0+(?=\d)/,'');
+  const R={}, pri={}, g=r=>R[r]=R[r]||{r,vl12:0,vlA:0,n12:0,qt12:0,dev12:0,c12:new Set(),cA:new Set(),pri:'',ult:'',m:{},mA:{},cli:{}};
+  (DB.faturamento||[]).forEach(f=>{ if(f.sit||!f.rep||!f.dt) return; const c=z(f.cli); if(f.tp==='venda' && c && (!pri[c]||f.dt<pri[c])) pri[c]=f.dt; });
+  (DB.faturamento||[]).forEach(f=>{ if(f.sit||!f.rep||!f.dt) return; const r=String(f.rep), x=g(r), v=Math.abs(Number(f.vn)||0), c=z(f.cli);
+    if(f.tp==='devolucao'){ if(f.dt>=d365) x.dev12+=v; return; } if(f.tp!=='venda') return;
+    if(!x.pri||f.dt<x.pri) x.pri=f.dt; if(f.dt>x.ult) x.ult=f.dt;
+    if(f.dt>=d365){ x.vl12+=v; x.n12++; x.qt12+=Number(f.qtd)||0; if(c){ x.c12.add(c); x.cli[c]=(x.cli[c]||0)+v; } x.m[f.mes]=(x.m[f.mes]||0)+v; }
+    else if(f.dt>=d730){ x.vlA+=v; if(c) x.cA.add(c); const mm=(+f.mes.slice(0,4)+1)+f.mes.slice(4); x.mA[mm]=(x.mA[mm]||0)+v; } });
+  const CS=typeof _cliStats==='function'?_cliStats():{};
+  Object.values(R).forEach(x=>{ x.ret=x.cA.size?[...x.cA].filter(c=>x.c12.has(c)).length/x.cA.size:null; x.retN=[...x.cA].filter(c=>x.c12.has(c)).length;
+    x.novos=[...x.c12].filter(c=>pri[c]>=d365).length; x.perd=[...x.cA].filter(c=>!x.c12.has(c)).length; x.tk=x.n12?x.vl12/x.n12:0;
+    x.cres=x.vlA?(x.vl12/x.vlA-1)*100:null; x.devP=x.vl12?x.dev12/x.vl12*100:0;
+    x.cart=(DB.clientes||[]).filter(c=>String(c.rep||'')===x.r).length; x.posit=x.cart?Math.min(1,[...x.c12].filter(c=>(DB.clientes||[]).some(k=>z(k.codigo)===c && String(k.rep||'')===x.r)).length/x.cart):null;
+    x.meses=x.pri?Math.max(0,Math.round((new Date(hj)-new Date(x.pri))/(30.44*864e5))):0;
+    let ve=0, ab=0, pg=0, pgv=0; [...x.c12].forEach(c=>{ const s=CS[c]; if(!s) return; if(String(s.rep||'')===x.r){ ve+=s.venc||0; ab+=s.ab||0; } if(s.pagM!=null){ pg+=s.pagM*(x.cli[c]||0); pgv+=x.cli[c]||0; } });
+    x.venc=ve; x.ab=ab; x.pag=pgv?pg/pgv:null; x.dias=x.ult?Math.round((new Date(hj)-new Date(x.ult))/864e5):null; });
+  window._repSt={k:ch,R}; return R;
+}
+function _repTempo(m){ return m>=12?`${Math.floor(m/12)} ano${Math.floor(m/12)>1?'s':''}${m%12?` e ${m%12} m`:''}`:`${m} mes${m===1?'':'es'}`; }
+function _repAbas(){ const a=window._repAba||'analise'; return `<div class="pp-tabs" style="margin-bottom:12px">${[['analise','📊 Análise comercial'],['cadastro','🗂 Cadastro']].map(([k,t])=>`<div class="pp-tab ${a===k?'on':''}" onclick="window._repAba='${k}';renderRepresentantes()">${t}</div>`).join('')}</div>`; }
+function _repOrd(k){ const o=window._repO=window._repO||{k:'vl12',d:-1}; if(o.k===k) o.d=-o.d; else { o.k=k; o.d=k==='nome'?1:-1; } renderRepresentantes(); }
+function _renderRepAnalise(){
+  _uiCss(); const R=_repStats(), L=Object.values(R).filter(x=>x.vl12>0||x.vlA>0), n0=v=>Number(v||0).toLocaleString('pt-BR'), pc=v=>v==null?'—':(v*100).toFixed(0)+'%';
+  const nm=r=>{ const k=(DB.representantes||[]).find(x=>String(x.codigo)===String(r)); return k?(k.fantasia||k.nome):('Rep '+r); };
+  const T={vl12:0,vlA:0,n12:0,c12:new Set(),cA:new Set(),novos:0,venc:0,dev12:0}; L.forEach(x=>{ T.vl12+=x.vl12; T.vlA+=x.vlA; T.n12+=x.n12; x.c12.forEach(c=>T.c12.add(c)); x.cA.forEach(c=>T.cA.add(c)); T.venc+=x.venc; T.dev12+=x.dev12; });
+  const retG=T.cA.size?[...T.cA].filter(c=>T.c12.has(c)).length/T.cA.size:null, ativos=L.filter(x=>x.dias!=null&&x.dias<=60).length;
+  const meses=_ui12(), serie=meses.map(m=>({l:_uiMes(m).slice(0,3),v:L.reduce((a,x)=>a+(x.m[m]||0),0),v2:L.reduce((a,x)=>a+(x.mA[m]||0),0)}));
+  const O=window._repO=window._repO||{k:'vl12',d:-1}, val={nome:x=>String(nm(x.r)).toUpperCase(),vl12:x=>x.vl12,cres:x=>x.cres==null?-1e9:x.cres,c12:x=>x.c12.size,ret:x=>x.ret==null?-1:x.ret,novos:x=>x.novos,perd:x=>x.perd,tk:x=>x.tk,meses:x=>x.meses,devP:x=>x.devP,venc:x=>x.venc,posit:x=>x.posit==null?-1:x.posit};
+  const fv=val[O.k]||val.vl12; L.sort((a,b)=>{ const A=fv(a),B=fv(b); return (A<B?-1:A>B?1:0)*O.d; });
+  const th=(k,t,r)=>`<th class="${r?'r':''}" style="cursor:pointer" onclick="_repOrd('${k}')">${t}${O.k===k?(O.d>0?' ▲':' ▼'):''}</th>`;
+  const top=L.slice().sort((a,b)=>b.vl12-a.vl12).slice(0,10);
+  const fx={'até 1 ano':0,'1 a 3 anos':0,'3 a 5 anos':0,'+ de 5 anos':0}; L.filter(x=>x.vl12>0).forEach(x=>{ fx[x.meses<12?'até 1 ano':x.meses<36?'1 a 3 anos':x.meses<60?'3 a 5 anos':'+ de 5 anos']++; });
+  const retCor=v=>v==null?'#9a8f96':v>=.7?'#1e7b45':v>=.5?'#b45309':'#b42318';
+  const fmtK=v=>fmt(v);
+  document.getElementById('content').innerHTML=_repAbas()+`<div class="pp-wrap">
+    <div class="pp-grid pp-k">
+      ${_ui.kpi('Faturado 12 meses', fmt(T.vl12), `ano anterior ${fmt(T.vlA)}`, '#C85E8A', T.vlA?(T.vl12/T.vlA-1)*100:null)}
+      ${_ui.kpi('Representantes ativos', n0(ativos), `venderam nos últimos 60 dias · ${n0(L.filter(x=>x.vl12>0).length)} em 12 meses`, '#1d6fb8')}
+      ${_ui.kpi('Clientes atendidos', n0(T.c12.size), `${n0(L.reduce((a,x)=>a+x.novos,0))} novos no período`, '#7c3aed')}
+      ${_ui.kpi('Retenção de clientes', pc(retG), 'compraram no ano anterior e voltaram', retCor(retG))}
+      ${_ui.kpi('Ticket médio', fmt(T.n12?T.vl12/T.n12:0), `${n0(T.n12)} notas em 12 meses`, '#0f766e')}
+      ${_ui.kpi('Vencido na carteira', fmt(T.venc), `devoluções ${T.vl12?(T.dev12/T.vl12*100).toFixed(1).replace('.',','):'0'}% das vendas`, T.venc>0?'#b42318':'#64748b')}
+    </div>
+    <div class="pp-grid pp-2">
+      ${_ui.card('Faturamento mês a mês','últimos 12 meses (rosa) x mesmo mês do ano anterior (cinza)',_ui.col(serie,{fmt:fmtK}))}
+      ${_ui.card('Ranking — faturado 12 meses','clique para abrir a ficha',_ui.hbar(top.map(x=>({l:_nvEsc(nm(x.r)),v:x.vl12,s:x.cres==null?'novo':(x.cres>=0?'▲ ':'▼ ')+Math.abs(x.cres).toFixed(0)+'%',clk:`modalFichaRep('${x.r}')`})),{fmt:fmtK}))}
+    </div>
+    <div class="pp-grid pp-2">
+      ${_ui.card('Retenção por representante','% dos clientes do ano anterior que voltaram a comprar',_ui.hbar(L.filter(x=>x.cA.size>=3).sort((a,b)=>(b.ret||0)-(a.ret||0)).slice(0,12).map(x=>({l:_nvEsc(nm(x.r)),v:Math.round((x.ret||0)*100),c:retCor(x.ret),s:`${x.retN} de ${x.cA.size} · ${x.perd} perdidos`,clk:`modalFichaRep('${x.r}')`})),{fmt:v=>v+'%'}))}
+      ${_ui.card('Tempo de representação','representantes que venderam em 12 meses, pela 1ª venda',_ui.donut(Object.entries(fx).map(([l,v],i)=>({l,v,c:['#f3b6cf','#e284ad','#C85E8A','#8f3563'][i]})),{centro:n0(L.filter(x=>x.vl12>0).length),sub:'representantes',fmt:n0}))}
+    </div>
+    ${_ui.card('Painel por representante','12 meses x 12 anteriores · clique no título para ordenar e no nome para abrir a ficha',`<div style="overflow:auto;max-height:560px"><table class="pp-t"><thead><tr>${th('nome','Representante')}${th('meses','Tempo')}${th('vl12','Faturado 12m',1)}${th('cres','Cresc.',1)}${th('c12','Clientes',1)}${th('novos','Novos',1)}${th('perd','Perdidos',1)}${th('ret','Retenção',1)}${th('posit','Positivação',1)}${th('tk','Ticket',1)}${th('devP','Devol.',1)}${th('venc','Vencido',1)}<th class="r">Paga em</th><th>Última venda</th></tr></thead><tbody>
+      ${L.map(x=>`<tr style="cursor:pointer" onclick="modalFichaRep('${x.r}')"><td><b>${_nvEsc(nm(x.r))}</b> <span style="color:#9a8f96;font-size:11px">${_nvEsc(x.r)}</span></td><td style="white-space:nowrap">${_repTempo(x.meses)}</td><td class="r"><b>${fmt(x.vl12)}</b></td>
+        <td class="r">${x.cres==null?'<span class="pp-chip" style="background:#eef2ff;color:#4338ca">novo</span>':`<span class="pp-chip ${x.cres>=0?'pp-up':'pp-dn'}">${x.cres>=0?'▲':'▼'} ${Math.abs(x.cres).toFixed(0)}%</span>`}</td>
+        <td class="r">${n0(x.c12.size)}</td><td class="r" style="color:#1e7b45">${x.novos?'+'+x.novos:'—'}</td><td class="r" style="color:#b42318">${x.perd?'−'+x.perd:'—'}</td>
+        <td class="r"><span style="color:${retCor(x.ret)};font-weight:700">${pc(x.ret)}</span></td><td class="r">${pc(x.posit)}</td><td class="r">${fmt(x.tk)}</td><td class="r">${x.devP.toFixed(1).replace('.',',')}%</td>
+        <td class="r" style="color:${x.venc>0?'#b42318':'inherit'}">${x.venc>0?fmt(x.venc):'—'}</td><td class="r">${x.pag==null?'—':Math.round(x.pag)+' d'}</td><td style="white-space:nowrap">${x.ult?fmtDate(x.ult):'—'}${x.dias!=null?` <span style="color:#9a8f96;font-size:11px">(${x.dias} d)</span>`:''}</td></tr>`).join('')}</tbody></table></div>
+      <div style="font-size:11px;color:#8b8088;margin-top:8px">Retenção = clientes que compraram nos 12 meses anteriores e voltaram a comprar nos últimos 12 · Novos = 1ª compra da história nos últimos 12 meses · Perdidos = compraram antes e não voltaram · Positivação = clientes da carteira cadastrada que compraram · Paga em = prazo médio entre a nota e o pagamento.</div>`)}
+  </div>`;
+}
+function modalFichaRep(r){
+  _uiCss(); const x=_repStats()[r]; if(!x) return; const n0=v=>Number(v||0).toLocaleString('pt-BR'), z=v=>String(v==null?'':v).trim().replace(/^0+(?=\d)/,'');
+  const k=(DB.representantes||[]).find(y=>String(y.codigo)===String(r))||{}, nm=k.fantasia||k.nome||('Rep '+r);
+  const cli=c=>(DB.clientes||[]).find(y=>z(y.codigo)===c)||{}, cn=c=>{ const y=cli(c); return y.nome_fantasia||y.razao_social||('Cliente '+c); };
+  const meses=_ui12(), serie=meses.map(m=>({l:_uiMes(m).slice(0,3),v:x.m[m]||0,v2:x.mA[m]||0}));
+  const topC=Object.entries(x.cli).sort((a,b)=>b[1]-a[1]).slice(0,10), perd=[...x.cA].filter(c=>!x.c12.has(c)).slice(0,30);
+  const uf={}; [...x.c12].forEach(c=>{ const u=cli(c).estado||'—'; uf[u]=(uf[u]||0)+(x.cli[c]||0); });
+  const ufP=Object.entries(uf).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([l,v],i)=>({l,v,c:['#8f3563','#C85E8A','#e284ad','#f3b6cf','#d8c3cf','#efe4ea'][i]}));
+  openModal(`🤝 ${_nvEsc(nm)}`, `<div class="pp-wrap" style="gap:12px">
+    <div style="font-size:12.5px;color:#7a6f75">cód. ${_nvEsc(r)} · representa desde ${x.pri?fmtDate(x.pri):'—'} (<b>${_repTempo(x.meses)}</b>) · ${_nvEsc([k.cidade,k.estado].filter(Boolean).join('/'))} ${k.email?'· '+_nvEsc(k.email):''} ${k.celular||k.telefone?'· '+_nvEsc(k.celular||k.telefone):''}</div>
+    <div class="pp-grid pp-k">
+      ${_ui.kpi('Faturado 12 meses', fmt(x.vl12), `ano anterior ${fmt(x.vlA)}`, '#C85E8A', x.cres)}
+      ${_ui.kpi('Clientes atendidos', n0(x.c12.size), `${x.novos} novos · ${x.perd} perdidos`, '#7c3aed')}
+      ${_ui.kpi('Retenção', x.ret==null?'—':Math.round(x.ret*100)+'%', `${x.retN} de ${x.cA.size} clientes voltaram`, x.ret==null?'#9a8f96':x.ret>=.7?'#1e7b45':x.ret>=.5?'#b45309':'#b42318')}
+      ${_ui.kpi('Ticket médio', fmt(x.tk), `${n0(x.n12)} notas · ${n0(x.qt12)} peças`, '#0f766e')}
+      ${_ui.kpi('Positivação', x.posit==null?'—':Math.round(x.posit*100)+'%', `${x.cart} clientes na carteira`, '#1d6fb8')}
+      ${_ui.kpi('Vencido', fmt(x.venc), `devolução ${x.devP.toFixed(1).replace('.',',')}% · paga em ${x.pag==null?'—':Math.round(x.pag)+' dias'}`, x.venc>0?'#b42318':'#64748b')}
+    </div>
+    <div class="pp-grid pp-2">
+      ${_ui.card('Faturamento mês a mês','12 meses x ano anterior',_ui.col(serie,{fmt:fmt,h:180}))}
+      ${_ui.card('Por estado','faturado 12 meses',ufP.length?_ui.donut(ufP,{centro:n0(x.c12.size),sub:'clientes',fmt:fmt}):'—')}
+    </div>
+    <div class="pp-grid pp-2">
+      ${_ui.card('Top clientes','12 meses',_ui.hbar(topC.map(([c,v])=>({l:_nvEsc(cn(c)),v})),{fmt:fmt}))}
+      ${_ui.card('Clientes perdidos',`${x.perd} compraram no ano anterior e não voltaram`,perd.length?`<div style="max-height:260px;overflow:auto"><table class="pp-t"><tbody>${perd.map(c=>{ const s=(typeof _cliStats==='function'?_cliStats():{})[c]||{}; return `<tr><td>${_nvEsc(cn(c))}</td><td class="r" style="white-space:nowrap">${s.ult?'última '+fmtDate(s.ult):''}</td></tr>`; }).join('')}</tbody></table></div>`:'<span style="color:#8b8088">Nenhum 🎉</span>')}
+    </div></div>`, '<button class="btn btn-primary" onclick="closeModal()">Fechar</button>', 'lg');
+}
 function renderRepresentantes() {
+  if((window._repAba||'analise')==='analise') return _renderRepAnalise();   // v2.14.478
   const busca    = document.getElementById('rep-busca')?.value.toLowerCase() || '';
   const filtroUF = document.getElementById('rep-uf')?.value || '';
   const filtroTx = document.getElementById('rep-taxa')?.value || '';
@@ -2505,7 +2632,7 @@ function renderRepresentantes() {
   const comAtivos = DB.representantes.filter(r=>r.tem_comissao).length;
   const taxaMedia = DB.representantes.filter(r=>r.taxa_comissao>0).reduce((s,r,_,a)=>s+r.taxa_comissao/a.length,0);
 
-  document.getElementById('content').innerHTML = `
+  document.getElementById('content').innerHTML = `${_repAbas()}
     <div class="kpi-grid">
       <div class="kpi-card pink">
         <div class="kpi-label">Total Representantes</div>
@@ -14282,7 +14409,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.477","2026-12-05 14:00","👥 Clientes: painel (ativos, em risco, inativos, faturado 12 meses, ticket, em aberto/vencido, top clientes), lista com representante, última compra, compras 12m, ticket, em aberto e vencido (ordenar e filtrar) e FICHA do cliente com compras por mês, médias, frequência, prazo concedido, prazo de pagamento, atraso, itens mais comprados, notas e títulos"],
+const ALTERACOES=[["2.14.478","2026-12-05 16:00","🤝 Representantes › Análise comercial: faturado 12m x ano anterior, crescimento, clientes atendidos, novos, perdidos, retenção, positivação, ticket, devolução, vencido, prazo de pagamento e tempo de representação; gráficos (mês a mês, ranking, retenção, tempo) e ficha do representante; novo kit visual dos painéis"],
+  ["2.14.477","2026-12-05 14:00","👥 Clientes: painel (ativos, em risco, inativos, faturado 12 meses, ticket, em aberto/vencido, top clientes), lista com representante, última compra, compras 12m, ticket, em aberto e vencido (ordenar e filtrar) e FICHA do cliente com compras por mês, médias, frequência, prazo concedido, prazo de pagamento, atraso, itens mais comprados, notas e títulos"],
   ["2.14.476","2026-12-05 12:00","Faturamento › Situação dos pedidos como conta fechada: VENDAS TOTAL = FATURADO + A FATURAR (saldo + reservado) + CANCELADO, pelos mesmos pedidos, com % de cada parte, barra e a diferença se não fechar"],
   ["2.14.475","2026-12-05 11:00","Faturamento: quadro 📦 Situação dos pedidos — pedidos vendidos, faturado, a faturar (carteira), pedidos cancelados, notas canceladas e qualquer outra situação do Audience (ex.: reservas); o leitor do vp3577ex passa a guardar todas as situações"],
   ["2.14.474","2026-12-05 10:00","Conciliação: a lista de meses vai até o mês atual (os sem movimento importado aparecem como \"sem dados\", com aviso de até quando vai o vpbanc3); robô: vp1155ex (movimentos do banco) entra na rotina do dia"],
