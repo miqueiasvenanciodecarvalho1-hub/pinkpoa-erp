@@ -56,6 +56,16 @@ while ($true) {
     $progs = @(([string]$p.programas) -split ',' | Where-Object { $_ -match '^vp\d{4}[a-z]{2}$' })
     if ($progs.Count) { $a += ' -Importar -Somente ' + ($progs -join ',') } else { $a = $null; Log "pedido $($p.id) sem programa válido" }
   }
+  # uma vez por dia, antes de gerar: baixa a versão nova do gerar_tudo/login (ex.: programa novo na rotina do dia), sem reinstalar
+  $marca = Join-Path $pasta 'scripts_atualizados.txt'; $hoje = Get-Date -Format 'yyyy-MM-dd'
+  if ($a -and (-not (Test-Path $marca) -or ((Get-Content $marca -Raw).Trim() -ne $hoje))) {
+    foreach ($f in 'gerar_tudo.ps1', 'login_audience.ps1') {
+      try { $tmp = Join-Path $env:TEMP ('pinkpoa_' + $f)
+        Invoke-WebRequest ('https://www.pinkpoafinanceiro.com.br/robo/' + $f + '?v=' + (Get-Date -Format yyyyMMddHHmm)) -OutFile $tmp -UseBasicParsing -TimeoutSec 60
+        if ((Get-Item $tmp).Length -gt 1000) { Copy-Item $tmp (Join-Path $pasta $f) -Force } }
+      catch { Log ("não atualizei $f : " + $_.Exception.Message) } }
+    Set-Content $marca $hoje -Encoding ASCII; Log 'scripts do robô atualizados'
+  }
   $ok = $false
   if ($a) {
     try {
