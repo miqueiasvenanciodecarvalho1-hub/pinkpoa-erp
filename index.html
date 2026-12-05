@@ -567,7 +567,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.481</span>
+      ">v2.14.482</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -4107,6 +4107,18 @@ function _cpvVincular(i, ignorar){
   else { const k=(document.getElementById('cpv-g-'+i)||{}).value, c=(document.getElementById('cpv-c-'+i)||{}).value; if(!k) return toast('Escolha o representante','error'); man[x.ch]={k,comp:c}; }
   _cpvSalvar(); modalComiPagamentos(window._cpvComp);
 }
+// v2.14.482: estilos da tela de comissões (menu ⋯, filtros, chaves de cálculo, avatar)
+function _comiCss(){ if(document.getElementById('comi-css')) return; const st=document.createElement('style'); st.id='comi-css'; st.textContent=`
+  .comi-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:60;background:#fff;border:1px solid #ece7ea;border-radius:12px;box-shadow:0 12px 32px rgba(20,10,15,.14);min-width:270px;padding:6px 0;text-transform:none}
+  .comi-menu .t{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#9a8f96;font-weight:700;padding:8px 14px 4px}
+  .comi-menu a{display:block;padding:7px 14px;font-size:13px;color:#1f1720;cursor:pointer;text-decoration:none} .comi-menu a:hover{background:#fdf2f7;color:#8f3563}
+  .comi-tg{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border:1px solid #e6dce2;border-radius:999px;font-size:12.5px;font-weight:600;cursor:pointer;background:#fff;color:#5b4f57;text-transform:none}
+  .comi-tg input{accent-color:#C85E8A;margin:0} .comi-tg:has(input:checked){background:#fdf2f7;border-color:#e9b6cc;color:#8f3563}
+  .pp-fbtn{height:34px;padding:0 12px;border:1px solid #e6dce2;border-radius:8px;background:#fff;font-size:13px;font-weight:600;color:#1f1720;cursor:pointer}
+  .comi-av{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#f3b6cf,#C85E8A);color:#fff;font-weight:800;display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex:0 0 32px}
+  .comi-tab .pp-t td{vertical-align:middle;padding:8px 7px} .comi-tab .pp-t th{padding:8px 7px} .comi-tab .btn-sm{padding:4px 7px;font-size:12px} .comi-tab .pp-t thead th{top:0}`; document.head.appendChild(st); }
+function _comiMais(e){ e.stopPropagation(); const m=document.getElementById('comi-mais'); if(!m) return; const ab=m.style.display==='none'; m.style.display=ab?'block':'none';
+  if(ab){ const f=ev=>{ if(!m.contains(ev.target)||ev.target.tagName==='A'){ m.style.display='none'; document.removeEventListener('click',f); } }; setTimeout(()=>document.addEventListener('click',f),0); } }
 function renderComissoes() {
   if(_modoMinhaComissao()) return _renderMinhaComissao();   // v2.14.378: gestor/representante com "abrir a comissão dele" → tela simples de meses
   try{ _abatTaxaVenda(); }catch(e){ console.warn('abatTaxa',e); }
@@ -4173,68 +4185,46 @@ function renderComissoes() {
   const temFiltro = !!(filtComp||filtReps.length||filtMes||filtAno);
   const labelFiltro = [filtReps.length?(filtReps.length===1?`Rep ${filtReps[0]}`:`${filtReps.length} reps consolidados`):'',filtComp||'',filtMes?MESES[filtMes]||filtMes:'',filtAno||''].filter(Boolean).join(' · ')||'Todos';
 
+  _uiCss(); _comiCss();
+  const nSt={pendente:0,fechado:0,pago:0}; dados.forEach(c=>{ nSt[c.status]=(nSt[c.status]||0)+1; });
+  const perRot=filtMes&&filtAno?`${MESES[filtMes]}/${filtAno}`:(filtComp||labelFiltro);
+  const pct=v=>tComissao?(v/tComissao*100).toFixed(1).replace('.',',')+'%':'';
   document.getElementById('content').innerHTML = `
-    <!-- KPIs -->
-    <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:14px">
-      <div class="kpi-card pink" style="padding:12px">
-        <div class="kpi-label" style="font-size:10px">Comissão a Vencer</div>
-        <div class="kpi-value" style="font-size:16px">${fmt(tComissao)}</div>
-        <div class="kpi-sub">${dados.length} registros</div>
-      </div>
-      <div class="kpi-card" style="border-left:3px solid var(--red);padding:12px">
-        <div class="kpi-label" style="font-size:10px">Abatimentos</div>
-        <div class="kpi-value" style="font-size:16px;color:var(--red)">(${fmt(tAbatim)})</div>
-        <div class="kpi-sub">${nBaixas} baixas processadas</div>
-      </div>
-      <div class="kpi-card" style="border-left:3px solid var(--amber);padding:12px">
-        <div class="kpi-label" style="font-size:10px">Devoluções</div>
-        <div class="kpi-value" style="font-size:16px;color:var(--amber)">(${fmt(tDevols)})</div>
-        <div class="kpi-sub">${nDevols} notas devolvidas</div>
-      </div>
-      <div class="kpi-card green" style="padding:12px">
-        <div class="kpi-label" style="font-size:10px">Comissão Líquida</div>
-        <div class="kpi-value" style="font-size:16px;color:${tComLiqReal>=0?'inherit':'var(--red)'}">${fmt(tComLiqReal)}</div>
-        <div class="kpi-sub">bruta − abat. − devol.</div>
-      </div>
-      <div class="kpi-card blue" style="padding:12px">
-        <div class="kpi-label" style="font-size:10px">Comissão Ajustada</div>
-        <div class="kpi-value" style="font-size:16px;color:var(--blue)">${fmt(tComAjustada)}</div>
-        <div class="kpi-sub">conforme opções abaixo</div>
-      </div>
-      <div class="kpi-card" style="border-left:3px solid var(--gray-4);padding:12px">
-        <div class="kpi-label" style="font-size:10px">Base Comissões (títulos)</div>
-        <div class="kpi-value" style="font-size:16px">${fmt(tVendas)}</div>
-        <div class="kpi-sub">${_escopoReps()?'seus representantes':'reps + canais'} · vp42541</div>
-      </div>
-      <div class="kpi-card green" style="padding:12px">
-        <div class="kpi-label" style="font-size:10px">${_escopoReps()?'Faturamento líquido — seus representantes':'Faturamento Líquido'}</div>
-        <div class="kpi-value" style="font-size:16px;cursor:pointer" title="Abrir o Faturamento neste mês" onclick="_kpiAbrirFat('${_flCompKPI}')">${fmt(tFatLiqKPI)}</div>
-        <div class="kpi-sub">notas − troca${_flCompKPI?` · ${(_MABR[_flCompKPI.slice(5,7)]||'')}/${_flCompKPI.slice(0,4)}`:''}${_filK?` · fil. ${_filK}`:''} · ${_natsK.length?_natsK.length+' natureza(s) do Faturamento':'todas as naturezas'} · <a style="cursor:pointer;color:var(--pink)" onclick="_kpiAbrirFat('${_flCompKPI}')">conferir ›</a></div>
-      </div>
-    </div>
-
-    <!-- OPÇÕES DE CÁLCULO + FILTROS -->
-    <div style="display:grid;grid-template-columns:auto 1fr;gap:12px;margin-bottom:16px;align-items:start">
-      <div style="background:var(--blue-lt);border:1px solid #B8CFF0;border-radius:var(--radius);padding:12px 16px;min-width:280px">
-        <div style="font-weight:700;font-size:12px;color:var(--blue);margin-bottom:10px">⚙️ Opções de Cálculo da Comissão</div>
-        <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px;cursor:pointer">
-          <input type="checkbox" id="com-incl-devol" ${inclDevol?'checked':''} onchange="renderComissoes()">
-          <span>Incluir devoluções na base de cálculo</span>
-        </label>
-        <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px;cursor:pointer">
-          <input type="checkbox" id="com-incl-abat" ${inclAbat?'checked':''} onchange="renderComissoes()">
-          <span>Incluir abatimentos no cálculo</span>
-        </label>
-        <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer">
-          <input type="checkbox" id="com-incl-canc" ${inclCanc?'checked':''} onchange="renderComissoes()">
-          <span>Incluir cancelamentos na base</span>
-        </label>
-      </div>
-      <div class="card" style="margin:0">
-        <div class="card-header" style="padding:10px 14px">
-          <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">
+    <!-- v2.14.482: cabeçalho, KPIs e barra de ferramentas no padrão visual dos painéis -->
+    <div class="pp-wrap" style="gap:12px;margin-bottom:14px">
+    <div class="pp-card" style="overflow:visible"><div class="b" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:14px 18px">
+      <div style="min-width:220px"><div style="font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#7a6f75;font-weight:700">Comissões do período</div>
+        <div style="font-size:22px;font-weight:800;color:#1f1720;letter-spacing:-.01em">${_nvEsc(perRot||'Todos os meses')}${filtReps.length?` <span style="font-size:13px;font-weight:600;color:#7a6f75">· ${filtReps.length===1?_nvEsc(repInfo(filtReps[0]).fantasia||repInfo(filtReps[0]).nome):filtReps.length+' representantes'}</span>`:''}</div>
+        <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><span class="pp-chip" style="background:#f4eff2;color:#5b4f57">${dados.length} registro(s)</span>${nSt.pendente?`<span class="pp-chip" style="background:#fff4e0;color:#b45309">● ${nSt.pendente} pendente(s)</span>`:''}${nSt.fechado?`<span class="pp-chip pp-up">● ${nSt.fechado} fechada(s)</span>`:''}${nSt.pago?`<span class="pp-chip" style="background:#e8f1fb;color:#1d6fb8">● ${nSt.pago} paga(s)</span>`:''}</div></div>
+      <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <button class="btn btn-secondary btn-sm" onclick="exportarComissoesXLSX()">⬇ Excel</button>
+        <button class="btn btn-secondary btn-sm" onclick="gerarRelatorioComiPDF()">🖨 PDF</button>
+        <button class="btn btn-secondary btn-sm" onclick="modalResumoComissoes()">📋 Resumo</button>
+        <button class="btn btn-secondary btn-sm" onclick="modalRelatorioVendas()">📊 Relatório de vendas</button>
+        <div style="position:relative" id="comi-mais-wrap"><button class="btn btn-secondary btn-sm" onclick="_comiMais(event)">⋯ Mais ações</button>
+          <div id="comi-mais" class="comi-menu" style="display:none">
+            <div class="t">Lançamentos</div>
+            ${_escopoReps()?'':`<a onclick="modalComissaoFat()">💼 Comissão sobre faturamento</a><a onclick="modalAddEcommerce()">🛒 E-commerce</a><a onclick="modalAddProntaEntrega()">🏷 Pronta entrega</a><a onclick="_puxarCanaisFatTodos(false)">🔄 Puxar canais do faturamento</a>`}
+            ${(DB.pagar||[]).length && !_escopoReps()?`<a onclick="modalComiPagamentos()">💳 Pagamentos (Contas a Pagar)</a>`:''}
+            <div class="t">Conferência</div>
+            <a onclick="exportarSnapshotComissoes()">📸 Exportar mês (snapshot)</a><a onclick="document.getElementById('comi-snap-file').click()">🔍 Comparar com snapshot</a>
+            <div class="t">Relatório PDF</div>
+            <div style="padding:4px 12px 10px;display:flex;flex-direction:column;gap:6px" onclick="event.stopPropagation()">
+            <select id="comi-rel-ord" class="form-control" style="width:100%" onchange="window._comiRelOrd=this.value" title="Ordenação das notas no relatório PDF por representante">
+              ${[['emissao','Ordenar: Emissão'],['emissao_tudo','Ordenar: Emissão (tudo junto)'],['fat_desc','Ordenar: Maior venda'],['comi_desc','Ordenar: Maior comissão'],['cliente','Ordenar: Cliente']].map(([v,l])=>`<option value="${v}" ${((window._comiRelOrd||'emissao')===v)?'selected':''}>${l}</option>`).join('')}
+            </select>
+            <select id="comi-rel-folha" class="form-control" style="width:100%" onchange="_pdfFolhaSet(this.value)" title="Como os representantes saem no PDF">
+              ${(()=>{ const v=_pdfFolhaModo(); return [['folha','PDF: 1 folha por repr.'],['compacto','PDF: compacto (juntar)']].map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join(''); })()}
+            </select>
+            </div>
+          </div></div>
+        <input type="file" id="comi-snap-file" accept=".json,application/json" style="display:none" onchange="compararSnapshotComissoes(this)">
+        ${_escopoReps()?'':`<button class="btn btn-primary btn-sm" onclick="modalFecharComissoes()">🔒 Fechar período</button>`}
+      </div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 18px;border-top:1px solid #f2edf0;background:#fcfafb">
+        <span style="font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#7a6f75;font-weight:700;margin-right:2px">Filtros</span>
             <div style="position:relative;display:inline-block" id="comirep-wrap">
-              <button class="btn btn-secondary btn-sm" style="min-width:155px;text-align:left" onclick="toggleComiRepDropdown(event)">
+              <button class="pp-fbtn" style="min-width:170px;text-align:left" onclick="toggleComiRepDropdown(event)">
                 <span>${filtReps.length===0?'Todos os reps':filtReps.length===1?((repInfo(filtReps[0]).fantasia||repInfo(filtReps[0]).nome)):`${filtReps.length} reps`}</span> ▾
               </button>
               <div id="comirep-dropdown" class="ord-az-lista" style="display:none;position:absolute;top:100%;left:0;z-index:50;background:var(--white);border:1px solid var(--gray-2);border-radius:var(--radius);box-shadow:var(--shadow-md);min-width:240px;max-height:300px;overflow-y:auto;padding:6px 0">
@@ -4253,52 +4243,43 @@ function renderComissoes() {
                 </div>
               </div>
             </div>
-            <select id="filtro-comp" class="form-control" style="width:115px" onchange="renderComissoes()">
+            <select id="filtro-comp" class="form-control" style="width:130px" onchange="renderComissoes()">
               <option value="">Competência</option>
               ${comps.map(c=>`<option value="${c}" ${filtComp===c?'selected':''}>${c}</option>`).join('')}
             </select>
-            <select id="filtro-mes-com" class="form-control" style="width:78px" onchange="renderComissoes()">
+            <select id="filtro-mes-com" class="form-control" style="width:90px" onchange="renderComissoes()">
               <option value="">Mês</option>
               ${Object.entries(MESES).map(([v,l])=>`<option value="${v}" ${filtMes===v?'selected':''}>${l}</option>`).join('')}
             </select>
-            <select id="filtro-ano-com" class="form-control" style="width:74px" onchange="renderComissoes()">
+            <select id="filtro-ano-com" class="form-control" style="width:86px" onchange="renderComissoes()">
               <option value="">Ano</option>
               ${anos.map(a=>`<option value="${a}" ${filtAno===a?'selected':''}>${a}</option>`).join('')}
             </select>
-            <select id="comi-filial" class="form-control" style="width:90px" onchange="renderComissoes()" title="Filtrar comissão por filial">
+            <select id="comi-filial" class="form-control" style="width:100px" onchange="renderComissoes()" title="Filtrar comissão por filial">
               <option value="">Filial</option>
               ${filiaisComi.map(f=>`<option value="${f}" ${filComi===f?'selected':''}>Fil. ${f}</option>`).join('')}
             </select>
-            <select id="comi-rel-ord" class="form-control" style="width:150px" onchange="window._comiRelOrd=this.value" title="Ordenação das notas no relatório PDF por representante">
-              ${[['emissao','Ordenar: Emissão'],['emissao_tudo','Ordenar: Emissão (tudo junto)'],['fat_desc','Ordenar: Maior venda'],['comi_desc','Ordenar: Maior comissão'],['cliente','Ordenar: Cliente']].map(([v,l])=>`<option value="${v}" ${((window._comiRelOrd||'emissao')===v)?'selected':''}>${l}</option>`).join('')}
-            </select>
-            <select id="comi-rel-folha" class="form-control" style="width:170px" onchange="_pdfFolhaSet(this.value)" title="Como os representantes saem no PDF">
-              ${(()=>{ const v=_pdfFolhaModo(); return [['folha','PDF: 1 folha por repr.'],['compacto','PDF: compacto (juntar)']].map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join(''); })()}
-            </select>
-            <button class="btn btn-secondary btn-sm" onclick="window._comiReps=[];['filtro-comp','filtro-mes-com','filtro-ano-com'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});renderComissoes();">✕</button>
-            <button class="btn btn-secondary btn-sm" onclick="exportarComissoesXLSX()">⬇ Excel</button>
-            ${(DB.pagar||[]).length && !_escopoReps()?`<button class="btn btn-secondary btn-sm" onclick="modalComiPagamentos()" title="Cruza os pagamentos (Contas a Pagar) com as comissões">💳 Pagamentos</button>`:''}
-            ${_escopoReps()?'':`<button class="btn btn-secondary btn-sm" onclick="modalComissaoFat()">💼 Comissão s/ Faturamento</button>`}
-            <button class="btn btn-secondary btn-sm" onclick="modalRelatorioVendas()">📊 Relatório de Vendas</button>
-            <button class="btn btn-secondary btn-sm" onclick="exportarSnapshotComissoes()" title="Exportar snapshot das comissões (fechadas) do mês">📸 Exportar mês</button>
-            <button class="btn btn-secondary btn-sm" onclick="document.getElementById('comi-snap-file').click()" title="Comparar com um snapshot salvo">🔍 Comparar</button>
-            <input type="file" id="comi-snap-file" accept=".json,application/json" style="display:none" onchange="compararSnapshotComissoes(this)">
-            <button class="btn btn-secondary btn-sm" onclick="modalResumoComissoes()">📋 Resumo</button>
-            ${_escopoReps()?'':`<button class="btn btn-secondary btn-sm" onclick="modalAddEcommerce()">🛒 E-commerce</button>`}
-            ${_escopoReps()?'':`<button class="btn btn-secondary btn-sm" onclick="modalAddProntaEntrega()">🏷 Pronta Entrega</button>`}
-            ${_escopoReps()?'':`<button class="btn btn-secondary btn-sm" onclick="_puxarCanaisFatTodos(false)" title="Puxar Pronta Entrega (série RO) e E-commerce do faturamento">🔄 Puxar canais</button>`}
-            <button class="btn btn-secondary btn-sm" style="color:var(--red)" onclick="gerarRelatorioComiPDF()">🖨 PDF</button>
-            ${_escopoReps()?'':`<button class="btn btn-primary btn-sm" onclick="modalFecharComissoes()">Fechar Período</button>`}
-          </div>
-          ${temFiltro?`<div style="font-size:11px;color:var(--gray-5);margin-top:6px">${labelFiltro}</div>`:''}
-        </div>
+        ${temFiltro?`<button class="btn btn-secondary btn-sm" title="Limpar filtros" onclick="window._comiReps=[];['filtro-comp','filtro-mes-com','filtro-ano-com'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});renderComissoes();">✕ Limpar</button>`:''}
+        <span style="margin-left:auto;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#7a6f75;font-weight:700">Cálculo</span>
+        <label class="comi-tg" title="Desconta a comissão das devoluções"><input type="checkbox" id="com-incl-devol" ${inclDevol?'checked':''} onchange="renderComissoes()"><span>Devoluções</span></label>
+        <label class="comi-tg" title="Desconta os abatimentos (baixas com taxa)"><input type="checkbox" id="com-incl-abat" ${inclAbat?'checked':''} onchange="renderComissoes()"><span>Abatimentos</span></label>
+        <label class="comi-tg" title="Considera os cancelamentos na base"><input type="checkbox" id="com-incl-canc" ${inclCanc?'checked':''} onchange="renderComissoes()"><span>Cancelamentos</span></label>
       </div>
     </div>
-
+    <div class="pp-grid pp-k">
+      ${_ui.kpi('Base (títulos)', fmt(tVendas), `${_escopoReps()?'seus representantes':'reps + canais'} · vp42541`, '#64748b')}
+      ${_ui.kpi(_escopoReps()?'Faturamento líquido — seus reps':'Faturamento líquido', `<span style="cursor:pointer" onclick="_kpiAbrirFat('${_flCompKPI}')">${fmt(tFatLiqKPI)}</span>`, `notas − troca${_flCompKPI?` · ${(_MABR[_flCompKPI.slice(5,7)]||'')}/${_flCompKPI.slice(0,4)}`:''}${_filK?` · fil. ${_filK}`:''} · <a style="cursor:pointer;color:#C85E8A" onclick="_kpiAbrirFat('${_flCompKPI}')">conferir ›</a>`, '#1e7b45')}
+      ${_ui.kpi('Comissão bruta', fmt(tComissao), `${dados.length} registro(s) · a vencer`, '#C85E8A')}
+      ${_ui.kpi('Abatimentos', `<span style="color:#b42318">− ${fmt(tAbatim)}</span>`, `${nBaixas} baixa(s) · ${pct(tAbatim)}`, '#b42318')}
+      ${_ui.kpi('Devoluções', `<span style="color:#b45309">− ${fmt(tComDevol)}</span>`, `${nDevols} nota(s) · ${fmt(tDevols)} devolvidos`, '#e0a43b')}
+      ${_ui.kpi('Comissão a pagar', `<span style="color:${tComAjustada>=0?'#1d6fb8':'#b42318'}">${fmt(tComAjustada)}</span>`, `${tComAjustada!==tComLiqReal?'conforme o cálculo marcado · líquida '+fmt(tComLiqReal):'bruta − abatimentos − devoluções'}`, '#1d6fb8')}
+    </div>
+    </div>
     <!-- TABELA -->
-    <div class="card">
-      <div class="card-table">
-        <table>
+    <div class="pp-card comi-tab">
+      <div class="h"><b>Comissões por representante</b><span>clique na comissão bruta para ver as notas · ⚖ concilia com o faturamento</span></div>
+      <div style="overflow:auto">
+        <table class="pp-t">
           <thead><tr>
             <th>Representante</th><th>Competência</th>
             <th style="text-align:right">Títulos</th><th style="text-align:right">Valor Venc.</th>
@@ -4319,9 +4300,9 @@ function renderComissoes() {
             const _avFat=_cf && _cf.fat>0 && Math.abs(_cf.dif)>=1
               ? `<div style="font-size:10px;line-height:1.3;color:#c0392b;cursor:pointer;text-decoration:underline dotted;white-space:nowrap" title="Faturamento líquido (notas − troca − devoluções, todas as filiais) ${fmt(_cf.fat)} × comissão (títulos − abatimentos − devoluções) ${fmt(_cf.base)}. Vendas: ${fmt(_cf.liqFat)} × ${fmt(_cf.liqCom)} · Devoluções: ${fmt(_cf.devFat)} × ${fmt(_cf.devCom)} — clique para conciliar nota a nota" onclick="event.stopPropagation();modalConciliarFatComi(['${c.codigo_rep}'],'${c.competencia_raw}',true)">⚠ ${Math.abs(_cf.difLiq)>Math.max(1,_cf.liqFat*0.001)?`vendas dif. ${fmt(_cf.difLiq)}`:''}${Math.abs(_cf.difLiq)>Math.max(1,_cf.liqFat*0.001)&&Math.abs(_cf.difDev)>=1?' · ':''}${Math.abs(_cf.difDev)>=1?`devol. dif. ${fmt(_cf.difDev)}`:''}</div>` : '';
             return `<tr>
-              <td>
-                <div style="font-weight:600">${ri.fantasia||ri.nome.split(' ').slice(0,2).join(' ')}</div>
-                <div style="font-size:11px;color:var(--gray-5)">Taxa ${ri.taxa}%</div>
+              <td><div style="display:flex;gap:10px;align-items:center"><span class="comi-av">${_nvEsc(String(ri.fantasia||ri.nome||'?').trim().charAt(0))}</span><div>
+                <div style="font-weight:700;color:#1f1720">${ri.fantasia||ri.nome.split(' ').slice(0,2).join(' ')}</div>
+                <div style="font-size:11px;color:#9a8f96">cód. ${_nvEsc(c.codigo_rep)}${c.origem==='gestor'?' · gestor':''}</div></div></div>
               </td>
               <td style="white-space:nowrap">${c.competencia}</td>
               <td style="text-align:right">${(c.qtd_notas||0).toLocaleString('pt-BR')}</td>
@@ -4333,7 +4314,7 @@ function renderComissoes() {
               <td style="text-align:right;color:var(--red)">${(c.comi_liquida||0)<0?`(${fmt(Math.abs(c.comi_liquida||0))})`:'-'}</td>
               <td style="text-align:right;font-weight:600;color:${(c.total_comissao+(c.comi_liquida||0)-(c.val_devolucoes||0)*(Number(c.taxa)||7)/100)>=0?'var(--green)':'var(--red)'}">${fmt(c.total_comissao+(c.comi_liquida||0)-(c.val_devolucoes||0)*(Number(c.taxa)||7)/100)}</td>
               <td style="text-align:right;font-weight:700;color:var(--blue)">${fmt(comAdj)}</td>
-              <td><span class="badge ${c.status==='fechado'?'badge-green':c.status==='pago'?'badge-blue':'badge-amber'}">${c.status}</span>${c.status==='pendente'&&c.origem!=='gestor'?`<span title="Fechar só esta comissão" style="cursor:pointer;margin-left:4px" onclick="event.stopPropagation();_fecharComissaoUma(${c.id})">🔒</span>`:c.status==='fechado'&&_ehAdmin()&&c.origem!=='gestor'?`<span title="Reabrir só esta comissão" style="cursor:pointer;margin-left:4px;opacity:.6" onclick="event.stopPropagation();_reabrirComissaoUma(${c.id})">🔓</span>`:''}${(DB.pagar||[]).length?_cpvBadge(_cpvDeComissao(c)):''}</td>
+              <td style="white-space:nowrap"><span class="pp-chip" style="${c.status==='fechado'?'background:#e7f6ec;color:#1e7b45':c.status==='pago'?'background:#e8f1fb;color:#1d6fb8':'background:#fff4e0;color:#b45309'}">● ${c.status}</span>${c.status==='pendente'&&c.origem!=='gestor'?`<span title="Fechar só esta comissão" style="cursor:pointer;margin-left:4px" onclick="event.stopPropagation();_fecharComissaoUma(${c.id})">🔒</span>`:c.status==='fechado'&&_ehAdmin()&&c.origem!=='gestor'?`<span title="Reabrir só esta comissão" style="cursor:pointer;margin-left:4px;opacity:.6" onclick="event.stopPropagation();_reabrirComissaoUma(${c.id})">🔓</span>`:''}${(DB.pagar||[]).length?_cpvBadge(_cpvDeComissao(c)):''}</td>
               <td><div style="display:flex;gap:4px;justify-content:flex-end;white-space:nowrap">
                 <button class="btn btn-secondary btn-sm" onclick="modalDetalheComissao(${c.id})">${(c.abatimentos||[]).length?`<span class='badge badge-amber' style='font-size:10px;margin-right:4px'>${c.abatimentos.length} abat.</span>`:''} Ver</button>
                 ${c.manual?'':`<button class="btn btn-secondary btn-sm" title="Conciliar com o Faturamento — ${c.competencia}" onclick="event.stopPropagation();modalConciliarFatComi(['${c.codigo_rep}'],'${c.competencia_raw}')">⚖</button>`}
@@ -4344,7 +4325,7 @@ function renderComissoes() {
             </tr>`;
           }).join('') : '<tr><td colspan="13"><div class="empty-state"><div class="es-icon">💰</div><div class="es-text">Nenhuma comissão encontrada</div></div></td></tr>'}
           </tbody>
-          ${dados.length?`<tfoot style="background:var(--gray-1);font-weight:700;font-size:12px">
+          ${dados.length?`<tfoot style="background:#faf7f9;font-weight:700;font-size:12.5px">
             <tr style="border-top:2px solid var(--gray-2)">
               <td colspan="3">TOTAL — ${dados.length} registros</td>
               <td style="text-align:right">${fmt(tVendas)}</td>
@@ -14624,7 +14605,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.481","2026-12-05 19:30","🔗 Representantes x Clientes: a ficha do representante mostra a carteira completa (situação, 12 meses, última compra, vencido e aviso quando outro rep fez a última venda) com botões 📋 Lista e 🗺 Mapa; no mapa de clientes, cor por representante com legenda que filtra; nome do rep clicável na lista de clientes; carteira e positivação usam o mesmo vínculo (cadastro › última venda) · 👗 Representantes › Por coleção: vendido, faturado, a faturar, cancelado, peças, clientes, novos e retenção entre coleções por representante, ranking, participação e evolução das últimas coleções; a ficha do rep mostra o vendido por coleção"],
+const ALTERACOES=[["2.14.482","2026-12-05 20:30","💰 Comissões com layout profissional: cabeçalho do período com situação (pendentes, fechadas, pagas), ações principais à vista e as demais em ⋯ Mais ações, filtros numa linha, chaves de cálculo (devoluções, abatimentos, cancelamentos), indicadores na ordem base → bruta → abatimentos → devoluções → a pagar e tabela no padrão dos painéis"],
+  ["2.14.481","2026-12-05 19:30","🔗 Representantes x Clientes: a ficha do representante mostra a carteira completa (situação, 12 meses, última compra, vencido e aviso quando outro rep fez a última venda) com botões 📋 Lista e 🗺 Mapa; no mapa de clientes, cor por representante com legenda que filtra; nome do rep clicável na lista de clientes; carteira e positivação usam o mesmo vínculo (cadastro › última venda) · 👗 Representantes › Por coleção: vendido, faturado, a faturar, cancelado, peças, clientes, novos e retenção entre coleções por representante, ranking, participação e evolução das últimas coleções; a ficha do rep mostra o vendido por coleção"],
   ["2.14.480","2026-12-05 19:00","👥 Clientes › 🗺 Mapa do Brasil: um ponto por cidade (tamanho pelo nº de clientes ou faturado, cor pela situação), clique mostra os clientes com endereço, ficha, 📍 Google Maps e 📷 fotos da loja; os mesmos botões na ficha do cliente"],
   ["2.14.479","2026-12-05 18:00","👗 Produtos › Análise comercial: faturado 12m x anterior, peças, preço médio, markup, cancelamento, carteira, estoque, cobertura, parados, curva ABC, por grupo e por coleção, painel ordenável e Excel"],
   ["2.14.478","2026-12-05 16:00","🤝 Representantes › Análise comercial: faturado 12m x ano anterior, crescimento, clientes atendidos, novos, perdidos, retenção, positivação, ticket, devolução, vencido, prazo de pagamento e tempo de representação; gráficos (mês a mês, ranking, retenção, tempo) e ficha do representante; novo kit visual dos painéis"],
