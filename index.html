@@ -567,7 +567,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.485</span>
+      ">v2.14.486</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -6671,7 +6671,8 @@ function renderRecebiveis() {
   const busca = document.getElementById('rec-busca')?.value.toLowerCase()||'';
   const fRep  = document.getElementById('rec-rep')?.value||'';
   const fFil  = document.getElementById('rec-fil')?.value||'';
-  const fSit  = document.getElementById('rec-sit')?.value||'';
+  const _sitEl= document.getElementById('rec-sit');
+  const fSit  = _sitEl ? (_sitEl.value||'') : 'pend';   // v2.14.486: abre em "a receber" (em aberto + vencidos)
   const fMes  = document.getElementById('rec-mes')?.value||'';
   const fAno  = document.getElementById('rec-ano')?.value||'';
   const fatPag= parseInt(document.getElementById('rec-pag')?.value||'1');
@@ -6733,7 +6734,11 @@ function renderRecebiveis() {
   // TABELA + Total Filtrado: seguem TODOS os filtros (mês/ano por vencimento + status)
   if(fMes)  dados=dados.filter(r=>r.e&&r.e.slice(5,7)===fMes);
   if(fAno)  dados=dados.filter(r=>r.e&&r.e.slice(0,4)===fAno);
-  if(fSit)  dados=dados.filter(r=>r._sit===fSit);
+  if(fSit==='pend') dados=dados.filter(r=>r._sit!=='quitado');
+  else if(fSit)  dados=dados.filter(r=>r._sit===fSit);
+  const _fx=window._recFx && _REC_FX.find(x=>x.k===window._recFx);
+  if(_fx){ const hjx=_refPos.toISOString().slice(0,10); dados=dados.filter(r=>r._sit!=='quitado' && _fx.f(_recDias(r,hjx))); }
+  if(fSit && fSit!=='quitado') dados=dados.slice().sort((a,b)=>String(a.e||'9').localeCompare(String(b.e||'9')));
   const tTotal = dados.reduce((s,r)=>s+_vlin(r),0);   // total do que está listado (respeita mês/ano/status)
   const _semSaldoRec = !(DB.recebiveis||[]).some(r=>r.sal!=null);
   const _avisoSaldoRec = _semSaldoRec ? `<div style="background:#fdeef0;border:1px solid #f3c6cd;color:#c0392b;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:12px;font-weight:700">⚠ Saldo em aberto não carregado — Em Aberto pode sair zerado. Reimporte o <b>vpdpcl1</b> (Contas a Receber) para usar o saldo real (dca-vlorsald).</div>` : '';
@@ -6749,110 +6754,199 @@ function renderRecebiveis() {
   const MESES={'01':'Jan','02':'Fev','03':'Mar','04':'Abr','05':'Mai','06':'Jun',
                '07':'Jul','08':'Ago','09':'Set','10':'Out','11':'Nov','12':'Dez'};
 
+  const _hjT=_refPos.toISOString().slice(0,10);
+  const _cliId={}; (DB.clientes||[]).forEach(c=>{ _cliId[String(c.codigo)]=c.id; });
+  const _painelOn=localStorage.getItem('pinkpoa_rec_painel')!=='0';
+  const _menu=(rot,itens)=>`<details class="rec-menu" style="position:relative"><summary class="btn btn-secondary btn-sm" style="list-style:none;cursor:pointer">${rot} ▾</summary>
+      <div style="position:absolute;right:0;top:calc(100% + 4px);z-index:30;background:#fff;border:1px solid var(--gray-2);border-radius:10px;box-shadow:0 8px 24px rgba(20,10,15,.12);padding:6px;display:flex;flex-direction:column;gap:2px;min-width:230px">
+      ${itens.map(([t,on,ti])=>`<button class="btn btn-sm" style="justify-content:flex-start;background:none;border:none;text-align:left;padding:7px 10px" ${ti?`title="${ti}"`:''} onclick="this.closest('details').open=false;${on}">${t}</button>`).join('')}</div></details>`;
+  const _sitBadge=r=>{ const dd=_recDias(r,_hjT);
+    if(r._sit==='quitado') return '<span class="badge badge-green">Recebido</span>';
+    if(r._sit==='vencido') return `<span class="badge badge-red">Vencido</span>`;
+    return dd>=-7?'<span class="badge badge-amber">Vence em breve</span>':'<span class="badge badge-blue">A vencer</span>'; };
+  const _diasTxt=r=>{ if(r._sit==='quitado'){ if(!r.dtbx||!r.e) return '<span style="color:var(--gray-4)">—</span>'; const a=Math.round((new Date(r.dtbx)-new Date(r.e))/864e5); return a>0?`<span style="color:#b45309" title="pago ${a} dia(s) depois do vencimento">+${a} d</span>`:'<span style="color:var(--green)" title="pago em dia">em dia</span>'; }
+    const dd=_recDias(r,_hjT); if(dd>0) return `<b style="color:var(--red)">${dd} d atraso</b>`; return `<span style="color:var(--gray-5)">${dd===0?'vence hoje':'em '+(-dd)+' d'}</span>`; };
+  const tSaldo=dados.reduce((a,r)=>a+(r._sit==='quitado'?0:_sal(r)),0), tValor=dados.reduce((a,r)=>a+(Number(r.v)||0),0);
+
   document.getElementById('content').innerHTML = `
-    ${_avisoSaldoRec}<div style="font-size:11px;color:var(--gray-5);margin-bottom:6px">Cards: <b>${_cardEsc==='mes'?'seguindo o mês/ano do filtro':'carteira na data-posição (ignoram o mês)'}</b>${_temBx?'':' · sem baixas carregadas (vpdpcl2) para "recebido no período"'}</div>
-    <div class="kpi-grid">
-      <div class="kpi-card blue">
-        <div class="kpi-label">Em Aberto</div>
-        <div class="kpi-value">${fmt(tAberto)}</div>
-        <div class="kpi-sub">${abertos.length.toLocaleString('pt-BR')} parcelas</div>
-      </div>
-      <div class="kpi-card" style="border-left:3px solid var(--red)">
-        <div class="kpi-label">Vencidos</div>
-        <div class="kpi-value" style="color:var(--red)">${fmt(tVencido)}</div>
-        <div class="kpi-sub">${vencidos.length.toLocaleString('pt-BR')} parcelas</div>
-      </div>
-      <div class="kpi-card green">
-        <div class="kpi-label">${_qLabel}</div>
-        <div class="kpi-value">${fmt(_qValor)}</div>
-        <div class="kpi-sub">${_qSub}</div>
-      </div>
-      <div class="kpi-card amber">
-        <div class="kpi-label">Total Filtrado</div>
-        <div class="kpi-value">${fmt(tTotal)}</div>
-        <div class="kpi-sub">${total.toLocaleString('pt-BR')} de ${DB.recebiveis.length.toLocaleString('pt-BR')}</div>
-      </div>
+    ${_avisoSaldoRec}
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+      <div style="font-size:12px;color:var(--gray-5)">Posição em <b>${fmtDate(_hjT)}</b>${fRep?' · rep. <b>'+_nvEsc(_ordRepNome(fRep)||fRep)+'</b>':''}${fFil?' · filial <b>'+fFil+'</b>':''} — o painel segue representante e filial; mês/ano mudam a data-posição</div>
+      <button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="localStorage.setItem('pinkpoa_rec_painel','${_painelOn?'0':'1'}');renderRecebiveis()">${_painelOn?'▴ Ocultar painel':'▾ Mostrar painel'}</button>
     </div>
+    ${_painelOn?_recPainel(DB.recebiveis.map(r=>({...r,_sit:sitDin(r)})).filter(r=>(!fRep||String(r.r)===fRep)&&(!fFil||String(r.f)===fFil)), _refPos, _cliId):''}
     <div class="card">
-      <div class="card-header">
-        <h2>Títulos a Receber</h2>
+      <div class="card-header" style="flex-direction:column;align-items:stretch;gap:10px">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <h2 style="margin:0">Títulos a receber</h2>
+          <span style="font-size:12px;color:var(--gray-5)">${total.toLocaleString('pt-BR')} parcela(s) · saldo <b>${fmt(tSaldo)}</b>${fSit==='quitado'||!fSit?' · valor '+fmt(tValor):''}</span>
+          <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
+            ${_menu('📑 Relatórios',[['💰 Recebidos por dia','modalRecebidosDia()'],['📊 Posição de fechamento','modalPosReceber()'],['📈 Evolução da carteira','modalEvolCarteira()','Carteira do mês anterior + faturamento − recebido + saldo bancário'],['📊 Índices de liquidez','modalLiquidez()','Balanço gerencial (ativo × passivo) e índices de liquidez do mês'],['🔎 Cobrança (API do banco)','modalCobrancaApi()','Boletos emitidos aos clientes, pela API do banco']])}
+            ${_menu('💳 Cartão',[['💳 Importar arquivo do cartão','importarPagarme()'],['⬇ Buscar cartão pela API','pmApiBuscar()','Parcelas do cartão direto do Pagar.me (chave em Configurações › Pagar.me)']])}
+          </div>
+        </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-          <input id="rec-busca" class="form-control" placeholder="Título ou cliente (Enter)..." style="width:160px"
+          <input id="rec-busca" class="form-control" placeholder="🔍 Título, cliente ou código (Enter)" style="width:240px"
             value="${busca}" onkeydown="if(event.key==='Enter'){event.preventDefault();mudaPagRec(1);renderRecebiveis();}">
-          <select id="rec-rep" class="ord-az form-control" style="width:150px" onchange="mudaPagRec(1);renderRecebiveis()">
-            <option value="">Rep.</option>
+          <select id="rec-sit" class="form-control" style="width:180px" onchange="window._recFx='';mudaPagRec(1);renderRecebiveis()">
+            <option value="pend" ${fSit==='pend'?'selected':''}>A receber (aberto + vencido)</option>
+            <option value="vencido" ${fSit==='vencido'?'selected':''}>Só vencidos</option>
+            <option value="aberto"  ${fSit==='aberto'?'selected':''}>Só a vencer</option>
+            <option value="quitado" ${fSit==='quitado'?'selected':''}>Recebidos</option>
+            <option value="" ${fSit===''?'selected':''}>Todos</option>
+          </select>
+          <select id="rec-rep" class="ord-az form-control" style="width:170px" onchange="mudaPagRec(1);renderRecebiveis()">
+            <option value="">Todos os representantes</option>
             ${reps.map(r=>`<option value="${r}" ${fRep===r?'selected':''}>${_ordRepNome(r)||'Rep '+r}</option>`).join('')}
           </select>
-          <select id="rec-fil" class="form-control" style="width:82px" onchange="mudaPagRec(1);renderRecebiveis()">
-            <option value="">Filial</option>
+          <select id="rec-fil" class="form-control" style="width:120px" onchange="mudaPagRec(1);renderRecebiveis()">
+            <option value="">Todas as filiais</option>
             ${fils.map(f=>`<option value="${f}" ${fFil===f?'selected':''}>Filial ${f}</option>`).join('')}
           </select>
-          <select id="rec-sit" class="form-control" style="width:100px" onchange="mudaPagRec(1);renderRecebiveis()">
-            <option value="">Situação</option>
-            <option value="aberto"  ${fSit==='aberto'?'selected':''}>Em aberto</option>
-            <option value="vencido" ${fSit==='vencido'?'selected':''}>Vencidos</option>
-            <option value="quitado" ${fSit==='quitado'?'selected':''}>Quitados</option>
-          </select>
-          <select id="rec-mes" class="form-control" style="width:82px" onchange="mudaPagRec(1);renderRecebiveis()">
+          <select id="rec-mes" class="form-control" style="width:90px" title="mês do vencimento (e data-posição)" onchange="mudaPagRec(1);renderRecebiveis()">
             <option value="">Mês</option>
             ${Object.entries(MESES).map(([v,l])=>`<option value="${v}" ${fMes===v?'selected':''}>${l}</option>`).join('')}
           </select>
-          <select id="rec-ano" class="form-control" style="width:78px" onchange="mudaPagRec(1);renderRecebiveis()">
+          <select id="rec-ano" class="form-control" style="width:86px" title="ano do vencimento (e data-posição)" onchange="mudaPagRec(1);renderRecebiveis()">
             <option value="">Ano</option>
             ${anos.map(a=>`<option value="${a}" ${fAno===a?'selected':''}>${a}</option>`).join('')}
           </select>
-          <button class="btn btn-primary btn-sm" onclick="mudaPagRec(1);renderRecebiveis()">🔍 Aplicar</button>
-      <button class="btn btn-secondary btn-sm" title="Alterna entre carteira na data-posição e cards seguindo o mês/ano do filtro" onclick="_recToggleCards()">${_cardEsc==='mes'?'🗓 Cards: mês':'📌 Cards: carteira'}</button>
-      <button class="btn btn-secondary btn-sm" onclick="importarPagarme()">💳 Importar cartão</button>
-      <button class="btn btn-secondary btn-sm" onclick="pmApiBuscar()" title="Busca as parcelas do cartão direto do Pagar.me (precisa da chave em Configurações › Pagar.me)">⬇ Cartão pela API</button>
-      <button class="btn btn-secondary btn-sm" onclick="modalRecebidosDia()">💰 Recebidos por dia</button>
-      <button class="btn btn-secondary btn-sm" onclick="modalPosReceber()">📊 Posição de Fechamento</button>
-      <button class="btn btn-secondary btn-sm" onclick="modalEvolCarteira()" title="Carteira do mês anterior + faturamento − recebido + saldo bancário">📈 Evolução da carteira</button>
-      <button class="btn btn-secondary btn-sm" onclick="modalLiquidez()" title="Balanço gerencial (ativo × passivo) e índices de liquidez do mês">📊 Índices de liquidez</button>
-      <button class="btn btn-secondary btn-sm" onclick="modalCobrancaApi()" title="Boletos emitidos aos clientes, pela API do banco">🔎 Cobrança (API)</button>
+          ${_fx?`<span class="badge badge-blue" style="padding:5px 10px;font-size:12px">Faixa: ${_fx.l} <a href="javascript:void(0)" style="margin-left:6px;color:inherit;text-decoration:none" onclick="window._recFx='';mudaPagRec(1);renderRecebiveis()">✕</a></span>`:''}
           <button class="btn btn-secondary btn-sm" onclick="
-            ['rec-busca','rec-rep','rec-fil','rec-sit','rec-mes','rec-ano'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
-            mudaPagRec(1);renderRecebiveis();">✕ Limpar</button>
+            ['rec-busca','rec-rep','rec-fil','rec-mes','rec-ano'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+            const s=document.getElementById('rec-sit'); if(s) s.value='pend'; window._recFx='';
+            mudaPagRec(1);renderRecebiveis();">✕ Limpar filtros</button>
         </div>
       </div>
       <div class="card-table">
         <table>
           <thead><tr>
-            <th>Título / Parcela</th><th>Cliente</th><th>Representante</th>
-            <th>Fil.</th><th style="text-align:right">Valor</th><th>Vencimento</th><th>Situação</th>
+            <th>Título / parcela</th><th>Cliente</th><th>Representante</th><th style="text-align:center">Fil.</th>
+            <th>Emissão</th><th>Vencimento</th><th>Prazo / atraso</th><th style="text-align:right">Valor</th><th style="text-align:right">Saldo</th><th>Situação</th>
           </tr></thead>
-          <tbody>${slice.length ? slice.map(r=>`
-            <tr>
-              <td>
+          <tbody>${slice.length ? slice.map(r=>{ const cid=_cliId[String(r.c)]; return `
+            <tr${r._sit==='vencido'?' style="background:#fff7f7"':''}>
+              <td style="white-space:nowrap">
                 <div style="font-family:monospace;font-weight:700">${r.t}/${r.s}</div>
-                <div style="margin-top:3px;display:flex;align-items:center;gap:5px">
-                  <span style="background:var(--gray-1);border:1px solid var(--gray-2);border-radius:4px;padding:1px 6px;font-family:monospace;font-size:11px;font-weight:600">${r.d}</span>
-                  <span style="color:var(--gray-5);font-size:11px">${r.n}/${r.x}</span>
-                </div>
+                <div style="color:var(--gray-5);font-size:11px">parcela ${r.n}/${r.x} · <span style="font-family:monospace">${r.d||''}</span></div>
               </td>
-              <td>
-                <div style="font-weight:500;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nomeCl(r.c)}</div>
-                <div style="font-size:11px;color:var(--gray-5)">Cód. ${r.c}</div>
+              <td style="white-space:normal;max-width:260px">
+                <div style="font-weight:600;${cid?'cursor:pointer;color:var(--pink,#C85E8A)':''}" ${cid?`onclick="modalFichaCliente(${cid})" title="abrir a ficha do cliente"`:''}>${_nvEsc(nomeCl(r.c))}</div>
+                <div style="font-size:11px;color:var(--gray-5)">cód. ${r.c}</div>
               </td>
-              <td style="font-size:12px">${nomeRp(r.r)}<div style="color:var(--gray-3);font-size:11px">Rep ${r.r}</div></td>
+              <td style="font-size:12px">${_nvEsc(nomeRp(r.r))}<div style="color:var(--gray-4);font-size:11px">rep ${r.r}</div></td>
               <td style="text-align:center;color:var(--gray-5)">${r.f}</td>
-              <td style="text-align:right;font-weight:600">${fmt(_vlin(r))}</td>
-              <td style="white-space:nowrap;font-size:12px">${fmtDate(r.e)}</td>
-              <td><span class="badge ${r._sit==='quitado'?'badge-green':r._sit==='vencido'?'badge-red':'badge-amber'}">${r._sit}</span></td>
-            </tr>`).join('')
-          :'<tr><td colspan="7"><div class="empty-state"><div class="es-icon">📋</div><div class="es-text">Nenhum título encontrado</div></div></td></tr>'}
+              <td style="white-space:nowrap;font-size:12px;color:var(--gray-5)">${r.em?fmtDate(r.em):'—'}</td>
+              <td style="white-space:nowrap;font-size:12px;font-weight:600">${fmtDate(r.e)}</td>
+              <td style="white-space:nowrap;font-size:12px">${_diasTxt(r)}</td>
+              <td style="text-align:right;white-space:nowrap;color:var(--gray-5)">${fmt(Number(r.v)||0)}</td>
+              <td style="text-align:right;white-space:nowrap;font-weight:700">${r._sit==='quitado'?'<span style="color:var(--gray-4)">—</span>':fmt(_sal(r))}</td>
+              <td>${_sitBadge(r)}</td>
+            </tr>`; }).join('')
+          :'<tr><td colspan="10"><div class="empty-state"><div class="es-icon">📋</div><div class="es-text">Nenhum título encontrado</div></div></td></tr>'}
           </tbody>
+          ${slice.length?`<tfoot><tr style="font-weight:800;background:var(--gray-1)"><td colspan="7">Total do filtro — ${total.toLocaleString('pt-BR')} parcela(s)</td><td style="text-align:right">${fmt(tValor)}</td><td style="text-align:right">${fmt(tSaldo)}</td><td></td></tr></tfoot>`:''}
         </table>
       </div>
       <div style="padding:12px 20px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--gray-2)">
-        <span style="font-size:12px;color:var(--gray-5)">Pág. ${pag}/${totalPags} · ${total.toLocaleString('pt-BR')} parcelas · ${fmt(tTotal)}</span>
+        <span style="font-size:12px;color:var(--gray-5)">Página ${pag} de ${totalPags} · ${POR_PAG} por página</span>
         <div style="display:flex;gap:6px">
-          ${pag>1?`<button class="btn btn-secondary btn-sm" onclick="mudaPagRec(${pag-1})">← Ant.</button>`:''}
-          ${pag<totalPags?`<button class="btn btn-secondary btn-sm" onclick="mudaPagRec(${pag+1})">Próx. →</button>`:''}
+          ${pag>1?`<button class="btn btn-secondary btn-sm" onclick="mudaPagRec(1)">« Primeira</button><button class="btn btn-secondary btn-sm" onclick="mudaPagRec(${pag-1})">← Anterior</button>`:''}
+          ${pag<totalPags?`<button class="btn btn-secondary btn-sm" onclick="mudaPagRec(${pag+1})">Próxima →</button><button class="btn btn-secondary btn-sm" onclick="mudaPagRec(${totalPags})">Última »</button>`:''}
         </div>
       </div>
     </div>`;
 }
+// v2.14.486: dias em relação à data-posição (+ = atraso, − = faltam)
+function _recDias(r, hj){ if(!r.e) return 0; return Math.round((new Date(hj+'T12:00')-new Date(String(r.e).slice(0,10)+'T12:00'))/864e5); }
+const _REC_FX=[
+  {k:'v366',l:'Vencido há mais de 365 dias',f:d=>d>365,c:'#7f1d1d',g:'v'},
+  {k:'v181',l:'Vencido 181 a 365 dias',f:d=>d>180&&d<=365,c:'#991b1b',g:'v'},
+  {k:'v91', l:'Vencido 91 a 180 dias',f:d=>d>90&&d<=180,c:'#b91c1c',g:'v'},
+  {k:'v61', l:'Vencido 61 a 90 dias',f:d=>d>60&&d<=90,c:'#dc2626',g:'v'},
+  {k:'v31', l:'Vencido 31 a 60 dias',f:d=>d>30&&d<=60,c:'#ef4444',g:'v'},
+  {k:'v1',  l:'Vencido 1 a 30 dias',f:d=>d>0&&d<=30,c:'#f87171',g:'v'},
+  {k:'a30', l:'A vencer em até 30 dias',f:d=>d<=0&&d>=-30,c:'#C85E8A',g:'a'},
+  {k:'a60', l:'A vencer 31 a 60 dias',f:d=>d<-30&&d>=-60,c:'#d97aa3',g:'a'},
+  {k:'a90', l:'A vencer 61 a 90 dias',f:d=>d<-60&&d>=-90,c:'#e6a3c0',g:'a'},
+  {k:'a91', l:'A vencer em mais de 90 dias',f:d=>d<-90,c:'#f0c7d8',g:'a'}];
+function _recFaixa(k){ window._recFx=k; const s=document.getElementById('rec-sit'); if(s) s.value='pend'; mudaPagRec(1); renderRecebiveis();
+  setTimeout(()=>{ const t=document.querySelector('#content .card'); if(t) t.scrollIntoView({behavior:'smooth',block:'start'}); },60); }
+function _recRepF(r){ const s=document.getElementById('rec-rep'); if(s) s.value=r; mudaPagRec(1); renderRecebiveis(); }
+// PAINEL do Contas a Receber — carteira, aging, prazos e médias, vencimentos à frente, recebido mês a mês, maiores devedores
+function _recPainel(B, ref, cliId){
+  _uiCss();
+  const hj=ref.toISOString().slice(0,10), n0=v=>Number(v||0).toLocaleString('pt-BR'), E=_nvEsc, dia=v=>isFinite(v)?Math.round(v)+' dias':'—';
+  const pct=(a,b)=>b?(a/b*100).toFixed(1).replace('.',',')+'%':'—';
+  const sal=r=>Number(r.sal!=null?r.sal:(r._sit==='quitado'?0:r.v))||0, val=r=>Number(r.v)||0;
+  const dd=(a,b)=>(new Date(String(a).slice(0,10)+'T12:00')-new Date(String(b).slice(0,10)+'T12:00'))/864e5;
+  const pond=(L,fv,fp)=>{ let s=0,p=0; L.forEach(r=>{ const x=fv(r); if(x==null||!isFinite(x)) return; const w=fp(r); s+=x*w; p+=w; }); return p?s/p:NaN; };
+  const ab=B.filter(r=>r._sit!=='quitado' && sal(r)>0.005);
+  const venc=ab.filter(r=>r._sit==='vencido'), aven=ab.filter(r=>r._sit!=='vencido');
+  const S=L=>L.reduce((a,r)=>a+sal(r),0), tC=S(ab), tV=S(venc), tA=S(aven);
+  const v30=S(venc.filter(r=>_recDias(r,hj)>30)), v90=S(venc.filter(r=>_recDias(r,hj)>90));
+  const d365=new Date(ref); d365.setDate(d365.getDate()-365); const i12=d365.toISOString().slice(0,10);
+  const pagos12=B.filter(r=>r.dtbx && r.dtbx>i12 && r.dtbx<=hj);
+  const emit12=B.filter(r=>r.em && r.em>i12 && r.em<=hj);
+  const rec12=pagos12.reduce((a,r)=>a+(Number(r.vlbx!=null?r.vlbx:r.v)||0),0);
+  const mesRef=hj.slice(0,7), recMes=B.filter(r=>r.dtbx && String(r.dtbx).slice(0,7)===mesRef).reduce((a,r)=>a+(Number(r.vlbx!=null?r.vlbx:r.v)||0),0);
+  const pmr=pond(pagos12.filter(r=>r.em),r=>{ const x=dd(r.dtbx,r.em); return x>=0&&x<720?x:null; },val);
+  const prz=pond(emit12.filter(r=>r.e),r=>{ const x=dd(r.e,r.em); return x>=0&&x<720?x:null; },val);
+  const atrPg=pond(pagos12.filter(r=>r.e),r=>Math.max(0,dd(r.dtbx,r.e)),val);
+  const emDia=pagos12.filter(r=>r.e).reduce((a,r)=>a+(dd(r.dtbx,r.e)<=0?val(r):0),0), basePg=pagos12.filter(r=>r.e).reduce((a,r)=>a+val(r),0);
+  const przCart=pond(aven,r=>Math.max(0,-_recDias(r,hj)),sal), atrCart=pond(venc,r=>_recDias(r,hj),sal);
+  const tick=emit12.length?emit12.reduce((a,r)=>a+val(r),0)/emit12.length:NaN;
+  const temBx=B.some(r=>r.dtbx);
+  // KPIs
+  const K=[
+    _ui.kpi('Carteira a receber',fmt(tC),`${n0(ab.length)} parcela(s) · ${n0(new Set(ab.map(r=>r.c)).size)} cliente(s)`,'#C85E8A'),
+    _ui.kpi('A vencer',fmt(tA),`${n0(aven.length)} parcela(s) · vence em média em ${dia(przCart)}`,'#2563eb',null,"_recFaixaSit('aberto')"),
+    _ui.kpi('Vencido',fmt(tV),`${pct(tV,tC)} da carteira · atraso médio ${dia(atrCart)}`,'#dc2626',null,"_recFaixaSit('vencido')"),
+    _ui.kpi('Inadimplência (+30 dias)',pct(v30,tC),`${fmt(v30)} · acima de 90 dias ${fmt(v90)}`,'#991b1b'),
+    _ui.kpi('Recebido no mês',temBx?fmt(recMes):'—',temBx?`média dos 12 meses ${fmt(rec12/12)}`:'sem baixas carregadas (vpdpcl2)','#16a34a'),
+    _ui.kpi('Prazo médio concedido',dia(prz),'emissão → vencimento · 12 meses, ponderado pelo valor','#7c3aed'),
+    _ui.kpi('Prazo médio de recebimento',temBx?dia(pmr):'—','emissão → pagamento (PMR) · 12 meses','#0f766e'),
+    _ui.kpi('Atraso médio no pagamento',temBx?dia(atrPg):'—',temBx?`${pct(emDia,basePg)} do valor pago em dia`:'sem baixas carregadas','#b45309'),
+    _ui.kpi('Ticket médio da parcela',isFinite(tick)?fmt(tick):'—',`${n0(emit12.length)} parcela(s) emitidas em 12 meses`,'#475569')
+  ].join('');
+  // aging
+  const FX=_REC_FX.map(x=>{ const L=ab.filter(r=>x.f(_recDias(r,hj))); return {l:x.l,v:S(L),s:n0(L.length)+' parcela(s) · '+pct(S(L),tC),c:x.c,clk:`_recFaixa('${x.k}')`}; });
+  const aging=_ui.hbar(FX,{fmt:fmt});
+  // vencimentos à frente (próximos 6 meses)
+  const MS=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  const prox=[]; for(let k=0;k<6;k++){ const d=new Date(ref.getFullYear(),ref.getMonth()+k,1), m=d.toISOString().slice(0,7);
+    prox.push({l:MS[d.getMonth()]+'/'+String(d.getFullYear()).slice(2), v:S(aven.filter(r=>String(r.e||'').slice(0,7)===m))}); }
+  const ultM=new Date(ref.getFullYear(),ref.getMonth()+5,1).toISOString().slice(0,7);
+  const depois=S(aven.filter(r=>String(r.e||'').slice(0,7)>ultM));
+  const gProx=_ui.col(prox,{fmt:fmt,h:190,tab:false,leg:`Saldo a vencer por mês de vencimento${depois?' · depois disso: '+fmt(depois):''} · vencido (fora do gráfico): ${fmt(tV)}`});
+  // recebido mês a mês (12 meses × ano anterior)
+  let gRec='<div style="font-size:12px;color:#8b8088">Sem baixas carregadas (vpdpcl2) — o recebido mês a mês aparece quando elas forem importadas.</div>';
+  if(temBx){ const R={}; B.forEach(r=>{ if(!r.dtbx) return; const m=String(r.dtbx).slice(0,7); R[m]=(R[m]||0)+(Number(r.vlbx!=null?r.vlbx:r.v)||0); });
+    const ser=[]; for(let k=11;k>=0;k--){ const d=new Date(ref.getFullYear(),ref.getMonth()-k,1), m=d.toISOString().slice(0,7), m2=(d.getFullYear()-1)+m.slice(4);
+      ser.push({l:MS[d.getMonth()], v:R[m]||0, v2:R[m2]||0}); }
+    gRec=_ui.col(ser,{fmt:fmt,h:200,tab:false,leg:'Recebido por mês da baixa · barra clara = mesmo mês do ano anterior'}); }
+  // maiores devedores
+  const nomeC=c=>{ const x=(DB.clientes||[]).find(k=>String(k.codigo)===String(c)); return x?(x.razao_social||x.nome_fantasia||'cód. '+c):'cód. '+c; };
+  const porC={}; venc.forEach(r=>{ const k=String(r.c); porC[k]=porC[k]||{v:0,n:0,max:0}; porC[k].v+=sal(r); porC[k].n++; porC[k].max=Math.max(porC[k].max,_recDias(r,hj)); });
+  const dev=Object.entries(porC).sort((a,b)=>b[1].v-a[1].v).slice(0,10).map(([c,x])=>({l:E(nomeC(c)),v:x.v,s:`${x.n} parcela(s) · até ${x.max} d`,c:'#dc2626',clk:cliId[c]?`modalFichaCliente(${cliId[c]})`:''}));
+  // por representante
+  const porR={}; ab.forEach(r=>{ const k=String(r.r||''); porR[k]=porR[k]||{v:0,a:0}; if(r._sit==='vencido') porR[k].v+=sal(r); else porR[k].a+=sal(r); });
+  const reps=Object.entries(porR).sort((a,b)=>b[1].v-a[1].v).slice(0,10).map(([k,x])=>({l:E(_ordRepNome(k)||('rep '+k)),v:x.v,s:`a vencer ${fmt(x.a)} · ${pct(x.v,x.v+x.a)} vencido`,c:'#ef4444',clk:`_recRepF('${k}')`}));
+  return `<div class="pp-wrap" style="margin-bottom:16px">
+    <div class="pp-grid pp-k">${K}</div>
+    <div class="pp-grid pp-2">
+      ${_ui.card('Aging da carteira','vencido × a vencer, por faixa de dias — clique para filtrar',aging)}
+      ${_ui.card('Vencimentos à frente','próximos 6 meses',gProx)}
+    </div>
+    <div class="pp-grid pp-2">
+      ${_ui.card('Maiores devedores','vencido por cliente — clique abre a ficha',dev.length?_ui.hbar(dev,{fmt:fmt}):'<div style="font-size:12px;color:#8b8088">Nenhum título vencido 🎉</div>')}
+      ${_ui.card('Por representante','vencido (barra) e a vencer — clique filtra',reps.length?_ui.hbar(reps,{fmt:fmt}):'—')}
+    </div>
+    ${_ui.card('Recebido mês a mês','12 meses × ano anterior',gRec)}
+  </div>`;
+}
+function _recFaixaSit(v){ window._recFx=''; const s=document.getElementById('rec-sit'); if(s) s.value=v; mudaPagRec(1); renderRecebiveis();
+  setTimeout(()=>{ const t=document.querySelector('#content .card'); if(t) t.scrollIntoView({behavior:'smooth',block:'start'}); },60); }
 const REC_CARDS_KEY='pinkpoa_rec_cards';
 function _recToggleCards(){
   const a=(localStorage.getItem(REC_CARDS_KEY)||'carteira');
@@ -14455,6 +14549,7 @@ function cardRoboAudience(){
           ['<b>🏦 Banco › 📅 Saldo mês a mês</b>','abertura, entradas, saídas e fechamento de cada mês = <b>disponível no banco</b> (conta corrente + aplicação automática Invest Fácil/ContaMax, que o FinPro já manda dentro do disponível) <b>+ aplicações</b> (CDB, fundos) <b>cadastradas no FinPro › Bancos › 📈 Aplicações</b> (lá se lê o PDF do banco ou digita) — mesma conta do FinPro. Cada aplicação entra na conta pelo número da conta (senão na 1.ª conta da empresa no mesmo banco); o mês usa a posição mais perto do fim do mês (negrito) ou estima a partir da posição mais perto ± aplicações/resgates do extrato (itálico). Aplicação e resgate não contam como entrada/saída (o rendimento creditado, ex. RENTAB.INVEST FACIL, conta como entrada). Calculado de trás para frente a partir do saldo de hoje e conferido com a coluna Saldo do extrato importado na Conciliação (quadro 🔎). Mês sem extrato aparece "—".'],
           ['<b>🏦 Conciliação › 📅 Dia a dia</b>','<b>mês a mês</b> (clique no mês) e <b>dia a dia</b> (clique no dia): entradas do extrato × <b>baixas</b> do ERP e saídas do extrato × <b>pagamentos</b> do Contas a Pagar (data de pagamento), com a diferença e quanto já está conciliado; o dia aberto mostra cada lançamento com o par, o <b>plano de contas</b> e o que está no ERP e não no extrato. Aplicação/resgate e transferência entre as próprias contas (mesmo valor, mesmo dia) ficam de fora (↔). Ao lado, as saídas do mês por plano de contas classificadas em <b>custo variável, custo fixo, despesa variável, despesa fixa</b> e fora do resultado (IR/CSLL, investimentos, sócios) — padrão pelo grupo do plano (11 = custo variável; aluguel da fábrica = custo fixo; comissão, marketing, frete e impostos sobre venda = despesa variável; o resto = despesa fixa) e <b>cada plano pode ser trocado</b> no seletor; embaixo, o resultado de caixa: entradas − variáveis = margem de contribuição − fixos = resultado.'],
           ['<b>💵 Fluxo de Caixa › Realizado › Análise do período</b>','tabela <b>Entradas e saídas mês a mês — ERP × extrato</b>: para cada mês, entradas e saídas realizadas no ERP (baixas do Audience, pagamentos do Qtux, CIAs marcadas) ao lado das do extrato do banco (sem aplicação/resgate e transferência entre as próprias contas), a diferença e o resultado dos dois; mês sem extrato importado aparece como "sem extrato". <b>Clique em qualquer valor</b>: ERP → lançamentos do mês com resumo por conta; extrato → lançamentos do banco com resumo por tipo e o par de cada um; diferença → o que não casou nos dois lados; resultado → o mês dia a dia na Conciliação. A janela tem busca.'],
+          ['<b>💳 Contas a Receber — painel</b>','no topo: <b>carteira a receber</b>, <b>a vencer</b> (vence em média em N dias), <b>vencido</b> (% da carteira e atraso médio), <b>inadimplência</b> acima de 30 e de 90 dias, <b>recebido no mês</b> × média de 12 meses, <b>prazo médio concedido</b> (emissão → vencimento), <b>prazo médio de recebimento</b> (emissão → pagamento), <b>atraso médio no pagamento</b> e % pago em dia, <b>ticket médio</b> da parcela — médias ponderadas pelo valor, 12 meses. Gráficos: <b>aging</b> por faixa (clique filtra a tabela), <b>vencimentos à frente</b> (6 meses), <b>maiores devedores</b> (clique abre a ficha), <b>por representante</b> (clique filtra) e <b>recebido mês a mês</b> × ano anterior. Segue representante e filial; mês/ano mudam a data-posição. "Ocultar painel" guarda a escolha. A tabela abre em <b>A receber</b> (aberto + vencido, por vencimento), com emissão, prazo/atraso em dias, valor e saldo, total no rodapé e o nome do cliente abrindo a ficha; relatórios e cartão ficam nos menus 📑 e 💳.'],
           ['<b>🤝 Representantes › ficha do representante</b>','botão <b>🖨 Imprimir</b> no rodapé: faturamento, clientes, retenção, positivação, vencido, gráfico mês a mês e as listas em página A4 (salva em PDF), do mesmo jeito da ficha do cliente.'],
           ['<b>👥 Clientes › ficha do cliente</b>','botão <b>🖨 Imprimir</b> no rodapé: abre a ficha numa página própria, sem rolagens (itens mais comprados, notas e títulos em aberto saem inteiros), com o nome do cliente e a data, e já chama a impressão — dá para salvar em PDF.'],
           ['<b>🏦 Conciliação e 💵 Fluxo — passagem e extrato repetido</b>','<b>🏷 tipo</b>: na linha do dia, o lançamento sem documento no ERP (sem par ou conciliado à mão) tem a lista <b>tipo…</b> — aporte de capital, empréstimo a sócio, devolução de empréstimo, empréstimo do sócio, mútuo/transferência com empresa do grupo, retirada/distribuição, pró-labore, pagamento gerencial (sem nota), <b>transferência por engano (devolvida)</b> — a saída e a devolução ficam fora das entradas e saídas, como transferência interna —, outra receita/despesa. Escolher marca como conciliado com esse tipo; dá para trocar ou tirar quando quiser. Ao escolher, o sistema pergunta <b>“Gravar para usar depois?”</b>: com OK, todas as entradas (ou saídas) da <b>mesma contraparte</b> (nome depois de REM:/DES:/REMET./DEST./CC PARA CC) sem documento no ERP passam a ter esse tipo — as que já estão no extrato e as dos próximos extratos (aparece “regra gravada”). Trocar uma linha vale só para ela; tirar o tipo pergunta se apaga a regra. <b>regras</b>: <b>GNRE</b> (ICMS interestadual) e <b>tarifa/IOF</b> sem documento no Qtux ficam conciliadas com o motivo; <b>fatura do cartão</b> casa com os lançamentos do cartão no Qtux de ±3 dias quando eles somam de 80% a 100% da fatura, e a diferença aparece como ⚠ (gasto sem lançamento no Qtux). <b>PIX/TED da própria empresa</b> (de ou para a razão social do cadastro, ex.: R.M. Fashion) = outra conta da mesma titularidade, ainda sem extrato — fica como transferência interna; <b>devolução de PIX</b> anula o PIX enviado do mesmo valor (até 5 dias antes); <b>resgate/vencimento de CDB</b> conta como aplicação/resgate. <b>passagem</b>: entrada e saída do <b>mesmo valor, no mesmo dia e na mesma conta</b>, com a saída para conta da <b>mesma titularidade</b> (ex.: crédito da Rio Negro que segue na hora para outra conta da RMF) — o débito e o crédito se anulam e ficam fora das entradas e saídas, como as transferências entre as próprias contas. <b>Extrato repetido</b>: quando dois arquivos do mesmo banco cobrem o mesmo período, cada lançamento fica uma vez só (vale o arquivo com mais lançamentos); a importação nova substitui o período da conta também quando o extrato não traz agência/conta.'],
@@ -14636,7 +14731,7 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.485","2026-12-06 10:40","🤝 Representantes › ficha do representante: botão 🖨 Imprimir (A4, salva em PDF)"],["2.14.484","2026-12-06 10:20","👥 Ficha do cliente › Imprimir: página em uma coluna (itens, notas e títulos um abaixo do outro) e cabeçalho com nome e data"],["2.14.483","2026-12-06 10:00","👥 Clientes › ficha do cliente: botão 🖨 Imprimir (A4, listas inteiras, salva em PDF)"],["2.14.482","2026-12-05 20:30","💰 Comissões com layout profissional: cabeçalho do período com situação (pendentes, fechadas, pagas), ações principais à vista e as demais em ⋯ Mais ações, filtros numa linha, chaves de cálculo (devoluções, abatimentos, cancelamentos), indicadores na ordem base → bruta → abatimentos → devoluções → a pagar e tabela no padrão dos painéis"],
+const ALTERACOES=[["2.14.486","2026-12-06 11:30","💳 Contas a Receber: painel com carteira, aging, inadimplência, prazos e médias (concedido, PMR, atraso, % em dia), vencimentos à frente, maiores devedores, por representante e recebido mês a mês; tabela abre em A receber, com emissão, dias, saldo e total; relatórios e cartão em menus"],["2.14.485","2026-12-06 10:40","🤝 Representantes › ficha do representante: botão 🖨 Imprimir (A4, salva em PDF)"],["2.14.484","2026-12-06 10:20","👥 Ficha do cliente › Imprimir: página em uma coluna (itens, notas e títulos um abaixo do outro) e cabeçalho com nome e data"],["2.14.483","2026-12-06 10:00","👥 Clientes › ficha do cliente: botão 🖨 Imprimir (A4, listas inteiras, salva em PDF)"],["2.14.482","2026-12-05 20:30","💰 Comissões com layout profissional: cabeçalho do período com situação (pendentes, fechadas, pagas), ações principais à vista e as demais em ⋯ Mais ações, filtros numa linha, chaves de cálculo (devoluções, abatimentos, cancelamentos), indicadores na ordem base → bruta → abatimentos → devoluções → a pagar e tabela no padrão dos painéis"],
   ["2.14.481","2026-12-05 19:30","🔗 Representantes x Clientes: a ficha do representante mostra a carteira completa (situação, 12 meses, última compra, vencido e aviso quando outro rep fez a última venda) com botões 📋 Lista e 🗺 Mapa; no mapa de clientes, cor por representante com legenda que filtra; nome do rep clicável na lista de clientes; carteira e positivação usam o mesmo vínculo (cadastro › última venda) · 👗 Representantes › Por coleção: vendido, faturado, a faturar, cancelado, peças, clientes, novos e retenção entre coleções por representante, ranking, participação e evolução das últimas coleções; a ficha do rep mostra o vendido por coleção"],
   ["2.14.480","2026-12-05 19:00","👥 Clientes › 🗺 Mapa do Brasil: um ponto por cidade (tamanho pelo nº de clientes ou faturado, cor pela situação), clique mostra os clientes com endereço, ficha, 📍 Google Maps e 📷 fotos da loja; os mesmos botões na ficha do cliente"],
   ["2.14.479","2026-12-05 18:00","👗 Produtos › Análise comercial: faturado 12m x anterior, peças, preço médio, markup, cancelamento, carteira, estoque, cobertura, parados, curva ABC, por grupo e por coleção, painel ordenável e Excel"],
