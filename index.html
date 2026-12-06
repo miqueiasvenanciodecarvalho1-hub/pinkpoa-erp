@@ -567,7 +567,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.491</span>
+      ">v2.14.492</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -6791,8 +6791,8 @@ function renderRecebiveis() {
           <h2 style="margin:0">Títulos a receber</h2>
           <span style="font-size:12px;color:var(--gray-5)">${total.toLocaleString('pt-BR')} parcela(s) · saldo <b>${fmt(tSaldo)}</b>${fSit==='quitado'||!fSit?' · valor '+fmt(tValor):''}</span>
           <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
-            ${_menu('📑 Relatórios',[['💰 Recebidos por dia','modalRecebidosDia()'],['📊 Posição de fechamento','modalPosReceber()'],['📈 Evolução da carteira','modalEvolCarteira()','Carteira do mês anterior + faturamento − recebido + saldo bancário'],['📊 Índices de liquidez','modalLiquidez()','Balanço gerencial (ativo × passivo) e índices de liquidez do mês'],['🔎 Cobrança (API do banco)','modalCobrancaApi()','Boletos emitidos aos clientes, pela API do banco'],['🛒 Tiny ERP','modalTiny()','Pedidos, contas a receber e a pagar e notas do Tiny (token em Configurações)'],['🔁 Conferência Pagar.me × TED × Tiny','modalConfCartao()','O cartão pago pelo Pagar.me chegou por TED da Pink Poá? Contas sem baixa no Tiny']])}
-            ${_menu('💳 Cartão',[['💳 Importar arquivo do cartão','importarPagarme()'],['⬇ Buscar cartão pela API','pmApiBuscar()','Parcelas do cartão direto do Pagar.me (chave em Configurações › Pagar.me)'],['🔁 Conferência Pagar.me × TED × Tiny','modalConfCartao()','O cartão pago pelo Pagar.me chegou por TED da Pink Poá? Contas sem baixa no Tiny']])}
+            ${_menu('📑 Relatórios',[['💰 Recebidos por dia','modalRecebidosDia()'],['📊 Posição de fechamento','modalPosReceber()'],['📈 Evolução da carteira','modalEvolCarteira()','Carteira do mês anterior + faturamento − recebido + saldo bancário'],['📊 Índices de liquidez','modalLiquidez()','Balanço gerencial (ativo × passivo) e índices de liquidez do mês'],['🔎 Cobrança (API do banco)','modalCobrancaApi()','Boletos emitidos aos clientes, pela API do banco'],['🛒 Tiny ERP','modalTiny()','Pedidos, contas a receber e a pagar e notas do Tiny (token em Configurações)'],['🔁 Conferência Pagar.me × TED × Tiny','modalConfCartao()','O cartão pago pelo Pagar.me chegou por TED da Pink Poá? Contas sem baixa no Tiny'],['🔁 Pedido a pedido — Tiny × Pagar.me','modalCruzPedidos()','Cada pedido do Tiny contra o pagamento no Pagar.me'],['👗 Peças vendidas (Tiny)','modalTinyPecas()','Modelos e tamanhos mais vendidos, com estoque atual'],['📦 Estoque (Tiny)','modalTinyEstoque()','Saldo por código/tamanho no Tiny']])}
+            ${_menu('💳 Cartão',[['💳 Importar arquivo do cartão','importarPagarme()'],['⬇ Buscar cartão pela API','pmApiBuscar()','Parcelas do cartão direto do Pagar.me (chave em Configurações › Pagar.me)'],['🔁 Conferência Pagar.me × TED × Tiny','modalConfCartao()','O cartão pago pelo Pagar.me chegou por TED da Pink Poá? Contas sem baixa no Tiny'],['🔁 Pedido a pedido — Tiny × Pagar.me','modalCruzPedidos()','Cada pedido do Tiny contra o pagamento no Pagar.me']])}
           </div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
@@ -10807,7 +10807,7 @@ function modalTiny(tipo){
       <span id="ty-msg" style="font-size:12px;color:var(--gray-5)"></span>
     </div>
     <div id="ty-res" style="max-height:60vh;overflow:auto">${window._tyLinhas&&window._tyLinhas.tipo===tipo?_tyTabela():'<div style="color:var(--gray-5);font-size:13px">Escolha o período e clique em <b>Buscar no Tiny</b>.</div>'}</div>`,
-    `<button class="btn btn-secondary" onclick="modalConfCartao()">🔁 Conferência do cartão</button><button class="btn btn-secondary" onclick="_tyCsv()">⬇ Planilha (CSV)</button><button class="btn btn-secondary" onclick="_imprimirModal('Tiny ERP')">🖨 Imprimir</button><button class="btn btn-secondary" onclick="closeModal()">Fechar</button>`,'lg');
+    `<button class="btn btn-secondary" onclick="modalTinyPecas()">👗 Peças vendidas</button><button class="btn btn-secondary" onclick="modalTinyEstoque()">📦 Estoque</button><button class="btn btn-secondary" onclick="modalCruzPedidos()">🔁 Pedido a pedido</button><button class="btn btn-secondary" onclick="modalConfCartao()">🔁 Conferência do cartão</button><button class="btn btn-secondary" onclick="_tyCsv()">⬇ Planilha (CSV)</button><button class="btn btn-secondary" onclick="_imprimirModal('Tiny ERP')">🖨 Imprimir</button><button class="btn btn-secondary" onclick="closeModal()">Fechar</button>`,'lg');
 }
 const TY_NF_SIT={1:'Pendente',2:'Emitida',3:'Cancelada',4:'Enviada (aguardando recibo)',5:'Rejeitada',6:'Autorizada',7:'Emitida (DANFE)',8:'Registrada',9:'Enviada (aguardando protocolo)',10:'Denegada'};
 const _tyBr=d=>{ const x=String(d||'').split('-'); return x.length===3?x[2]+'/'+x[1]+'/'+x[0]:''; };
@@ -10832,10 +10832,12 @@ function _tyTabela(){
   if(!L.length) return '<div style="color:var(--gray-5);font-size:13px">Nada encontrado no período.</div>';
   const tot={}; C.col.forEach(([k,,n])=>{ if(n) tot[k]=L.reduce((a,x)=>a+_tyNum(x[k]),0); });
   const porSit={}; L.forEach(x=>{ const k=x.situacao||'—'; porSit[k]=porSit[k]||{n:0,v:0}; porSit[k].n++; porSit[k].v+=_tyNum(x.valor); });
-  return `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:12px">${Object.entries(porSit).sort((a,b)=>b[1].v-a[1].v).map(([k,o])=>`<span style="background:#f3f4f6;padding:4px 10px;border-radius:12px"><b>${E(k)}</b> · ${o.n} · ${fmt(o.v)}</span>`).join('')}</div>
-  <table class="table tb-cartao" style="font-size:12px"><thead><tr>${C.col.map(([,t,n])=>`<th${n?' style="text-align:right"':''}>${t}</th>`).join('')}</tr></thead>
-  <tbody>${L.map(x=>`<tr>${C.col.map(([k,,n])=>`<td${n?' style="text-align:right;white-space:nowrap"':''}>${n?fmt(_tyNum(x[k])):E(String(x[k]==null?'':x[k]))}</td>`).join('')}</tr>`).join('')}</tbody>
-  <tfoot><tr style="font-weight:700">${C.col.map(([k,,n],i)=>`<td${n?' style="text-align:right;white-space:nowrap"':''}>${n?fmt(tot[k]):(i===0?L.length+' registro(s)':'')}</td>`).join('')}</tr></tfoot></table>`;
+  const _r=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:12px">${Object.entries(porSit).sort((a,b)=>b[1].v-a[1].v).map(([k,o])=>`<span style="background:#f3f4f6;padding:4px 10px;border-radius:12px"><b>${E(k)}</b> · ${o.n} · ${fmt(o.v)}</span>`).join('')}</div>
+`;
+  const nf=tipo==='notas';
+  return _r+`<table class="table tb-cartao" style="font-size:12px"><thead><tr>${C.col.map(([,t,n])=>`<th${n?' style="text-align:right"':''}>${t}</th>`).join('')}${nf?'<th class="no-print">Arquivos</th>':''}</tr></thead>
+  <tbody>${L.map(x=>`<tr>${C.col.map(([k,,n])=>`<td${n?' style="text-align:right;white-space:nowrap"':''}>${n?fmt(_tyNum(x[k])):E(String(x[k]==null?'':x[k]))}</td>`).join('')}${nf?`<td class="no-print" style="white-space:nowrap"><button class="btn btn-secondary btn-sm" onclick="_tyXml('${E(x.id)}','${E(x.numero)}')">XML</button> <button class="btn btn-secondary btn-sm" onclick="_tyDanfe('${E(x.id)}')">DANFE</button></td>`:''}</tr>`).join('')}</tbody>
+  <tfoot><tr style="font-weight:700">${C.col.map(([k,,n],i)=>`<td${n?' style="text-align:right;white-space:nowrap"':''}>${n?fmt(tot[k]):(i===0?L.length+' registro(s)':'')}</td>`).join('')}${nf?'<td class="no-print"></td>':''}</tr></tfoot></table>`;
 }
 // v2.14.491: 🔁 CONFERÊNCIA CARTÃO — Pagar.me (parcelas pagas) × TED da Pink Poá (extrato) × Tiny (contas a receber).
 // Só lê: aponta repasse faltando e contas sem baixa no Tiny; nada é gravado no Tiny nem no ERP.
@@ -10877,7 +10879,7 @@ function modalConfCartao(ano){
     <div class="pp-wrap"><div class="pp-grid pp-k" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">${K}</div></div>
     <div style="font-size:11.5px;color:var(--gray-5);margin:8px 0">O Pagar.me paga as parcelas na data de pagamento; a Pink Poá junta e manda por <b>TED</b> (às vezes no mês seguinte) — por isso o que vale é a <b>diferença acumulada</b>. O Tiny tem as contas da loja (cartão, PIX, boleto — valor bruto) e só a partir de quando começou a ser usado.</div>
     <div style="overflow:auto">${tab}</div>${abT}`,
-    `<button class="btn btn-secondary" onclick="_cfCsv()">⬇ Sem baixa no Tiny (CSV)</button><button class="btn btn-secondary" onclick="_imprimirModal('Conferência do cartão')">🖨 Imprimir</button><button class="btn btn-secondary" onclick="closeModal()">Fechar</button>`,'lg');
+    `<button class="btn btn-secondary" onclick="modalCruzPedidos()">🔁 Pedido a pedido</button><button class="btn btn-secondary" onclick="_cfCsv()">⬇ Sem baixa no Tiny (CSV)</button><button class="btn btn-secondary" onclick="_imprimirModal('Conferência do cartão')">🖨 Imprimir</button><button class="btn btn-secondary" onclick="closeModal()">Fechar</button>`,'lg');
 }
 async function _cfBuscarTiny(ano){
   const msg=()=>document.getElementById('cf-msg'), hj=new Date().toISOString().slice(0,10), hm=hj.slice(0,7);
@@ -10902,6 +10904,175 @@ function _cfCsv(){
   const csv=['Vencimento;Documento;Cliente;Histórico;Valor;Saldo'].concat(R.ab.map(x=>[q(x.data_vencimento),q(x.numero_doc),q(x.nome_cliente),q(x.historico),_tyNum(x.valor).toFixed(2).replace('.',','),(_tyNum(x.saldo)||_tyNum(x.valor)).toFixed(2).replace('.',',')].join(';'))).join('\r\n');
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'})); a.download='tiny-sem-baixa-'+R.ano+'.csv'; a.click();
 }
+// ═══ v2.14.492: Tiny — pedido a pedido × Pagar.me, peças vendidas, estoque, XML/DANFE (tudo só consulta) ═══
+const _tyEsp=ms=>new Promise(r=>setTimeout(r,ms));
+// busca com pausa e nova tentativa quando o Tiny pede (limite de consultas por minuto)
+async function _tyGetP(rota,params,onMsg){ for(let t=0;;t++){ try{ const j=await _tyGet(rota,params); await _tyEsp(650); return j; }
+  catch(e){ if(t<4 && /bloquead|excedid|limite|acessos|502|503|não respondeu/i.test(e.message)){ if(onMsg) onMsg('O Tiny pediu uma pausa (limite de consultas) — esperando 20 s…'); await _tyEsp(20000); continue; } throw e; } } }
+const _tyIso=d=>{ const x=String(d||'').split('/'); return x.length===3?x[2]+'-'+x[1]+'-'+x[0]:String(d||''); };
+const _tyMsg=id=>t=>{ const e=document.getElementById(id); if(e) e.textContent=t; };
+function _tyCsvBaixar(nome,cab,linhas){ const q=v=>typeof v==='number'?String(v.toFixed(2)).replace('.',','):'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const csv=[cab.map(q).join(';')].concat(linhas.map(l=>l.map(q).join(';'))).join('\r\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'})); a.download=nome; a.click(); }
+async function _tyPedidosPeriodo(de,ate,msg){   // de/ate ISO → pedidos do Tiny (mês a mês, todas as páginas)
+  const L=[]; let d=new Date(de+'T12:00'); const fim=new Date(ate+'T12:00');
+  while(d<=fim){ const ini=new Date(Math.max(d,new Date(de+'T12:00'))), ult=new Date(Math.min(new Date(d.getFullYear(),d.getMonth()+1,0,12),fim));
+    const br=x=>String(x.getDate()).padStart(2,'0')+'/'+String(x.getMonth()+1).padStart(2,'0')+'/'+x.getFullYear();
+    let pg=1,tot=1; while(pg<=tot){ msg&&msg(`Lendo pedidos do Tiny… ${br(ini).slice(3)} página ${pg}${tot>1?' de '+tot:''}`);
+      const j=await _tyGetP('pedidos.pesquisa',{pagina:pg,dataInicial:br(ini),dataFinal:br(ult)},msg); tot=+j.numero_paginas||0;
+      (j.pedidos||[]).forEach(x=>{ x=x.pedido||x; L.push({id:x.id,n:x.numero,code:String(x.numero_ecommerce||'').toUpperCase(),d:x.data_pedido,v:_tyNum(x.valor),st:x.situacao,nome:x.nome}); }); pg++; }
+    d=new Date(d.getFullYear(),d.getMonth()+1,1,12); }
+  return L; }
+
+// ── 🔁 PEDIDO A PEDIDO: Tiny × Pagar.me (pelo código do pedido da loja = "OC nº") ──
+function modalCruzPedidos(){
+  const R=window._cpR, ano=(R&&R.ano)||window._cpAno||new Date().getFullYear(), E=_nvEsc; _uiCss();
+  const anos=[ano-1,ano,new Date().getFullYear()].filter((v,i,a)=>a.indexOf(v)===i).map(a=>`<option value="${a}" ${a===ano?'selected':''}>${a}</option>`).join('');
+  let corpo='<div style="color:var(--gray-5);font-size:13px;margin-top:8px">Clique em <b>Cruzar</b>: lê os pedidos do ano no Tiny e no Pagar.me (2 a 3 min) e casa um a um pelo código do pedido da loja.</div>';
+  if(R){ const C=R.cats, ord=['ok','canc_ok','dif','estorno','pend','sem_pm','sem_ty'];
+    const NOME={ok:['✅ Pago e com o mesmo valor','#16a34a'],canc_ok:['✅ Cancelado nos dois','#16a34a'],dif:['⚠ Pago com valor diferente','#d97706'],estorno:['🔴 Enviado no Tiny, mas estornado/cancelado no Pagar.me','#dc2626'],pend:['🔴 Enviado no Tiny, pagamento pendente no Pagar.me','#dc2626'],sem_pm:['🟡 Vendido no Tiny, sem pedido no Pagar.me','#ca8a04'],sem_ty:['🟡 Pago no Pagar.me, sem pedido no Tiny','#ca8a04']};
+    const DICA={estorno:'a mercadoria saiu e o dinheiro voltou ao cliente — confirmar se foi devolução/troca (e registrar no Tiny) ou perda',pend:'pedido enviado sem o pagamento confirmado',sem_pm:'pago por outro meio (PIX direto, depósito, atacado, outro canal) — ver onde o dinheiro entrou',sem_ty:'venda paga que não passou pelo Tiny — pode faltar nota',dif:'diferença entre o total do Tiny e o valor cobrado'};
+    const K=ord.map(k=>_ui.kpi(NOME[k][0],fmt((C[k]||[]).reduce((a,x)=>a+(x.v||0),0)),`${(C[k]||[]).length} pedido(s)`,NOME[k][1],null,(C[k]||[]).length&&!/^(ok|canc_ok)$/.test(k)?`document.getElementById('cp-${k}').open=true;document.getElementById('cp-${k}').scrollIntoView({behavior:'smooth'})`:null)).join('');
+    const sec=k=>{ const L=C[k]||[]; if(!L.length||/^(ok|canc_ok)$/.test(k)) return '';
+      return `<details id="cp-${k}" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600;color:${NOME[k][1]}">${NOME[k][0]} — ${L.length} · ${fmt(L.reduce((a,x)=>a+(x.v||0),0))}</summary>
+        <div style="font-size:11.5px;color:var(--gray-5);margin:4px 0">${DICA[k]||''}</div>
+        <div style="max-height:45vh;overflow:auto"><table class="table tb-cartao" style="font-size:12px"><thead><tr><th>Data</th><th>Pedido Tiny</th><th>Código loja</th><th>Cliente</th><th>Situação Tiny</th><th style="text-align:right">Valor Tiny</th><th>Pagar.me</th><th style="text-align:right">Pago no Pagar.me</th></tr></thead><tbody>
+        ${L.map(x=>`<tr><td>${E(x.d||'')}</td><td>${E(x.n||'—')}</td><td style="font-family:monospace">${E(x.code||'')}</td><td>${E(x.nome||'')}</td><td>${E(x.st||'—')}</td><td style="text-align:right">${x.vt!=null?fmt(x.vt):'—'}</td><td>${E(x.pm||'—')}</td><td style="text-align:right">${x.vp!=null?fmt(x.vp):'—'}</td></tr>`).join('')}</tbody></table></div></details>`; };
+    corpo=`<div class="pp-wrap" style="margin-top:8px"><div class="pp-grid pp-k" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">${K}</div></div>
+      <div style="font-size:11.5px;color:var(--gray-5);margin:8px 0">${R.nTy} pedidos no Tiny × ${R.nPm} pedidos no Pagar.me em ${ano}. O Pagar.me recebe <b>cartão, PIX e boleto</b> da loja; quando o cartão é recusado e o cliente paga de novo, as tentativas do mesmo código são somadas. O valor comparado é o <b>cobrado</b> (o Pagar.me guarda o pedido antes do desconto).</div>
+      ${ord.map(sec).join('')}`; }
+  openModal('🔁 Pedido a pedido — Tiny × Pagar.me',`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px">
+      <select id="cp-ano" class="form-control" style="width:100px">${anos}</select>
+      <button class="btn btn-primary btn-sm" onclick="_cpCruzar(+document.getElementById('cp-ano').value)">🔁 ${R?'Cruzar de novo':'Cruzar'}</button>
+      <span id="cp-msg" style="color:var(--gray-5)">${R?'cruzado em '+R.em.toLocaleString('pt-BR'):''}</span></div>${corpo}`,
+    `<button class="btn btn-secondary" onclick="_cpCsv()">⬇ Divergências (CSV)</button><button class="btn btn-secondary" onclick="_imprimirModal('Pedido a pedido')">🖨 Imprimir</button><button class="btn btn-secondary" onclick="closeModal()">Fechar</button>`,'lg');
+}
+async function _cpCruzar(ano){
+  window._cpAno=ano; const msg=_tyMsg('cp-msg');
+  try{
+    const TY=await _tyPedidosPeriodo(ano+'-01-01', Math.min(ano,new Date().getFullYear())===new Date().getFullYear()?new Date().toISOString().slice(0,10):ano+'-12-31', msg);
+    const PMo=[]; let pg=1;
+    while(true){ msg(`Lendo pedidos do Pagar.me… página ${pg}`); const j=await _pmApiGet('/orders',{size:100,page:pg,created_since:(ano-1)+'-12-01T00:00:00Z',created_until:(ano+1)+'-01-31T23:59:59Z'});
+      (j.data||[]).forEach(o=>{ const c=(o.charges||[])[0]||{}; PMo.push({code:String(o.code||'').toUpperCase(),st:o.status,mp:c.payment_method,paid:(c.paid_amount||0)/100,em:String(o.created_at||'').slice(0,10),nome:(o.customer||{}).name||''}); });
+      if(!(j.data||[]).length || !(j.paging&&j.paging.next)) break; pg++; }
+    msg('Cruzando…');
+    const G={}; PMo.forEach(o=>{ const g=G[o.code]=G[o.code]||{paid:0,sts:new Set(),mps:new Set(),em:o.em,nome:o.nome}; g.sts.add(o.st); if(o.st==='paid'){ g.paid+=o.paid; g.mps.add(o.mp); } });
+    const MP={credit_card:'cartão',pix:'PIX',boleto:'boleto'}, ST={paid:'pago',canceled:'estornado/cancelado',failed:'recusado',pending:'pendente'};
+    const C={ok:[],canc_ok:[],dif:[],estorno:[],pend:[],sem_pm:[],sem_ty:[]}, viu=new Set();
+    TY.forEach(t=>{ const g=t.code&&G[t.code]; viu.add(t.code); const base={d:t.d,n:t.n,code:t.code,nome:t.nome,st:t.st,vt:t.v,v:t.v};
+      if(!g){ if(t.st!=='Cancelado') C.sem_pm.push(base); return; }
+      const pm=[...g.sts].map(x=>ST[x]||x).join(' / ')+(g.mps.size?' · '+[...g.mps].map(x=>MP[x]||x).join('+'):'');
+      if(g.paid>0){ const o=Object.assign(base,{pm,vp:Math.round(g.paid*100)/100}); if(t.st==='Cancelado'){ o.v=g.paid; C.dif.push(Object.assign(o,{st:'Cancelado no Tiny (mas pago)'})); } else if(Math.abs(t.v-g.paid)>1) C.dif.push(o); else C.ok.push(o); return; }
+      if(t.st==='Cancelado'){ C.canc_ok.push(base); return; }
+      (g.sts.has('pending')?C.pend:C.estorno).push(Object.assign(base,{pm,vp:0})); });
+    Object.entries(G).forEach(([k,g])=>{ if(viu.has(k) || !(g.paid>0) || String(g.em).slice(0,4)!==String(ano)) return; C.sem_ty.push({d:g.em.split('-').reverse().join('/'),n:'',code:k,nome:g.nome,st:'',vt:null,pm:'pago · '+[...g.mps].map(x=>MP[x]||x).join('+'),vp:Math.round(g.paid*100)/100,v:g.paid}); });
+    Object.values(C).forEach(L=>L.sort((a,b)=>_tyIso(a.d).localeCompare(_tyIso(b.d))));
+    window._cpR={ano,cats:C,nTy:TY.length,nPm:Object.keys(G).length,em:new Date()}; modalCruzPedidos();
+  }catch(e){ const el=document.getElementById('cp-msg'); if(el) el.innerHTML='<span style="color:var(--red)">❌ '+_nvEsc(e.message)+'</span>'; }
+}
+function _cpCsv(){ const R=window._cpR; if(!R){ toast('Cruze primeiro'); return; }
+  const N={dif:'Valor diferente',estorno:'Enviado e estornado no Pagar.me',pend:'Enviado com pagamento pendente',sem_pm:'Sem pedido no Pagar.me',sem_ty:'Sem pedido no Tiny'};
+  const L=[]; Object.keys(N).forEach(k=>(R.cats[k]||[]).forEach(x=>L.push([N[k],x.d,x.n,x.code,x.nome,x.st,x.vt==null?'':x.vt,x.pm||'',x.vp==null?'':x.vp])));
+  _tyCsvBaixar('tiny-x-pagarme-'+R.ano+'.csv',['Divergência','Data','Pedido Tiny','Código loja','Cliente','Situação Tiny','Valor Tiny','Pagar.me','Pago no Pagar.me'],L); }
+
+// ── 👗 PEÇAS VENDIDAS (itens dos pedidos do Tiny; guarda neste aparelho para não buscar de novo) ──
+const _TYIT='pinkpoa_ty_itens_v1', _TYEST='pinkpoa_ty_estoque_v1';
+const _tyLS=(k)=>{ try{ return JSON.parse(localStorage.getItem(k)||'{}'); }catch(e){ return {}; } };
+const _tyLSg=(k,o)=>{ try{ localStorage.setItem(k,JSON.stringify(o)); }catch(e){ toast('Sem espaço para guardar neste aparelho'); } };
+const _tyModelo=c=>String(c||'').replace(/-\d+$/,'');
+const _tyTam=d=>{ const m=String(d||'').match(/-\s*([^-]+)$/); return m?m[1].trim():''; };
+function modalTinyPecas(){
+  const R=window._tpR, E=_nvEsc, hj=new Date(), iso=d=>d.toISOString().slice(0,10); _uiCss();
+  const de=(R&&R.de)||iso(new Date(hj.getFullYear(),hj.getMonth(),1)), ate=(R&&R.ate)||iso(hj);
+  let corpo='<div style="color:var(--gray-5);font-size:13px;margin-top:8px">Escolha o período e clique em <b>Buscar</b>. A primeira busca lê pedido por pedido no Tiny (cerca de 1 s por pedido); depois fica guardado neste aparelho e só os pedidos novos são lidos.</div>';
+  if(R){ const EST=_tyLS(_TYEST), M={}, TM={}; let pc=0,vl=0;
+    R.ped.forEach(p=>(p.it||[]).forEach(([cod,desc,q,v,idp])=>{ const k=_tyModelo(cod); const m=M[k]=M[k]||{cod:k,nome:String(desc||'').replace(/\s*-\s*[^-]+$/,''),q:0,v:0,ped:new Set(),tam:{},ids:new Set()}; m.q+=q; m.v+=v; m.ped.add(p.id); const t=_tyTam(desc)||'—'; m.tam[t]=(m.tam[t]||0)+q; if(idp) m.ids.add(idp); TM[t]=(TM[t]||0)+q; pc+=q; vl+=v; }));
+    const L=Object.values(M).sort((a,b)=>b.q-a.q), n0=v=>Number(v||0).toLocaleString('pt-BR',{maximumFractionDigits:0});
+    const estM=m=>{ let s=0,ach=0; m.ids.forEach(id=>{ const e=EST[id]; if(e){ s+=e.s; ach++; } }); return ach?s:null; };
+    const K=[_ui.kpi('Peças vendidas',n0(pc),`${n0(R.ped.length)} pedido(s) · ${(pc/Math.max(1,R.ped.length)).toFixed(1).replace('.',',')} peça(s) por pedido`,'#C85E8A'),
+      _ui.kpi('Valor dos itens',fmt(vl),`preço médio por peça ${fmt(vl/Math.max(1,pc))}`,'#2f6fdf'),
+      _ui.kpi('Modelos diferentes',n0(L.length),`o mais vendido: ${E((L[0]||{}).nome||'—')}`,'#475569'),
+      _ui.kpi('Tamanhos',Object.entries(TM).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([t,q])=>E(t)+' '+n0(q)).join(' · ')||'—','peças por tamanho','#64748b')].join('');
+    corpo=`<div class="pp-wrap" style="margin-top:8px"><div class="pp-grid pp-k" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">${K}</div></div>
+      <div style="max-height:52vh;overflow:auto;margin-top:8px"><table class="table tb-cartao" style="font-size:12px"><thead><tr><th>#</th><th>Código</th><th>Modelo</th><th style="text-align:right">Peças</th><th style="text-align:right">Pedidos</th><th style="text-align:right">Valor</th><th>Por tamanho</th><th style="text-align:right">Estoque atual</th></tr></thead><tbody>
+      ${L.map((m,i)=>{ const es=estM(m); return `<tr><td>${i+1}</td><td style="font-family:monospace">${E(m.cod)}</td><td>${E(m.nome)}</td><td style="text-align:right;font-weight:600">${n0(m.q)}</td><td style="text-align:right">${m.ped.size}</td><td style="text-align:right;white-space:nowrap">${fmt(m.v)}</td><td style="font-size:11px">${Object.entries(m.tam).map(([t,q])=>E(t)+': '+n0(q)).join(' · ')}</td><td style="text-align:right">${es==null?'<span style="color:var(--gray-4)">—</span>':`<b style="color:${es<=0?'#dc2626':es<3?'#d97706':'inherit'}">${n0(es)}</b>`}</td></tr>`; }).join('')}</tbody>
+      <tfoot><tr style="font-weight:700"><td></td><td></td><td>${L.length} modelo(s)</td><td style="text-align:right">${n0(pc)}</td><td></td><td style="text-align:right">${fmt(vl)}</td><td></td><td></td></tr></tfoot></table></div>`; }
+  openModal('👗 Peças vendidas — Tiny',`<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;font-size:12px">
+      <label>De<br><input type="date" id="tp-de" class="form-control" value="${de}"></label><label>até<br><input type="date" id="tp-ate" class="form-control" value="${ate}"></label>
+      <button class="btn btn-primary btn-sm" onclick="_tpBuscar()">🔎 Buscar</button>
+      ${R?'<button class="btn btn-secondary btn-sm" onclick="_tpEstoque()" title="consulta o saldo de cada tamanho vendido no Tiny">📦 Estoque destas peças</button>':''}
+      <span id="tp-msg" style="color:var(--gray-5)">${R?R.ped.length+' pedido(s) — pedidos cancelados ficam fora':''}</span></div>${corpo}`,
+    `<button class="btn btn-secondary" onclick="_tpCsv()">⬇ Planilha (CSV)</button><button class="btn btn-secondary" onclick="_imprimirModal('Peças vendidas')">🖨 Imprimir</button><button class="btn btn-secondary" onclick="closeModal()">Fechar</button>`,'lg');
+}
+async function _tpBuscar(){
+  const de=document.getElementById('tp-de').value, ate=document.getElementById('tp-ate').value, msg=_tyMsg('tp-msg');
+  if(!de||!ate||de>ate){ msg('Período inválido'); return; }
+  try{ const P=(await _tyPedidosPeriodo(de,ate,msg)).filter(p=>p.st!=='Cancelado'); const C=_tyLS(_TYIT); let novos=0;
+    for(let i=0;i<P.length;i++){ const p=P[i]; if(C[p.id]&&C[p.id].it){ p.it=C[p.id].it; continue; }
+      msg(`Lendo itens no Tiny… pedido ${i+1} de ${P.length}`); const j=await _tyGetP('pedido.obter',{id:p.id},msg); const o=j.pedido||{};
+      p.it=(o.itens||[]).map(x=>{ x=x.item||x; const q=_tyNum(x.quantidade), vu=_tyNum(x.valor_unitario); return [x.codigo||'',x.descricao||'',q,Math.round(q*vu*100)/100,x.id_produto||'']; });
+      C[p.id]={d:p.d,it:p.it}; novos++; if(novos%25===0) _tyLSg(_TYIT,C); }
+    _tyLSg(_TYIT,C); window._tpR={de,ate,ped:P,em:new Date()}; modalTinyPecas();
+  }catch(e){ const el=document.getElementById('tp-msg'); if(el) el.innerHTML='<span style="color:var(--red)">❌ '+_nvEsc(e.message)+'</span>'; }
+}
+async function _tpEstoque(){ const R=window._tpR; if(!R) return; const ids=[...new Set(R.ped.flatMap(p=>(p.it||[]).map(x=>x[4]).filter(Boolean)))];
+  await _tyEstoqueIds(ids,_tyMsg('tp-msg')); modalTinyPecas(); }
+function _tpCsv(){ const R=window._tpR; if(!R){ toast('Busque primeiro'); return; } const EST=_tyLS(_TYEST);
+  const L=[]; R.ped.forEach(p=>(p.it||[]).forEach(([cod,desc,q,v,idp])=>L.push([p.d,p.n,cod,desc,_tyModelo(cod),_tyTam(desc),q,v,EST[idp]?EST[idp].s:''])));
+  _tyCsvBaixar('pecas-vendidas-'+R.de+'-a-'+R.ate+'.csv',['Data','Pedido','Código','Descrição','Modelo','Tamanho','Peças','Valor','Estoque atual'],L); }
+
+// ── 📦 ESTOQUE (Tiny dá o saldo peça por peça: busca por pesquisa, pelas vendidas ou "tudo" em segundo plano) ──
+async function _tyEstoqueIds(ids,msg,info){ const EST=_tyLS(_TYEST); let n=0;
+  for(let i=0;i<ids.length;i++){ if(window._teParar) break; const id=ids[i]; if(EST[id] && Date.now()-EST[id].t<6*3600e3) continue;
+    msg&&msg(`Consultando estoque no Tiny… ${i+1} de ${ids.length}`);
+    try{ const j=await _tyGetP('produto.obter.estoque',{id},msg); const p=j.produto||{}; EST[id]=Object.assign(EST[id]||{},{c:p.codigo||'',n:String(p.nome||'').trim(),s:_tyNum(p.saldo),r:_tyNum(p.saldoReservado),t:Date.now()}, info&&info[id]||{}); }
+    catch(e){ if(/não encontrad|inexistente/i.test(e.message)) continue; throw e; }
+    if(++n%30===0) _tyLSg(_TYEST,EST); }
+  _tyLSg(_TYEST,EST); }
+function modalTinyEstoque(){
+  const EST=_tyLS(_TYEST), E=_nvEsc, f=window._teF||{q:'',saldo:true}; _uiCss(); const n0=v=>Number(v||0).toLocaleString('pt-BR',{maximumFractionDigits:0});
+  let L=Object.entries(EST).map(([id,e])=>Object.assign({id},e));
+  const qq=String(f.q||'').toLowerCase().trim(); if(qq) L=L.filter(e=>(e.c+' '+e.n).toLowerCase().includes(qq)); if(f.saldo) L=L.filter(e=>e.s>0);
+  L.sort((a,b)=>String(a.c).localeCompare(String(b.c),'pt-BR',{numeric:true}));
+  const tot=L.reduce((a,e)=>a+e.s,0), res=L.reduce((a,e)=>a+e.r,0), val=L.reduce((a,e)=>a+e.s*(e.p||0),0), todos=Object.keys(EST).length;
+  const ult=Object.values(EST).reduce((a,e)=>Math.max(a,e.t||0),0), job=window._teJob;
+  const K=[_ui.kpi('Peças em estoque',n0(tot),`${n0(L.length)} item(ns) (cor/tamanho) na lista`,'#C85E8A'),_ui.kpi('Reservadas',n0(res),'pedidos ainda não faturados','#d97706'),
+    _ui.kpi('Valor a preço de venda',val?fmt(val):'—',val?'preço do cadastro do Tiny':'aparece nos itens lidos pela pesquisa ou “tudo”','#2f6fdf'),
+    _ui.kpi('Itens consultados',n0(todos),ult?'último em '+new Date(ult).toLocaleString('pt-BR'):'nenhum ainda','#64748b')].join('');
+  openModal('📦 Estoque — Tiny',`<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;font-size:12px">
+      <label>Procurar (código ou nome)<br><input id="te-q" class="form-control" style="width:240px" value="${E(f.q||'')}" onkeydown="if(event.key==='Enter')_teFiltrar()"></label>
+      <label style="display:flex;gap:4px;align-items:center;margin-bottom:8px"><input type="checkbox" id="te-s" ${f.saldo?'checked':''} onchange="_teFiltrar()"> só com saldo</label>
+      <button class="btn btn-secondary btn-sm" onclick="_teFiltrar()">Filtrar</button>
+      <button class="btn btn-primary btn-sm" onclick="_teBuscar()" title="procura no Tiny os produtos com esse texto e consulta o saldo de cada tamanho">🔎 Buscar no Tiny</button>
+      ${job?'<button class="btn btn-secondary btn-sm" onclick="window._teParar=true">⏸ Parar</button>':'<button class="btn btn-secondary btn-sm" onclick="_teTudo()" title="consulta todos os produtos ativos, um por um — demora horas; dá para parar e continuar depois">⬇ Atualizar tudo (demora)</button>'}
+    </div><div id="te-msg" style="font-size:12px;color:var(--gray-5);margin:6px 0">${job?E(job):'O Tiny dá o saldo peça por peça: use <b>Buscar no Tiny</b> para um modelo/coleção, <b>Peças vendidas › Estoque destas peças</b>, ou <b>Atualizar tudo</b> (fica guardado neste aparelho; saldos com mais de 6 h são lidos de novo).'}</div>
+    <div class="pp-wrap"><div class="pp-grid pp-k" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">${K}</div></div>
+    <div style="max-height:50vh;overflow:auto;margin-top:8px"><table class="table tb-cartao" style="font-size:12px"><thead><tr><th>Código</th><th>Produto</th><th style="text-align:right">Saldo</th><th style="text-align:right">Reservado</th><th style="text-align:right">Disponível</th><th style="text-align:right">Preço</th><th>Consultado</th></tr></thead><tbody>
+    ${L.slice(0,3000).map(e=>`<tr><td style="font-family:monospace">${E(e.c)}</td><td>${E(e.n)}</td><td style="text-align:right;font-weight:600">${n0(e.s)}</td><td style="text-align:right">${e.r?n0(e.r):''}</td><td style="text-align:right">${n0(e.s-e.r)}</td><td style="text-align:right">${e.p?fmt(e.p):''}</td><td style="font-size:11px;color:var(--gray-5)">${e.t?new Date(e.t).toLocaleString('pt-BR'):''}</td></tr>`).join('')}</tbody></table>${L.length>3000?'<div style="font-size:12px;color:var(--gray-5)">mostrando 3.000 — use a planilha para ver tudo</div>':''}</div>`,
+    `<button class="btn btn-secondary" onclick="_teCsv()">⬇ Planilha (CSV)</button><button class="btn btn-secondary" onclick="_imprimirModal('Estoque')">🖨 Imprimir</button><button class="btn btn-secondary" onclick="closeModal()">Fechar</button>`,'lg');
+}
+function _teFiltrar(){ window._teF={q:document.getElementById('te-q').value,saldo:document.getElementById('te-s').checked}; modalTinyEstoque(); }
+async function _teProdutos(params,msg){ const ids=[], info={}; let pg=1,tot=1;
+  while(pg<=tot){ if(window._teParar) break; msg(`Lendo cadastro de produtos no Tiny… página ${pg}${tot>1?' de '+tot:''}`); const j=await _tyGetP('produtos.pesquisa',Object.assign({pagina:pg,situacao:'A'},params),msg); tot=+j.numero_paginas||0;
+    (j.produtos||[]).forEach(x=>{ x=x.produto||x; if(x.tipoVariacao==='P') return; ids.push(x.id); info[x.id]={p:_tyNum(x.preco_promocional)||_tyNum(x.preco)}; }); pg++; }
+  return {ids,info}; }
+async function _teBuscar(){ const q=String(document.getElementById('te-q').value||'').trim(); if(q.length<3){ toast('Digite pelo menos 3 letras do código ou do nome'); return; }
+  window._teF={q,saldo:document.getElementById('te-s').checked}; window._teParar=false; const msg=_tyMsg('te-msg');
+  try{ const {ids,info}=await _teProdutos({pesquisa:q},msg); if(!ids.length){ msg('Nenhum produto ativo com esse texto no Tiny'); return; } await _tyEstoqueIds(ids,msg,info); modalTinyEstoque(); }
+  catch(e){ msg('❌ '+e.message); } }
+async function _teTudo(){ if(!confirm('Consultar o estoque de TODOS os produtos ativos no Tiny, um por um?\n\nSão milhares de itens: leva horas. Pode fechar esta janela e continuar usando o sistema (com ele aberto); dá para parar e continuar depois de onde parou.')) return;
+  window._teParar=false; const msg=t=>{ window._teJob=t; const e=document.getElementById('te-msg'); if(e) e.textContent=t; };
+  try{ const {ids,info}=await _teProdutos({},msg); await _tyEstoqueIds(ids,msg,info); toast(window._teParar?'Estoque: parado — continua de onde parou na próxima vez':'Estoque do Tiny atualizado ✅'); }
+  catch(e){ toast('Estoque: '+e.message,'error'); }
+  window._teJob=null; window._teParar=false; if(document.getElementById('te-msg')) modalTinyEstoque(); }
+function _teCsv(){ const EST=_tyLS(_TYEST); const L=Object.values(EST).sort((a,b)=>String(a.c).localeCompare(String(b.c),'pt-BR',{numeric:true})).map(e=>[e.c,e.n,_tyModelo(e.c),e.s,e.r,e.s-e.r,e.p||'',e.t?new Date(e.t).toLocaleString('pt-BR'):'']);
+  _tyCsvBaixar('estoque-tiny.csv',['Código','Produto','Modelo','Saldo','Reservado','Disponível','Preço','Consultado em'],L); }
+
+// ── 📄 XML e DANFE da nota (Tiny) ──
+async function _tyXml(id,num){ try{ toast('Baixando o XML…'); const j=await _tyGet('nota.fiscal.obter.xml',{id}); if(!j.xml) throw new Error('o Tiny não devolveu o XML');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([j.xml],{type:'application/xml'})); a.download='NFe-'+(num||id)+'.xml'; a.click(); }catch(e){ toast(e.message,'error'); } }
+async function _tyDanfe(id){ const w=window.open('','_blank'); try{ const j=await _tyGet('nota.fiscal.obter.link',{id}); if(!/^https?:/.test(j.link_nfe||'')) throw new Error('o Tiny não devolveu o link do DANFE'); if(w) w.location=j.link_nfe; else window.open(j.link_nfe,'_blank'); }
+  catch(e){ if(w) w.close(); toast(e.message,'error'); } }
 function _tyCsv(){
   const R=window._tyLinhas; if(!R||!R.L.length){ toast('Busque primeiro'); return; }
   const C=TY_CONS[R.tipo], q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
@@ -14733,6 +14904,7 @@ function cardRoboAudience(){
           ['<b>👥 Clientes › ficha do cliente</b>','botão <b>🖨 Imprimir</b> no rodapé: abre a ficha numa página própria, sem rolagens (itens mais comprados, notas e títulos em aberto saem inteiros), com o nome do cliente e a data, e já chama a impressão — dá para salvar em PDF.'],
           ['<b>🛒 Tiny ERP (erp.tiny.com.br)</b>','acesso automático pela API do Tiny. Uma vez: no Tiny, <b>Configurações › Outras configurações › Token da API</b> → gerar e copiar; no PinkPoa, <b>Configurações › 🛒 Tiny</b> → colar e <b>Gravar</b> (fica criptografado no servidor; o sistema só consulta, nada grava no Tiny). Depois: <b>Contas a Receber › 📑 Relatórios › 🛒 Tiny ERP</b> (ou o botão no cartão das Configurações) → abas <b>Pedidos · Contas a receber · Contas a pagar · Notas fiscais</b>, período e situação → <b>Buscar no Tiny</b>; mostra totais por situação, imprime e baixa planilha (CSV).'],
           ['<b>🔁 Conferência do cartão — Pagar.me × TED × Tiny</b>','<b>Contas a Receber › 💳 Cartão</b> (ou 📑 Relatórios) <b>› 🔁 Conferência</b>. Mês a mês: <b>cartão pago pelo Pagar.me</b> (parcelas com data de pagamento até hoje, líquido) × <b>TED da Pink Poá</b> que entrou no extrato. Como a Pink Poá junta e manda o repasse às vezes no mês seguinte, o que vale é a <b>diferença acumulada</b> (verde = em dia, tolerância 1% ou R$ 5 mil). <b>Buscar no Tiny</b> lê as contas a receber do ano (~1 min) e mostra, por mês, contas, pagas e <b>sem baixa</b>; a lista das contas vencidas em aberto no Tiny sai no fim (e em CSV) para quem cuida do Tiny dar a baixa lá — o PinkPoa só aponta, não grava no Tiny.'],
+          ['<b>🛒 Tiny — pedido a pedido, peças vendidas, estoque, XML e DANFE</b>','Em <b>Contas a Receber › 📑 Relatórios</b> (ou nos botões da consulta do Tiny): <b>🔁 Pedido a pedido</b> casa cada pedido do Tiny com o pagamento no Pagar.me pelo código do pedido da loja (OC) e separa: pago e igual · valor diferente · <b>enviado e estornado</b> (devolução/troca não registrada ou perda) · enviado com pagamento pendente · vendido sem Pagar.me (outro meio) · pago sem pedido no Tiny (pode faltar nota); tentativas de cartão recusado e pago de novo são somadas; planilha das divergências. <b>👗 Peças vendidas</b>: período → modelos (código sem o tamanho) por peças, pedidos, valor e tamanhos; a 1ª busca lê pedido por pedido (≈1 s cada) e fica guardada no aparelho; <b>📦 Estoque destas peças</b> traz o saldo atual de cada tamanho vendido. <b>📦 Estoque</b>: o Tiny dá o saldo peça por peça — <b>Buscar no Tiny</b> por código/nome, ou <b>Atualizar tudo</b> (horas; para e continua depois). Na aba <b>Notas fiscais</b>, botões <b>XML</b> (baixa o arquivo) e <b>DANFE</b> (abre o PDF do Tiny). Tudo só consulta.'],
           ['<b>🏦 Conciliação e 💵 Fluxo — passagem e extrato repetido</b>','<b>🏷 tipo</b>: na linha do dia, o lançamento sem documento no ERP (sem par ou conciliado à mão) tem a lista <b>tipo…</b> — aporte de capital, empréstimo a sócio, devolução de empréstimo, empréstimo do sócio, mútuo/transferência com empresa do grupo, retirada/distribuição, pró-labore, pagamento gerencial (sem nota), <b>transferência por engano (devolvida)</b> — a saída e a devolução ficam fora das entradas e saídas, como transferência interna —, outra receita/despesa. Escolher marca como conciliado com esse tipo; dá para trocar ou tirar quando quiser. Ao escolher, o sistema pergunta <b>“Gravar para usar depois?”</b>: com OK, todas as entradas (ou saídas) da <b>mesma contraparte</b> (nome depois de REM:/DES:/REMET./DEST./CC PARA CC) sem documento no ERP passam a ter esse tipo — as que já estão no extrato e as dos próximos extratos (aparece “regra gravada”). Trocar uma linha vale só para ela; tirar o tipo pergunta se apaga a regra. <b>regras</b>: <b>GNRE</b> (ICMS interestadual) e <b>tarifa/IOF</b> sem documento no Qtux ficam conciliadas com o motivo; <b>fatura do cartão</b> casa com os lançamentos do cartão no Qtux de ±3 dias quando eles somam de 80% a 100% da fatura, e a diferença aparece como ⚠ (gasto sem lançamento no Qtux). <b>PIX/TED da própria empresa</b> (de ou para a razão social do cadastro, ex.: R.M. Fashion) = outra conta da mesma titularidade, ainda sem extrato — fica como transferência interna; <b>devolução de PIX</b> anula o PIX enviado do mesmo valor (até 5 dias antes); <b>resgate/vencimento de CDB</b> conta como aplicação/resgate. <b>passagem</b>: entrada e saída do <b>mesmo valor, no mesmo dia e na mesma conta</b>, com a saída para conta da <b>mesma titularidade</b> (ex.: crédito da Rio Negro que segue na hora para outra conta da RMF) — o débito e o crédito se anulam e ficam fora das entradas e saídas, como as transferências entre as próprias contas. <b>Extrato repetido</b>: quando dois arquivos do mesmo banco cobrem o mesmo período, cada lançamento fica uma vez só (vale o arquivo com mais lançamentos); a importação nova substitui o período da conta também quando o extrato não traz agência/conta.'],
           ['<b>🏦 Conciliação › 📅 Dia a dia — processo diário</b>','fontes: <b>Contas a Receber = baixas do Audience</b> · <b>Contas a Pagar = pagamentos do Qtux</b> (data de pagamento). <b>1)</b> ▶ Próximo dia pendente abre o primeiro dia não fechado. <b>2)</b> Cada entrada/saída do extrato: ✅ par automático (1 documento) ou 🧩 lote automático — <b>cobrança é D+1</b>: a liquidação de cobrança creditada no dia D = baixas do Audience do dia útil anterior, menos as que já entraram de outro jeito (PIX/depósito); PAGFOR = vários pagamentos do Qtux (mesmo dia, depois ±2 e ±4 dias); e o contrário — <b>vários lançamentos do banco = 1 lançamento do ERP</b> (ex.: as GNREs do dia = 1 lançamento de ST no Qtux com o total do dia; tarifas do dia = 1 lançamento de tarifa); sem par → <b>🔗 Conciliar</b> (escolher 1 documento, ou marcar conciliado sem documento: tarifa, transferência, acerto) ou <b>🧩 Juntar vários</b> (marca os documentos e mostra se a soma bate). <b>3)</b> O que está no ERP e não apareceu no extrato: concilie pelo lançamento do banco ou marque <b>☑ Fora do banco</b> com o motivo (dinheiro, cartão, outra conta, compensação). <b>4)</b> Sem pendências → <b>🔒 Fechar o dia</b> (fica gravado quem e quando; dá para reabrir). Tudo fica gravado no servidor e volta sozinho quando o extrato é importado de novo. Nada é alterado no Audience nem no Qtux.'],
           ['<b>🏦 Banco › 📄 Extratos</b>','lançamentos por período/conta, Excel e <b>💾 Salvar na Conciliação</b>: grava o extrato em Conciliação › Extrato do banco <b>com o saldo após cada lançamento</b> (saldo diário do FinPro) — alimenta o Saldo no fim, o saldo dia a dia e o saldo dos bancos no fluxo; o mesmo período da mesma conta é substituído, sem duplicar. Atalhos de período (este mês, mês anterior, 30/90 dias, este ano); data final antes da inicial é trocada sozinha; até ~1 ano por consulta'],
@@ -14912,7 +15084,7 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.491","2026-12-05 23:00","🔁 Conferência do cartão: Pagar.me pago × TED da Pink Poá (acumulado) × contas do Tiny, com a lista das contas sem baixa no Tiny"],["2.14.490","2026-12-05 22:25","🛒 Tiny: situação das notas fiscais pelo nome (Emitida, Cancelada, Autorizada…) em vez do código"],["2.14.489","2026-12-05 14:30","🛒 Tiny ERP pela API: token em Configurações (criptografado no servidor) e consulta de pedidos, contas a receber/pagar e notas (Contas a Receber › Relatórios)"],["2.14.488","2026-12-06 12:40","💳 Contas a Receber: parcela do cartão (Pagar.me) com data de pagamento passada = paga pelo Pagar.me (chega por TED da Pink Poá); deixa de contar como vencida"],["2.14.487","2026-12-06 12:00","💳 Contas a Receber: cartão (Pagar.me) separado da carteira de clientes no painel e na tabela (filtro Origem); valores dos cartões sem cortar"],["2.14.486","2026-12-06 11:30","💳 Contas a Receber: painel com carteira, aging, inadimplência, prazos e médias (concedido, PMR, atraso, % em dia), vencimentos à frente, maiores devedores, por representante e recebido mês a mês; tabela abre em A receber, com emissão, dias, saldo e total; relatórios e cartão em menus"],["2.14.485","2026-12-06 10:40","🤝 Representantes › ficha do representante: botão 🖨 Imprimir (A4, salva em PDF)"],["2.14.484","2026-12-06 10:20","👥 Ficha do cliente › Imprimir: página em uma coluna (itens, notas e títulos um abaixo do outro) e cabeçalho com nome e data"],["2.14.483","2026-12-06 10:00","👥 Clientes › ficha do cliente: botão 🖨 Imprimir (A4, listas inteiras, salva em PDF)"],["2.14.482","2026-12-05 20:30","💰 Comissões com layout profissional: cabeçalho do período com situação (pendentes, fechadas, pagas), ações principais à vista e as demais em ⋯ Mais ações, filtros numa linha, chaves de cálculo (devoluções, abatimentos, cancelamentos), indicadores na ordem base → bruta → abatimentos → devoluções → a pagar e tabela no padrão dos painéis"],
+const ALTERACOES=[["2.14.492","2026-12-05 23:45","🛒 Tiny: pedido a pedido × Pagar.me, peças vendidas (modelos e tamanhos, com estoque), estoque por código e XML/DANFE das notas"],["2.14.491","2026-12-05 23:00","🔁 Conferência do cartão: Pagar.me pago × TED da Pink Poá (acumulado) × contas do Tiny, com a lista das contas sem baixa no Tiny"],["2.14.490","2026-12-05 22:25","🛒 Tiny: situação das notas fiscais pelo nome (Emitida, Cancelada, Autorizada…) em vez do código"],["2.14.489","2026-12-05 14:30","🛒 Tiny ERP pela API: token em Configurações (criptografado no servidor) e consulta de pedidos, contas a receber/pagar e notas (Contas a Receber › Relatórios)"],["2.14.488","2026-12-06 12:40","💳 Contas a Receber: parcela do cartão (Pagar.me) com data de pagamento passada = paga pelo Pagar.me (chega por TED da Pink Poá); deixa de contar como vencida"],["2.14.487","2026-12-06 12:00","💳 Contas a Receber: cartão (Pagar.me) separado da carteira de clientes no painel e na tabela (filtro Origem); valores dos cartões sem cortar"],["2.14.486","2026-12-06 11:30","💳 Contas a Receber: painel com carteira, aging, inadimplência, prazos e médias (concedido, PMR, atraso, % em dia), vencimentos à frente, maiores devedores, por representante e recebido mês a mês; tabela abre em A receber, com emissão, dias, saldo e total; relatórios e cartão em menus"],["2.14.485","2026-12-06 10:40","🤝 Representantes › ficha do representante: botão 🖨 Imprimir (A4, salva em PDF)"],["2.14.484","2026-12-06 10:20","👥 Ficha do cliente › Imprimir: página em uma coluna (itens, notas e títulos um abaixo do outro) e cabeçalho com nome e data"],["2.14.483","2026-12-06 10:00","👥 Clientes › ficha do cliente: botão 🖨 Imprimir (A4, listas inteiras, salva em PDF)"],["2.14.482","2026-12-05 20:30","💰 Comissões com layout profissional: cabeçalho do período com situação (pendentes, fechadas, pagas), ações principais à vista e as demais em ⋯ Mais ações, filtros numa linha, chaves de cálculo (devoluções, abatimentos, cancelamentos), indicadores na ordem base → bruta → abatimentos → devoluções → a pagar e tabela no padrão dos painéis"],
   ["2.14.481","2026-12-05 19:30","🔗 Representantes x Clientes: a ficha do representante mostra a carteira completa (situação, 12 meses, última compra, vencido e aviso quando outro rep fez a última venda) com botões 📋 Lista e 🗺 Mapa; no mapa de clientes, cor por representante com legenda que filtra; nome do rep clicável na lista de clientes; carteira e positivação usam o mesmo vínculo (cadastro › última venda) · 👗 Representantes › Por coleção: vendido, faturado, a faturar, cancelado, peças, clientes, novos e retenção entre coleções por representante, ranking, participação e evolução das últimas coleções; a ficha do rep mostra o vendido por coleção"],
   ["2.14.480","2026-12-05 19:00","👥 Clientes › 🗺 Mapa do Brasil: um ponto por cidade (tamanho pelo nº de clientes ou faturado, cor pela situação), clique mostra os clientes com endereço, ficha, 📍 Google Maps e 📷 fotos da loja; os mesmos botões na ficha do cliente"],
   ["2.14.479","2026-12-05 18:00","👗 Produtos › Análise comercial: faturado 12m x anterior, peças, preço médio, markup, cancelamento, carteira, estoque, cobertura, parados, curva ABC, por grupo e por coleção, painel ordenável e Excel"],
