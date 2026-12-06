@@ -567,7 +567,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.494</span>
+      ">v2.14.495</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -13992,9 +13992,11 @@ function _recalcVendas(linhas, f){
   Object.values(R).forEach(d=>{ d.mg_med = d.n?Math.round(d.mg_med/d.n*10)/10:0; });
   Object.values(P).forEach(d=>{ d.mg = d.n?Math.round(d.mg/d.n*10)/10:0; });
   const prods = Object.values(P).sort((a,b)=>b.vd-a.vd).slice(0,60);
-  const clis  = Object.values(CL).sort((a,b)=>b.vd-a.vd).slice(0,30);
+  const _cAll = Object.values(CL).filter(c=>c.vd>0).sort((a,b)=>b.vd-a.vd);
+  const clis  = _cAll.slice(0,30);
   const mgMed = mgN?Math.round(mgSum/mgN*10)/10:0;
-  return {G,C,M,Mctx,R,prods,clis,tVd,tFt,tSd,tCn,tQtv,tQtf,mgMed};
+  const nCli=_cAll.length, top10Cli=_cAll.slice(0,10).reduce((a,c)=>a+c.vd,0);
+  return {G,C,M,Mctx,R,prods,clis,tVd,tFt,tSd,tCn,tQtv,tQtf,mgMed,nCli,top10Cli};
 }
 
 // v266: tela vazia por causa do ACESSO → explica quais travas valem neste módulo (em vez de mostrar tudo zerado sem motivo)
@@ -14075,6 +14077,45 @@ function _vdComprasHTML(mctx, tVd, tFt, tQtv, tQtf, fCol){
     </div>
     <div style="font-size:11px;color:var(--gray-5);margin-top:10px">As notas de compra não trazem a coleção: entram as compras do <b>período escolhido</b> (padrão: 3 meses antes do 1º pedido até o último mês com pedido/faturamento do filtro). Valores de compra = custo líquido dos itens (com IPI/ST/frete rateados, menos desconto); devoluções de compra abatem.</div>`;
 }
+// v2.14.495: RESUMO DAS VENDAS — gráfico mensal (pedidos × faturado), funil e rankings clicáveis
+function _vdChart(S){ // S=[{m,vd,ft}]
+  const W=900,H=250,L=64,B=26,T=20,w=W-L-10,h=H-B-T, mx=Math.max(1,...S.map(x=>Math.max(x.vd||0,x.ft||0))), rg=mx/4, mg=Math.pow(10,Math.floor(Math.log10(rg))), stp=[1,2,2.5,5,10].find(k=>k*mg>=rg)*mg, top=stp*4, bw=w/Math.max(1,S.length);
+  const f=v=>v>=1e6?(v/1e6).toFixed(1).replace('.',',')+' mi':v>=1e3?Math.round(v/1e3)+' mil':String(Math.round(v));
+  let g=''; for(let i=0;i<=4;i++){ const y=T+h-h*i/4; g+=`<line x1="${L}" x2="${W-10}" y1="${y}" y2="${y}" stroke="#f0e8ed"/><text x="${L-6}" y="${y+4}" text-anchor="end" font-size="10" fill="#9a8f96">R$ ${f(top*i/4)}</text>`; }
+  S.forEach((x,i)=>{ const cx=L+i*bw, b=Math.min(16,bw*0.32), hv=(x.vd||0)/top*h, hf=(x.ft||0)/top*h;
+    g+=`<rect x="${cx+bw/2-b-1}" y="${T+h-hv}" width="${b}" height="${hv}" rx="2.5" fill="#C85E8A"><title>${_uiMes(x.m)} · pedidos ${fmt(x.vd||0)}</title></rect><rect x="${cx+bw/2+1}" y="${T+h-hf}" width="${b}" height="${hf}" rx="2.5" fill="#16a34a"><title>${_uiMes(x.m)} · faturado ${fmt(x.ft||0)}</title></rect>`;
+    if(x.vd && bw>34) g+=`<text x="${cx+bw/2-b/2-1}" y="${T+h-hv-4}" text-anchor="middle" font-size="9" font-weight="700" fill="#7a2f55">${f(x.vd)}</text>`;
+    g+=`<text x="${cx+bw/2}" y="${H-8}" text-anchor="middle" font-size="10" fill="#7a6f75">${_uiMes(x.m)}</text>`; });
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${g}</svg>
+    <div style="display:flex;gap:16px;font-size:11.5px;color:#7a6f75;margin-top:4px"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#C85E8A;vertical-align:-1px"></i> Pedidos (mês do pedido)</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#16a34a;vertical-align:-1px"></i> Faturado (mês da nota)</span></div>`; }
+function _vdFichaCli(cod){ const z=v=>String(v==null?'':v).trim().replace(/^0+(?=\d)/,''); const c=(DB.clientes||[]).find(x=>z(x.codigo)===z(cod)); if(c) modalFichaCliente(c.id); else toast('Cliente não encontrado no cadastro'); }
+function _vdResumoHTML(o){
+  const E=_nvEsc, q=v=>String(v).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;'), n0=v=>Number(v||0).toLocaleString('pt-BR');
+  const S=o.mesesOrdem.map(m=>({m,vd:(o.porMesChart[m]||{}).vd||0,ft:(o.porMesChart[m]||{}).ft||0}));
+  const melhor=S.slice().sort((a,b)=>b.vd-a.vd)[0], ult=S.filter(x=>x.vd||x.ft).slice(-1)[0];
+  const pf=v=>o.tVd?(v/o.tVd*100):0;
+  const fun=[['Pedidos',o.tVd,'#C85E8A',`${n0(o.tQtv)} peças`],['Faturado',o.tFt,'#16a34a',`${n0(o.tQtf)} peças`],['Saldo a faturar',o.tSd,'#d97706',''],['Cancelado',o.tCn,'#dc2626','']]
+    .map(([l,v,c,sub])=>`<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px"><b>${l}</b><span><b>${fmt(v)}</b> <span style="color:#8b8088">· ${pf(v).toFixed(1).replace('.',',')}%${sub?' · '+sub:''}</span></span></div><div class="pp-meter" style="height:10px"><i style="width:${Math.min(100,pf(v))}%;background:${c}"></i></div></div>`).join('');
+  const rank=(obj,lab,clk,lim)=>Object.entries(obj||{}).filter(([,d])=>d&&(d.vd||0)>0).sort((a,b)=>(b[1].vd||0)-(a[1].vd||0)).slice(0,lim||8)
+    .map(([k,d])=>({l:E(lab?lab(k):k),v:d.vd||0,s:`${n0(d.qtv)} pç · faturado ${o.tVd?Math.round((d.ft||0)/(d.vd||1)*100):0}%`,clk:clk?clk(k):null}));
+  const setF=(id,k)=>`document.getElementById('${id}').value='${q(k)}';renderVendas()`;
+  const gR=rank(o.gruposFilt,null,o.fGrp?null:k=>setF('vd-grp',k)), cR=rank(o.colsFilt,null,o.fCol?null:k=>setF('vd-col',k)), rR=rank(o.repsFilt,k=>o.nomeRep(k),o.fRep?null:k=>setF('vd-rep',k));
+  const pR=(o.prodsFilt||[]).slice(0,10).map(p=>({l:E(p.ds||p.rz),v:p.vd||0,s:`${E(p.rz)} · ${n0(p.qtv)} pç`}));
+  const clR=(o.clisFilt||[]).slice(0,10).map(c=>({l:E(c.nm||c.cn),v:c.vd||0,s:`${n0(c.qtv)} pç · faturado ${c.vd?Math.round(c.ft/c.vd*100):0}%`,clk:`_vdFichaCli('${q(c.cn)}')`}));
+  const hb=(I,cor)=>I.length?_ui.hbar(I,{fmt,cor}):'<div style="color:#8b8088;font-size:12.5px">Sem dados no filtro</div>';
+  return `<div class="pp-wrap">
+    <div class="pp-grid" style="grid-template-columns:minmax(0,2fr) minmax(280px,1fr)">
+      ${_ui.card('Evolução mensal',`${melhor&&melhor.vd?'melhor mês de pedidos: '+_uiMes(melhor.m)+' ('+fmt(melhor.vd)+')':''}`,S.length?_vdChart(S):'<div style="color:#8b8088">Sem meses</div>')}
+      ${_ui.card('Funil de vendas',ult?'último mês com movimento: '+_uiMes(ult.m):'',fun+`<div style="font-size:11.5px;color:#8b8088;margin-top:10px;line-height:1.5">De cada R$ 100 pedidos, <b>R$ ${Math.round(pf(o.tFt))}</b> já foram faturados, <b>R$ ${Math.round(pf(o.tSd))}</b> estão a faturar e <b>R$ ${Math.round(pf(o.tCn))}</b> foram cancelados.</div>`)}
+    </div>
+    <div class="pp-grid pp-2">
+      ${_ui.card('Grupos',o.fGrp?'filtrado':'clique para filtrar',hb(gR,'#C85E8A'))}
+      ${_ui.card('Coleções',o.fCol?'filtrado':'clique para filtrar',hb(cR,'#7c3aed'))}
+      ${_ui.card('Representantes',o.fRep?'filtrado':'clique para filtrar',hb(rR,'#2f6fdf'))}
+      ${_ui.card('Produtos mais pedidos','top 10 · aba Produtos tem a lista completa',hb(pR,'#d97706'))}
+      ${_ui.card('Maiores clientes','top 10 · clique para abrir a ficha',hb(clR,'#0891b2'))}
+    </div></div>`;
+}
 function renderVendas() {
   if(!(DB.vendas_linhas||[]).length && !((DB.vendas_agr||{}).tots||{}).vd){ const v=_vazioPorAcesso('vendas','Vendas'); if(v){ document.getElementById('content').innerHTML=v; return; } }
   const agr  = DB.vendas_agr||{};
@@ -14099,12 +14140,12 @@ function renderVendas() {
   // ── Recalcular abas e KPIs aplicando TODOS os filtros às linhas cruas ──
   const usaLinhas = Array.isArray(DB.vendas_linhas) && DB.vendas_linhas.length>0;
   let gruposFilt, colsFilt, mesesFilt, repsFilt, prodsFilt, clisFilt, porMesChart;
-  let tVd, tFt, tSd, tCn, tQtv, tQtf, mgMed;
+  let tVd, tFt, tSd, tCn, tQtv, tQtf, mgMed, nCli=null, top10Cli=0;
   if(usaLinhas){
     const _rc = _recalcVendas(DB.vendas_linhas, {fCol,fGrp,fRep,fMes});
     gruposFilt=_rc.G; colsFilt=_rc.C; mesesFilt=_rc.M; repsFilt=_rc.R;
     prodsFilt=_rc.prods; clisFilt=_rc.clis; porMesChart=_rc.Mctx;
-    tVd=_rc.tVd; tFt=_rc.tFt; tSd=_rc.tSd; tCn=_rc.tCn; tQtv=_rc.tQtv; tQtf=_rc.tQtf; mgMed=_rc.mgMed;
+    tVd=_rc.tVd; tFt=_rc.tFt; tSd=_rc.tSd; tCn=_rc.tCn; tQtv=_rc.tQtv; tQtf=_rc.tQtf; mgMed=_rc.mgMed; nCli=_rc.nCli; top10Cli=_rc.top10Cli;
   } else {
     gruposFilt = fGrp ? {[fGrp]: porGrupo[fGrp]||{}} : porGrupo;
     colsFilt   = fCol ? {[fCol]: porCol[fCol]||{}} : porCol;
@@ -14134,33 +14175,17 @@ function renderVendas() {
   const maxMes = Math.max(...mesesOrdem.map(m=>(porMesChart[m]?.vd||0)),1);
 
   document.getElementById('content').innerHTML = `
-    <!-- KPIs dinâmicos -->
-    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:12px">
-      <div class="kpi-card pink" style="padding:12px">
-        <div class="kpi-label" style="font-size:10px">Pedidos</div>
-        <div class="kpi-value" style="font-size:16px">${fmt(tVd)}</div>
-        <div class="kpi-sub">${tQtv.toLocaleString('pt-BR')} peças</div>
-      </div>
-      <div class="kpi-card green" style="padding:12px">
-        <div class="kpi-label" style="font-size:10px">Faturado</div>
-        <div class="kpi-value" style="font-size:16px">${fmt(tFt)}</div>
-        <div class="kpi-sub">${pctFat}% · ${tQtf.toLocaleString('pt-BR')} peças</div>
-      </div>
-      <div class="kpi-card amber" style="padding:12px">
-        <div class="kpi-label" style="font-size:10px">Saldo a Faturar</div>
-        <div class="kpi-value" style="font-size:16px">${fmt(tSd)}</div>
-        <div class="kpi-sub">${(100-parseFloat(pctFat)).toFixed(1)}% pendente</div>
-      </div>
-      <div class="kpi-card" style="border-left:3px solid var(--red);padding:12px">
-        <div class="kpi-label" style="font-size:10px">Cancelamentos</div>
-        <div class="kpi-value" style="font-size:16px;color:var(--red)">${fmt(tCn)}</div>
-        <div class="kpi-sub">${pctCan}% dos pedidos</div>
-      </div>
-      <div class="kpi-card blue" style="padding:12px">
-        <div class="kpi-label" style="font-size:10px">Margem Média</div>
-        <div class="kpi-value" style="font-size:16px">${mgMed||'—'}${mgMed?'%':''}</div>
-        <div class="kpi-sub">markup varejo/atacado</div>
-      </div>
+    <!-- KPIs dinâmicos (v2.14.495: painel profissional) -->
+    ${(_uiCss(),'')}
+    <div class="pp-grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:12px">
+      ${_ui.kpi('Pedidos',fmt(tVd),`${(tQtv||0).toLocaleString('pt-BR')} peças${nCli!=null?' · '+nCli.toLocaleString('pt-BR')+' clientes':''}`,'#C85E8A')}
+      ${_ui.kpi('Faturado',fmt(tFt),`${pctFat}% dos pedidos · ${(tQtf||0).toLocaleString('pt-BR')} peças`,'#16a34a')}
+      ${_ui.kpi('Saldo a faturar',fmt(tSd),`${tVd?(tSd/tVd*100).toFixed(1):'0'}% dos pedidos ainda a faturar`,'#d97706')}
+      ${_ui.kpi('Cancelamentos',fmt(tCn),`${pctCan}% dos pedidos`,'#dc2626')}
+      ${_ui.kpi('Preço médio por peça',tQtv?fmt(tVd/tQtv):'—',`faturado: ${tQtf?fmt(tFt/tQtf):'—'} por peça`,'#2f6fdf')}
+      ${_ui.kpi('Margem média',mgMed?String(mgMed).replace('.',',')+'%':'—','markup varejo/atacado','#7c3aed')}
+      ${nCli!=null?_ui.kpi('Pedido médio por cliente',nCli?fmt(tVd/nCli):'—',`${nCli?(tQtv/nCli).toFixed(1).replace('.',','):'0'} peças por cliente`,'#0891b2'):''}
+      ${nCli!=null&&tVd?_ui.kpi('Concentração',(top10Cli/tVd*100).toFixed(1).replace('.',',')+'%','dos pedidos nos 10 maiores clientes',top10Cli/tVd>0.5?'#dc2626':'#64748b'):''}
     </div>
 
     <!-- FILTROS -->
@@ -14199,21 +14224,7 @@ function renderVendas() {
         </div>
       </div>
       <div style="padding:16px;overflow-x:auto">
-        ${fAba==='resumo'?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
-          <div>
-            <div style="font-weight:700;margin-bottom:12px">Funil de Vendas</div>
-            ${[{lb:'Pedidos',vl:tVd,pct:100,clr:'var(--pink)'},{lb:'Faturado',vl:tFt,pct:tVd?tFt/tVd*100:0,clr:'var(--green)'},{lb:'Saldo',vl:tSd,pct:tVd?tSd/tVd*100:0,clr:'var(--amber)'},{lb:'Cancelado',vl:tCn,pct:tVd?tCn/tVd*100:0,clr:'var(--red)'}]
-              .map(f=>`<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px"><span style="font-weight:600">${f.lb}</span><span>${fmt(f.vl)} (${f.pct.toFixed(1)}%)</span></div><div style="height:9px;background:var(--gray-1);border-radius:5px;overflow:hidden"><div style="height:100%;width:${f.pct}%;background:${f.clr};border-radius:5px"></div></div></div>`).join('')}
-          </div>
-          <div>
-            <div style="font-weight:700;margin-bottom:12px">Gráfico Mensal</div>
-            <div style="display:flex;align-items:flex-end;gap:2px;height:120px;overflow-x:auto;border-bottom:1px solid var(--gray-2)">
-              ${mesesOrdem.map(m=>{const d=porMesChart[m]||{};const[y,mo]=m.split('-');const hV=maxMes?(d.vd||0)/maxMes*110:0;const hF=maxMes?(d.ft||0)/maxMes*110:0;
-                return `<div style="display:flex;flex-direction:column;align-items:center;min-width:36px"><div style="display:flex;align-items:flex-end;gap:1px;height:110px"><div style="width:11px;height:${hV}px;background:var(--pink);border-radius:2px 2px 0 0" title="${m}: ${fmt(d.vd||0)}"></div><div style="width:11px;height:${hF}px;background:var(--green);border-radius:2px 2px 0 0" title="Fat: ${fmt(d.ft||0)}"></div></div><div style="font-size:8px;color:var(--gray-5);margin-top:3px">${MESES_L[mo]||mo}</div></div>`;
-              }).join('')}
-            </div>
-          </div>
-        </div>`
+        ${fAba==='resumo'?_vdResumoHTML({tVd,tFt,tSd,tCn,tQtv,tQtf,mesesOrdem,porMesChart,gruposFilt,colsFilt,repsFilt,prodsFilt,clisFilt,nomeRep,fGrp,fCol,fRep})
 
         :fAba==='compras'?_vdComprasHTML(porMesChart, tVd, tFt, tQtv, tQtf, fCol)
         :fAba==='grupos'?`<table><thead><tr><th>Grupo</th><th style="text-align:right">Pedidos</th><th style="text-align:right">Pç.</th><th style="text-align:right">Faturado</th><th style="text-align:right">Saldo</th><th style="text-align:right">Cancel.</th><th style="text-align:right">Margem</th><th style="text-align:right">% Fat.</th></tr></thead>
@@ -14935,6 +14946,7 @@ function cardRoboAudience(){
           ['<b>🛒 Tiny ERP (erp.tiny.com.br)</b>','acesso automático pela API do Tiny. Uma vez: no Tiny, <b>Configurações › Outras configurações › Token da API</b> → gerar e copiar; no PinkPoa, <b>Configurações › 🛒 Tiny</b> → colar e <b>Gravar</b> (fica criptografado no servidor; o sistema só consulta, nada grava no Tiny). Depois: <b>Contas a Receber › 📑 Relatórios › 🛒 Tiny ERP</b> (ou o botão no cartão das Configurações) → abas <b>Pedidos · Contas a receber · Contas a pagar · Notas fiscais</b>, período e situação → <b>Buscar no Tiny</b>; mostra totais por situação, imprime e baixa planilha (CSV).'],
           ['<b>🔁 Conferência do cartão — Pagar.me × TED × Tiny</b>','<b>Contas a Receber › 💳 Cartão</b> (ou 📑 Relatórios) <b>› 🔁 Conferência</b>. Mês a mês: <b>cartão pago pelo Pagar.me</b> (parcelas com data de pagamento até hoje, líquido) × <b>TED da Pink Poá</b> que entrou no extrato. Como a Pink Poá junta e manda o repasse às vezes no mês seguinte, o que vale é a <b>diferença acumulada</b> (verde = em dia, tolerância 1% ou R$ 5 mil). <b>Buscar no Tiny</b> lê as contas a receber do ano (~1 min) e mostra, por mês, contas, pagas e <b>sem baixa</b>; a lista das contas vencidas em aberto no Tiny sai no fim (e em CSV) para quem cuida do Tiny dar a baixa lá — o PinkPoa só aponta, não grava no Tiny.'],
           ['<b>🛒 Tiny — pedido a pedido, peças vendidas, estoque, XML e DANFE</b>','Em <b>Contas a Receber › 📑 Relatórios</b> (ou nos botões da consulta do Tiny): <b>🔁 Pedido a pedido</b> casa cada pedido do Tiny com o pagamento no Pagar.me pelo código do pedido da loja (OC) e separa: pago e igual · valor diferente · <b>enviado e estornado</b> (devolução/troca não registrada ou perda) · enviado com pagamento pendente · vendido sem Pagar.me (outro meio) · pago sem pedido no Tiny (pode faltar nota); tentativas de cartão recusado e pago de novo são somadas; planilha das divergências. <b>👗 Peças vendidas</b>: período → modelos (código sem o tamanho) por peças, pedidos, valor e tamanhos; a 1ª busca lê pedido por pedido (≈1 s cada) e fica guardada no aparelho; <b>📦 Estoque destas peças</b> traz o saldo atual de cada tamanho vendido. <b>📦 Estoque</b>: o Tiny dá o saldo peça por peça — <b>Buscar no Tiny</b> por código/nome, ou <b>Atualizar tudo</b> (horas; para e continua depois). Na aba <b>Notas fiscais</b>, botão <b>📄 Ver nota</b> mostra a nota na tela (destinatário, itens com NCM/CFOP, valores, impostos, parcelas, chave de acesso e rastreio — nada é baixado; dá para imprimir) e <b>DANFE</b> traz o link do PDF do Tiny. Tudo só consulta.'],
+          ['<b>📊 Vendas › Resumo (painel)</b>','cartões no alto: pedidos (peças e nº de clientes), faturado, saldo a faturar, cancelamentos, preço médio por peça (pedido e faturado), margem média, pedido médio por cliente e <b>concentração</b> (quanto dos pedidos está nos 10 maiores clientes; vermelho acima de 50%). No Resumo: <b>evolução mensal</b> com eixo e valores (pedidos pelo mês do pedido × faturado pelo mês da nota), <b>funil</b> com a leitura “de cada R$ 100 pedidos…”, e rankings de <b>grupos, coleções e representantes</b> (clique filtra a tela), <b>produtos</b> mais pedidos e <b>maiores clientes</b> (clique abre a ficha). Tudo segue os filtros de coleção, grupo, mês e representante.'],
           ['<b>🏦 Conciliação e 💵 Fluxo — passagem e extrato repetido</b>','<b>🏷 tipo</b>: na linha do dia, o lançamento sem documento no ERP (sem par ou conciliado à mão) tem a lista <b>tipo…</b> — aporte de capital, empréstimo a sócio, devolução de empréstimo, empréstimo do sócio, mútuo/transferência com empresa do grupo, retirada/distribuição, pró-labore, pagamento gerencial (sem nota), <b>transferência por engano (devolvida)</b> — a saída e a devolução ficam fora das entradas e saídas, como transferência interna —, outra receita/despesa. Escolher marca como conciliado com esse tipo; dá para trocar ou tirar quando quiser. Ao escolher, o sistema pergunta <b>“Gravar para usar depois?”</b>: com OK, todas as entradas (ou saídas) da <b>mesma contraparte</b> (nome depois de REM:/DES:/REMET./DEST./CC PARA CC) sem documento no ERP passam a ter esse tipo — as que já estão no extrato e as dos próximos extratos (aparece “regra gravada”). Trocar uma linha vale só para ela; tirar o tipo pergunta se apaga a regra. <b>regras</b>: <b>GNRE</b> (ICMS interestadual) e <b>tarifa/IOF</b> sem documento no Qtux ficam conciliadas com o motivo; <b>fatura do cartão</b> casa com os lançamentos do cartão no Qtux de ±3 dias quando eles somam de 80% a 100% da fatura, e a diferença aparece como ⚠ (gasto sem lançamento no Qtux). <b>PIX/TED da própria empresa</b> (de ou para a razão social do cadastro, ex.: R.M. Fashion) = outra conta da mesma titularidade, ainda sem extrato — fica como transferência interna; <b>devolução de PIX</b> anula o PIX enviado do mesmo valor (até 5 dias antes); <b>resgate/vencimento de CDB</b> conta como aplicação/resgate. <b>passagem</b>: entrada e saída do <b>mesmo valor, no mesmo dia e na mesma conta</b>, com a saída para conta da <b>mesma titularidade</b> (ex.: crédito da Rio Negro que segue na hora para outra conta da RMF) — o débito e o crédito se anulam e ficam fora das entradas e saídas, como as transferências entre as próprias contas. <b>Extrato repetido</b>: quando dois arquivos do mesmo banco cobrem o mesmo período, cada lançamento fica uma vez só (vale o arquivo com mais lançamentos); a importação nova substitui o período da conta também quando o extrato não traz agência/conta.'],
           ['<b>🏦 Conciliação › 📅 Dia a dia — processo diário</b>','fontes: <b>Contas a Receber = baixas do Audience</b> · <b>Contas a Pagar = pagamentos do Qtux</b> (data de pagamento). <b>1)</b> ▶ Próximo dia pendente abre o primeiro dia não fechado. <b>2)</b> Cada entrada/saída do extrato: ✅ par automático (1 documento) ou 🧩 lote automático — <b>cobrança é D+1</b>: a liquidação de cobrança creditada no dia D = baixas do Audience do dia útil anterior, menos as que já entraram de outro jeito (PIX/depósito); PAGFOR = vários pagamentos do Qtux (mesmo dia, depois ±2 e ±4 dias); e o contrário — <b>vários lançamentos do banco = 1 lançamento do ERP</b> (ex.: as GNREs do dia = 1 lançamento de ST no Qtux com o total do dia; tarifas do dia = 1 lançamento de tarifa); sem par → <b>🔗 Conciliar</b> (escolher 1 documento, ou marcar conciliado sem documento: tarifa, transferência, acerto) ou <b>🧩 Juntar vários</b> (marca os documentos e mostra se a soma bate). <b>3)</b> O que está no ERP e não apareceu no extrato: concilie pelo lançamento do banco ou marque <b>☑ Fora do banco</b> com o motivo (dinheiro, cartão, outra conta, compensação). <b>4)</b> Sem pendências → <b>🔒 Fechar o dia</b> (fica gravado quem e quando; dá para reabrir). Tudo fica gravado no servidor e volta sozinho quando o extrato é importado de novo. Nada é alterado no Audience nem no Qtux.'],
           ['<b>🏦 Banco › 📄 Extratos</b>','lançamentos por período/conta, Excel e <b>💾 Salvar na Conciliação</b>: grava o extrato em Conciliação › Extrato do banco <b>com o saldo após cada lançamento</b> (saldo diário do FinPro) — alimenta o Saldo no fim, o saldo dia a dia e o saldo dos bancos no fluxo; o mesmo período da mesma conta é substituído, sem duplicar. Atalhos de período (este mês, mês anterior, 30/90 dias, este ano); data final antes da inicial é trocada sozinha; até ~1 ano por consulta'],
@@ -15114,7 +15126,7 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.494","2026-12-06 00:20","🛒 Tiny › notas: 📄 Ver nota — leitura da NF na tela (itens, valores, impostos, parcelas, chave) no lugar de baixar o XML"],["2.14.493","2026-12-06 00:05","🛒 Tiny › notas: DANFE busca o link e mostra “Abrir DANFE ↗” (sem janela em branco)"],["2.14.492","2026-12-05 23:45","🛒 Tiny: pedido a pedido × Pagar.me, peças vendidas (modelos e tamanhos, com estoque), estoque por código e XML/DANFE das notas"],["2.14.491","2026-12-05 23:00","🔁 Conferência do cartão: Pagar.me pago × TED da Pink Poá (acumulado) × contas do Tiny, com a lista das contas sem baixa no Tiny"],["2.14.490","2026-12-05 22:25","🛒 Tiny: situação das notas fiscais pelo nome (Emitida, Cancelada, Autorizada…) em vez do código"],["2.14.489","2026-12-05 14:30","🛒 Tiny ERP pela API: token em Configurações (criptografado no servidor) e consulta de pedidos, contas a receber/pagar e notas (Contas a Receber › Relatórios)"],["2.14.488","2026-12-06 12:40","💳 Contas a Receber: parcela do cartão (Pagar.me) com data de pagamento passada = paga pelo Pagar.me (chega por TED da Pink Poá); deixa de contar como vencida"],["2.14.487","2026-12-06 12:00","💳 Contas a Receber: cartão (Pagar.me) separado da carteira de clientes no painel e na tabela (filtro Origem); valores dos cartões sem cortar"],["2.14.486","2026-12-06 11:30","💳 Contas a Receber: painel com carteira, aging, inadimplência, prazos e médias (concedido, PMR, atraso, % em dia), vencimentos à frente, maiores devedores, por representante e recebido mês a mês; tabela abre em A receber, com emissão, dias, saldo e total; relatórios e cartão em menus"],["2.14.485","2026-12-06 10:40","🤝 Representantes › ficha do representante: botão 🖨 Imprimir (A4, salva em PDF)"],["2.14.484","2026-12-06 10:20","👥 Ficha do cliente › Imprimir: página em uma coluna (itens, notas e títulos um abaixo do outro) e cabeçalho com nome e data"],["2.14.483","2026-12-06 10:00","👥 Clientes › ficha do cliente: botão 🖨 Imprimir (A4, listas inteiras, salva em PDF)"],["2.14.482","2026-12-05 20:30","💰 Comissões com layout profissional: cabeçalho do período com situação (pendentes, fechadas, pagas), ações principais à vista e as demais em ⋯ Mais ações, filtros numa linha, chaves de cálculo (devoluções, abatimentos, cancelamentos), indicadores na ordem base → bruta → abatimentos → devoluções → a pagar e tabela no padrão dos painéis"],
+const ALTERACOES=[["2.14.495","2026-12-06 00:40","📊 Vendas: painel profissional — 8 indicadores (preço médio, pedido por cliente, concentração), gráfico mensal com eixo, funil explicado e rankings clicáveis"],["2.14.494","2026-12-06 00:20","🛒 Tiny › notas: 📄 Ver nota — leitura da NF na tela (itens, valores, impostos, parcelas, chave) no lugar de baixar o XML"],["2.14.493","2026-12-06 00:05","🛒 Tiny › notas: DANFE busca o link e mostra “Abrir DANFE ↗” (sem janela em branco)"],["2.14.492","2026-12-05 23:45","🛒 Tiny: pedido a pedido × Pagar.me, peças vendidas (modelos e tamanhos, com estoque), estoque por código e XML/DANFE das notas"],["2.14.491","2026-12-05 23:00","🔁 Conferência do cartão: Pagar.me pago × TED da Pink Poá (acumulado) × contas do Tiny, com a lista das contas sem baixa no Tiny"],["2.14.490","2026-12-05 22:25","🛒 Tiny: situação das notas fiscais pelo nome (Emitida, Cancelada, Autorizada…) em vez do código"],["2.14.489","2026-12-05 14:30","🛒 Tiny ERP pela API: token em Configurações (criptografado no servidor) e consulta de pedidos, contas a receber/pagar e notas (Contas a Receber › Relatórios)"],["2.14.488","2026-12-06 12:40","💳 Contas a Receber: parcela do cartão (Pagar.me) com data de pagamento passada = paga pelo Pagar.me (chega por TED da Pink Poá); deixa de contar como vencida"],["2.14.487","2026-12-06 12:00","💳 Contas a Receber: cartão (Pagar.me) separado da carteira de clientes no painel e na tabela (filtro Origem); valores dos cartões sem cortar"],["2.14.486","2026-12-06 11:30","💳 Contas a Receber: painel com carteira, aging, inadimplência, prazos e médias (concedido, PMR, atraso, % em dia), vencimentos à frente, maiores devedores, por representante e recebido mês a mês; tabela abre em A receber, com emissão, dias, saldo e total; relatórios e cartão em menus"],["2.14.485","2026-12-06 10:40","🤝 Representantes › ficha do representante: botão 🖨 Imprimir (A4, salva em PDF)"],["2.14.484","2026-12-06 10:20","👥 Ficha do cliente › Imprimir: página em uma coluna (itens, notas e títulos um abaixo do outro) e cabeçalho com nome e data"],["2.14.483","2026-12-06 10:00","👥 Clientes › ficha do cliente: botão 🖨 Imprimir (A4, listas inteiras, salva em PDF)"],["2.14.482","2026-12-05 20:30","💰 Comissões com layout profissional: cabeçalho do período com situação (pendentes, fechadas, pagas), ações principais à vista e as demais em ⋯ Mais ações, filtros numa linha, chaves de cálculo (devoluções, abatimentos, cancelamentos), indicadores na ordem base → bruta → abatimentos → devoluções → a pagar e tabela no padrão dos painéis"],
   ["2.14.481","2026-12-05 19:30","🔗 Representantes x Clientes: a ficha do representante mostra a carteira completa (situação, 12 meses, última compra, vencido e aviso quando outro rep fez a última venda) com botões 📋 Lista e 🗺 Mapa; no mapa de clientes, cor por representante com legenda que filtra; nome do rep clicável na lista de clientes; carteira e positivação usam o mesmo vínculo (cadastro › última venda) · 👗 Representantes › Por coleção: vendido, faturado, a faturar, cancelado, peças, clientes, novos e retenção entre coleções por representante, ranking, participação e evolução das últimas coleções; a ficha do rep mostra o vendido por coleção"],
   ["2.14.480","2026-12-05 19:00","👥 Clientes › 🗺 Mapa do Brasil: um ponto por cidade (tamanho pelo nº de clientes ou faturado, cor pela situação), clique mostra os clientes com endereço, ficha, 📍 Google Maps e 📷 fotos da loja; os mesmos botões na ficha do cliente"],
   ["2.14.479","2026-12-05 18:00","👗 Produtos › Análise comercial: faturado 12m x anterior, peças, preço médio, markup, cancelamento, carteira, estoque, cobertura, parados, curva ABC, por grupo e por coleção, painel ordenável e Excel"],
