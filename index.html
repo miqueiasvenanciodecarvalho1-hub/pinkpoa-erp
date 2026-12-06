@@ -567,7 +567,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.488</span>
+      ">v2.14.489</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -1887,7 +1887,7 @@ async function _conviteSalvar(){
 // ── v214: CONFIGURAÇÕES (só administrador) — servidor no Render: situação e opção de plano pago ──
 const _CFG_PLANO='pinkpoa_cfg_render_plano';   // 'gratis' | 'pago' (escolha do admin; vai na cópia como preferência)
 async function renderConfiguracoes(){
-  const c=document.getElementById('content'); setTimeout(_fpCfgCarregar, 60); setTimeout(_fpLogCarregar, 120); setTimeout(_pmApiCfgCarregar, 90);
+  const c=document.getElementById('content'); setTimeout(_fpCfgCarregar, 60); setTimeout(_fpLogCarregar, 120); setTimeout(_pmApiCfgCarregar, 90); setTimeout(_tyCfgCarregar, 110);
   const plano=(()=>{ try{ return localStorage.getItem(_CFG_PLANO)||'gratis'; }catch(e){ return 'gratis'; } })();
   c.innerHTML=`<div style="text-transform:none;display:flex;flex-direction:column;gap:14px">
     <div class="card" style="padding:18px;border:2px solid var(--pink)">
@@ -1899,6 +1899,11 @@ async function renderConfiguracoes(){
       <h2 style="margin:0 0 4px">💳 Pagar.me (Stone) — chave da API</h2>
       <div style="font-size:12px;color:var(--gray-5);margin-bottom:10px">No painel do Pagar.me: <b>Configurações › Chaves</b> → copie a <b>chave de API</b> (painel company.pagar.me: começa com <b>ak_live_</b>; API nova: <b>sk_</b>. A de criptografia ek_ e a pública pk_ não servem). Ela fica no servidor, <b>criptografada</b>; o sistema só <b>consulta</b> (recebíveis do cartão, pedidos, saldo) — não cobra, não estorna, não transfere. Em <b>IPs permitidos</b> deixe <b>vazio</b> (o servidor não tem IP fixo).</div>
       <div id="cfg-pm" style="font-size:13px">Consultando…</div>
+    </div>
+    <div class="card" style="padding:18px;border:2px solid #2f6fdf">
+      <h2 style="margin:0 0 4px">🛒 Tiny ERP — token da API</h2>
+      <div style="font-size:12px;color:var(--gray-5);margin-bottom:10px">No Tiny (erp.tiny.com.br): <b>Configurações › Outras configurações › Token da API</b> (ou <b>Extensões › API</b>) → <b>gerar token</b> e copiar. Cole aqui: ele fica <b>criptografado no servidor</b>, o sistema só <b>consulta</b> (pedidos, contas a receber e a pagar, notas) — nada é gravado no Tiny.</div>
+      <div id="cfg-ty" style="font-size:13px">Consultando…</div>
     </div>
     <div class="card" style="padding:18px">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">📡 Conexões com a API (FinPro)</h2>
@@ -6786,7 +6791,7 @@ function renderRecebiveis() {
           <h2 style="margin:0">Títulos a receber</h2>
           <span style="font-size:12px;color:var(--gray-5)">${total.toLocaleString('pt-BR')} parcela(s) · saldo <b>${fmt(tSaldo)}</b>${fSit==='quitado'||!fSit?' · valor '+fmt(tValor):''}</span>
           <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
-            ${_menu('📑 Relatórios',[['💰 Recebidos por dia','modalRecebidosDia()'],['📊 Posição de fechamento','modalPosReceber()'],['📈 Evolução da carteira','modalEvolCarteira()','Carteira do mês anterior + faturamento − recebido + saldo bancário'],['📊 Índices de liquidez','modalLiquidez()','Balanço gerencial (ativo × passivo) e índices de liquidez do mês'],['🔎 Cobrança (API do banco)','modalCobrancaApi()','Boletos emitidos aos clientes, pela API do banco']])}
+            ${_menu('📑 Relatórios',[['💰 Recebidos por dia','modalRecebidosDia()'],['📊 Posição de fechamento','modalPosReceber()'],['📈 Evolução da carteira','modalEvolCarteira()','Carteira do mês anterior + faturamento − recebido + saldo bancário'],['📊 Índices de liquidez','modalLiquidez()','Balanço gerencial (ativo × passivo) e índices de liquidez do mês'],['🔎 Cobrança (API do banco)','modalCobrancaApi()','Boletos emitidos aos clientes, pela API do banco'],['🛒 Tiny ERP','modalTiny()','Pedidos, contas a receber e a pagar e notas do Tiny (token em Configurações)']])}
             ${_menu('💳 Cartão',[['💳 Importar arquivo do cartão','importarPagarme()'],['⬇ Buscar cartão pela API','pmApiBuscar()','Parcelas do cartão direto do Pagar.me (chave em Configurações › Pagar.me)']])}
           </div>
         </div>
@@ -10747,6 +10752,96 @@ async function _pmApiCfgGravar(){
   try{ await _nvFetch('/pagarme/config',{method:'POST',body:{chave:k}}); i.value=''; window._pmApi=true; toast('Chave do Pagar.me gravada ✅'); _pmApiCfgCarregar(); }
   catch(e){ m.style.color='var(--red)'; m.textContent='❌ '+e.message; }
 }
+// v2.14.489: 🛒 TINY ERP pela API v2 (servidor guarda o token criptografado; só consulta)
+async function _tyCfgCarregar(){
+  const el=document.getElementById('cfg-ty'); if(!el) return;
+  if(!_ehAdmin()){ el.innerHTML='Só o administrador grava o token.'; return; }
+  let j; try{ j=await _nvFetch('/tiny/config'); }catch(e){ el.innerHTML='<span style="color:var(--red)">'+_nvEsc(/rota|404|Cannot GET|não encontrada/i.test(e.message)?'O servidor ainda está atualizando — tente de novo em 2 minutos.':e.message)+'</span>'; return; }
+  window._tyApi=!!j.configurado && !j.erro;
+  const t=j.teste||{};
+  el.innerHTML=`${j.configurado?`<div style="padding:8px 12px;border-radius:8px;background:${j.erro?'#fff5f5':'#eafaf0'};border:1px solid ${j.erro?'#f5c2c7':'#b7e1c4'};margin-bottom:10px">
+      ${j.erro?'❌ <b>Token gravado, mas o Tiny recusou:</b> '+_nvEsc(j.erro):'✅ <b>Conectado ao Tiny</b>'+(t.empresa?' — '+_nvEsc(t.empresa)+(t.cnpj?' ('+_nvEsc(t.cnpj)+')':''):'')} · token <b>${_nvEsc(j.final)}</b>${j.por?` · gravado por ${_nvEsc(j.por)}${j.atualizado_em?' em '+new Date(j.atualizado_em).toLocaleString('pt-BR'):''}`:''}
+      ${j.erro?'':`<div style="margin-top:8px"><button class="btn btn-primary btn-sm" onclick="modalTiny()">🛒 Consultar o Tiny</button> <span style="font-size:11.5px;color:var(--gray-5)">pedidos, contas a receber e a pagar, notas fiscais</span></div>`}</div>`
+    :'<div style="padding:8px 12px;border-radius:8px;background:#fff8ec;border:1px solid #f0c27b;margin-bottom:10px">⚠ Nenhum token gravado.</div>'}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="cfg-ty-ch" type="password" class="form-control" placeholder="Cole o token da API do Tiny" style="max-width:420px" autocomplete="off">
+      <button class="btn btn-primary" onclick="_tyCfgGravar()">💾 ${j.configurado?'Trocar o token':'Gravar no sistema'}</button><span id="cfg-ty-msg" style="font-size:12px"></span></div>`;
+}
+async function _tyCfgGravar(){
+  const i=document.getElementById('cfg-ty-ch'), m=document.getElementById('cfg-ty-msg'), k=String(i&&i.value||'').trim();
+  if(!/^[A-Za-z0-9]{20,}$/.test(k)){ m.style.color='var(--red)'; m.textContent='O token é uma sequência de letras e números — copie inteiro'; return; }
+  m.style.color='var(--gray-5)'; m.textContent='Testando no Tiny e gravando…';
+  try{ await _nvFetch('/tiny/config',{method:'POST',body:{chave:k}}); i.value=''; window._tyApi=true; toast('Token do Tiny gravado ✅'); _tyCfgCarregar(); }
+  catch(e){ m.style.color='var(--red)'; m.textContent='❌ '+e.message; }
+}
+async function _tyGet(rota, params){
+  const q=new URLSearchParams(Object.assign({rota}, params||{})); return _nvFetch('/tiny/api?'+q.toString());
+}
+// o que cada consulta traz: rota, lista, item, filtros de data (Tiny usa dd/mm/aaaa) e colunas
+const TY_CONS={
+  pedidos:{nome:'🧾 Pedidos de venda', rota:'pedidos.pesquisa', lista:'pedidos', item:'pedido', di:'dataInicial', df:'dataFinal',
+    sit:[['','Todas'],['aberto','Em aberto'],['aprovado','Aprovado'],['preparando_envio','Preparando envio'],['faturado','Faturado'],['enviado','Enviado'],['entregue','Entregue'],['cancelado','Cancelado']], sitP:'situacao',
+    col:[['numero','Nº'],['numero_ecommerce','Nº loja'],['data_pedido','Data'],['nome','Cliente'],['situacao','Situação'],['valor','Valor',1]]},
+  receber:{nome:'💰 Contas a receber', rota:'contas.receber.pesquisa', lista:'contas', item:'conta', di:'data_ini_vencimento', df:'data_fim_vencimento',
+    sit:[['','Todas'],['aberto','Em aberto'],['pago','Pagas'],['parcial','Parcial'],['cancelada','Cancelada']], sitP:'situacao',
+    col:[['numero_doc','Documento'],['data_emissao','Emissão'],['data_vencimento','Vencimento'],['nome_cliente','Cliente'],['historico','Histórico'],['situacao','Situação'],['valor','Valor',1],['saldo','Saldo',1]]},
+  pagar:{nome:'💸 Contas a pagar', rota:'contas.pagar.pesquisa', lista:'contas', item:'conta', di:'data_ini_vencimento', df:'data_fim_vencimento',
+    sit:[['','Todas'],['aberto','Em aberto'],['pago','Pagas'],['parcial','Parcial'],['cancelada','Cancelada']], sitP:'situacao',
+    col:[['numero_doc','Documento'],['data_emissao','Emissão'],['data_vencimento','Vencimento'],['nome_fornecedor','Fornecedor'],['historico','Histórico'],['situacao','Situação'],['valor','Valor',1],['saldo','Saldo',1]]},
+  notas:{nome:'📄 Notas fiscais', rota:'notas.fiscais.pesquisa', lista:'notas_fiscais', item:'nota_fiscal', di:'dataInicial', df:'dataFinal',
+    sit:[['S','Saída'],['E','Entrada']], sitP:'tipoNota',
+    col:[['numero','Nº'],['serie','Série'],['data_emissao','Emissão'],['nome','Destinatário/emitente'],['situacao','Situação'],['valor','Valor',1]]}
+};
+function modalTiny(tipo){
+  tipo=tipo||window._tyTipo||'pedidos'; window._tyTipo=tipo;
+  const hj=new Date(), ini=new Date(hj.getFullYear(),hj.getMonth(),1), iso=d=>d.toISOString().slice(0,10);
+  const C=TY_CONS[tipo], sv=window._tyFiltro||{};
+  const de=sv.de||iso(ini), ate=sv.ate||iso(new Date(hj.getFullYear(),hj.getMonth()+1,0));
+  const sitV=C.sit.some(o=>o[0]===sv.sit)?sv.sit:C.sit[0][0];
+  const abas=Object.entries(TY_CONS).map(([k,c])=>`<button class="btn btn-sm ${k===tipo?'btn-primary':'btn-secondary'}" onclick="window._tyLinhas=null;modalTiny('${k}')">${c.nome}</button>`).join(' ');
+  openModal('🛒 Tiny ERP — consulta',`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${abas}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px">
+      <label style="font-size:12px">${tipo==='receber'||tipo==='pagar'?'Vencimento de':'De'}<br><input type="date" id="ty-de" class="form-control" value="${de}"></label>
+      <label style="font-size:12px">até<br><input type="date" id="ty-ate" class="form-control" value="${ate}"></label>
+      <label style="font-size:12px">${tipo==='notas'?'Tipo':'Situação'}<br><select id="ty-sit" class="form-control">${C.sit.map(([v,t])=>`<option value="${v}" ${sitV===v?'selected':''}>${t}</option>`).join('')}</select></label>
+      <button class="btn btn-primary" onclick="_tyBuscar()">🔎 Buscar no Tiny</button>
+      <span id="ty-msg" style="font-size:12px;color:var(--gray-5)"></span>
+    </div>
+    <div id="ty-res" style="max-height:60vh;overflow:auto">${window._tyLinhas&&window._tyLinhas.tipo===tipo?_tyTabela():'<div style="color:var(--gray-5);font-size:13px">Escolha o período e clique em <b>Buscar no Tiny</b>.</div>'}</div>`,
+    `<button class="btn btn-secondary" onclick="_tyCsv()">⬇ Planilha (CSV)</button><button class="btn btn-secondary" onclick="_imprimirModal('Tiny ERP')">🖨 Imprimir</button><button class="btn btn-secondary" onclick="closeModal()">Fechar</button>`,'lg');
+}
+const _tyBr=d=>{ const x=String(d||'').split('-'); return x.length===3?x[2]+'/'+x[1]+'/'+x[0]:''; };
+const _tyNum=v=>{ if(typeof v==='number') return v; const t=String(v==null?'':v).trim(); if(!t) return 0; return Number(/,\d{1,2}$/.test(t)?t.replace(/\./g,'').replace(',','.'):t)||0; };
+async function _tyBuscar(){
+  const tipo=window._tyTipo||'pedidos', C=TY_CONS[tipo], msg=document.getElementById('ty-msg');
+  const de=document.getElementById('ty-de').value, ate=document.getElementById('ty-ate').value, sit=document.getElementById('ty-sit').value;
+  window._tyFiltro={de,ate,sit};
+  const P={}; if(de) P[C.di]=_tyBr(de); if(ate) P[C.df]=_tyBr(ate); if(sit) P[C.sitP]=sit;
+  const L=[]; let pg=1, tot=1;
+  try{
+    do{ msg.textContent='Buscando no Tiny… página '+pg+(tot>1?' de '+tot:'');
+      const j=await _tyGet(C.rota, Object.assign({pagina:pg},P));
+      tot=Number(j.numero_paginas)||0; (j[C.lista]||[]).forEach(x=>L.push(x&&x[C.item]?x[C.item]:x)); pg++;
+    } while(pg<=tot && pg<=100);
+  }catch(e){ msg.innerHTML='<span style="color:var(--red)">❌ '+_nvEsc(e.message)+'</span>'; return; }
+  window._tyLinhas={tipo,L,em:new Date()}; msg.textContent=L.length+' registro(s)'+(tot>100?' — mostrando as 100 primeiras páginas':'');
+  document.getElementById('ty-res').innerHTML=_tyTabela();
+}
+function _tyTabela(){
+  const {tipo,L}=window._tyLinhas, C=TY_CONS[tipo], E=_nvEsc;
+  if(!L.length) return '<div style="color:var(--gray-5);font-size:13px">Nada encontrado no período.</div>';
+  const tot={}; C.col.forEach(([k,,n])=>{ if(n) tot[k]=L.reduce((a,x)=>a+_tyNum(x[k]),0); });
+  const porSit={}; L.forEach(x=>{ const k=x.situacao||'—'; porSit[k]=porSit[k]||{n:0,v:0}; porSit[k].n++; porSit[k].v+=_tyNum(x.valor); });
+  return `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:12px">${Object.entries(porSit).sort((a,b)=>b[1].v-a[1].v).map(([k,o])=>`<span style="background:#f3f4f6;padding:4px 10px;border-radius:12px"><b>${E(k)}</b> · ${o.n} · ${fmt(o.v)}</span>`).join('')}</div>
+  <table class="table tb-cartao" style="font-size:12px"><thead><tr>${C.col.map(([,t,n])=>`<th${n?' style="text-align:right"':''}>${t}</th>`).join('')}</tr></thead>
+  <tbody>${L.map(x=>`<tr>${C.col.map(([k,,n])=>`<td${n?' style="text-align:right;white-space:nowrap"':''}>${n?fmt(_tyNum(x[k])):E(String(x[k]==null?'':x[k]))}</td>`).join('')}</tr>`).join('')}</tbody>
+  <tfoot><tr style="font-weight:700">${C.col.map(([k,,n],i)=>`<td${n?' style="text-align:right;white-space:nowrap"':''}>${n?fmt(tot[k]):(i===0?L.length+' registro(s)':'')}</td>`).join('')}</tr></tfoot></table>`;
+}
+function _tyCsv(){
+  const R=window._tyLinhas; if(!R||!R.L.length){ toast('Busque primeiro'); return; }
+  const C=TY_CONS[R.tipo], q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const csv=[C.col.map(c=>q(c[1])).join(';')].concat(R.L.map(x=>C.col.map(([k,,n])=>n?String(_tyNum(x[k]).toFixed(2)).replace('.',','):q(x[k])).join(';'))).join('\r\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'})); a.download='tiny-'+R.tipo+'.csv'; a.click();
+}
 async function _pmApiGet(rota, params){
   const q=new URLSearchParams(Object.assign({rota}, params||{})); return _nvFetch('/pagarme/api?'+q.toString());
 }
@@ -14570,6 +14665,7 @@ function cardRoboAudience(){
           ['<b>💳 Contas a Receber — painel</b>','no topo: <b>carteira a receber</b>, <b>a vencer</b> (vence em média em N dias), <b>vencido</b> (% da carteira e atraso médio), <b>inadimplência</b> acima de 30 e de 90 dias, <b>recebido no mês</b> × média de 12 meses, <b>prazo médio concedido</b> (emissão → vencimento), <b>prazo médio de recebimento</b> (emissão → pagamento), <b>atraso médio no pagamento</b> e % pago em dia, <b>ticket médio</b> da parcela — médias ponderadas pelo valor, 12 meses. Gráficos: <b>aging</b> por faixa (clique filtra a tabela), <b>vencimentos à frente</b> (6 meses), <b>maiores devedores</b> (clique abre a ficha), <b>por representante</b> (clique filtra) e <b>recebido mês a mês</b> × ano anterior. Segue representante e filial; mês/ano mudam a data-posição. "Ocultar painel" guarda a escolha. A tabela abre em <b>A receber</b> (aberto + vencido, por vencimento), com emissão, prazo/atraso em dias, valor e saldo, total no rodapé e o nome do cliente abrindo a ficha; relatórios e cartão ficam nos menus 📑 e 💳. As <b>parcelas do cartão (Pagar.me)</b> ficam fora da carteira, do aging e dos devedores (o Pagar.me não manda a baixa, então as já vencidas apareceriam como atraso): têm cartão próprio no painel e a <b>Origem</b> na tabela (Duplicatas e boletos · Cartão · Todas). Parcela do cartão com a data de pagamento já passada conta como <b>paga pelo Pagar.me</b> (o dinheiro chega por <b>TED da Pink Poá</b> — de jan a out/2026 os TED somaram 99,7% das parcelas); estorno/chargeback continua em aberto.'],
           ['<b>🤝 Representantes › ficha do representante</b>','botão <b>🖨 Imprimir</b> no rodapé: faturamento, clientes, retenção, positivação, vencido, gráfico mês a mês e as listas em página A4 (salva em PDF), do mesmo jeito da ficha do cliente.'],
           ['<b>👥 Clientes › ficha do cliente</b>','botão <b>🖨 Imprimir</b> no rodapé: abre a ficha numa página própria, sem rolagens (itens mais comprados, notas e títulos em aberto saem inteiros), com o nome do cliente e a data, e já chama a impressão — dá para salvar em PDF.'],
+          ['<b>🛒 Tiny ERP (erp.tiny.com.br)</b>','acesso automático pela API do Tiny. Uma vez: no Tiny, <b>Configurações › Outras configurações › Token da API</b> → gerar e copiar; no PinkPoa, <b>Configurações › 🛒 Tiny</b> → colar e <b>Gravar</b> (fica criptografado no servidor; o sistema só consulta, nada grava no Tiny). Depois: <b>Contas a Receber › 📑 Relatórios › 🛒 Tiny ERP</b> (ou o botão no cartão das Configurações) → abas <b>Pedidos · Contas a receber · Contas a pagar · Notas fiscais</b>, período e situação → <b>Buscar no Tiny</b>; mostra totais por situação, imprime e baixa planilha (CSV).'],
           ['<b>🏦 Conciliação e 💵 Fluxo — passagem e extrato repetido</b>','<b>🏷 tipo</b>: na linha do dia, o lançamento sem documento no ERP (sem par ou conciliado à mão) tem a lista <b>tipo…</b> — aporte de capital, empréstimo a sócio, devolução de empréstimo, empréstimo do sócio, mútuo/transferência com empresa do grupo, retirada/distribuição, pró-labore, pagamento gerencial (sem nota), <b>transferência por engano (devolvida)</b> — a saída e a devolução ficam fora das entradas e saídas, como transferência interna —, outra receita/despesa. Escolher marca como conciliado com esse tipo; dá para trocar ou tirar quando quiser. Ao escolher, o sistema pergunta <b>“Gravar para usar depois?”</b>: com OK, todas as entradas (ou saídas) da <b>mesma contraparte</b> (nome depois de REM:/DES:/REMET./DEST./CC PARA CC) sem documento no ERP passam a ter esse tipo — as que já estão no extrato e as dos próximos extratos (aparece “regra gravada”). Trocar uma linha vale só para ela; tirar o tipo pergunta se apaga a regra. <b>regras</b>: <b>GNRE</b> (ICMS interestadual) e <b>tarifa/IOF</b> sem documento no Qtux ficam conciliadas com o motivo; <b>fatura do cartão</b> casa com os lançamentos do cartão no Qtux de ±3 dias quando eles somam de 80% a 100% da fatura, e a diferença aparece como ⚠ (gasto sem lançamento no Qtux). <b>PIX/TED da própria empresa</b> (de ou para a razão social do cadastro, ex.: R.M. Fashion) = outra conta da mesma titularidade, ainda sem extrato — fica como transferência interna; <b>devolução de PIX</b> anula o PIX enviado do mesmo valor (até 5 dias antes); <b>resgate/vencimento de CDB</b> conta como aplicação/resgate. <b>passagem</b>: entrada e saída do <b>mesmo valor, no mesmo dia e na mesma conta</b>, com a saída para conta da <b>mesma titularidade</b> (ex.: crédito da Rio Negro que segue na hora para outra conta da RMF) — o débito e o crédito se anulam e ficam fora das entradas e saídas, como as transferências entre as próprias contas. <b>Extrato repetido</b>: quando dois arquivos do mesmo banco cobrem o mesmo período, cada lançamento fica uma vez só (vale o arquivo com mais lançamentos); a importação nova substitui o período da conta também quando o extrato não traz agência/conta.'],
           ['<b>🏦 Conciliação › 📅 Dia a dia — processo diário</b>','fontes: <b>Contas a Receber = baixas do Audience</b> · <b>Contas a Pagar = pagamentos do Qtux</b> (data de pagamento). <b>1)</b> ▶ Próximo dia pendente abre o primeiro dia não fechado. <b>2)</b> Cada entrada/saída do extrato: ✅ par automático (1 documento) ou 🧩 lote automático — <b>cobrança é D+1</b>: a liquidação de cobrança creditada no dia D = baixas do Audience do dia útil anterior, menos as que já entraram de outro jeito (PIX/depósito); PAGFOR = vários pagamentos do Qtux (mesmo dia, depois ±2 e ±4 dias); e o contrário — <b>vários lançamentos do banco = 1 lançamento do ERP</b> (ex.: as GNREs do dia = 1 lançamento de ST no Qtux com o total do dia; tarifas do dia = 1 lançamento de tarifa); sem par → <b>🔗 Conciliar</b> (escolher 1 documento, ou marcar conciliado sem documento: tarifa, transferência, acerto) ou <b>🧩 Juntar vários</b> (marca os documentos e mostra se a soma bate). <b>3)</b> O que está no ERP e não apareceu no extrato: concilie pelo lançamento do banco ou marque <b>☑ Fora do banco</b> com o motivo (dinheiro, cartão, outra conta, compensação). <b>4)</b> Sem pendências → <b>🔒 Fechar o dia</b> (fica gravado quem e quando; dá para reabrir). Tudo fica gravado no servidor e volta sozinho quando o extrato é importado de novo. Nada é alterado no Audience nem no Qtux.'],
           ['<b>🏦 Banco › 📄 Extratos</b>','lançamentos por período/conta, Excel e <b>💾 Salvar na Conciliação</b>: grava o extrato em Conciliação › Extrato do banco <b>com o saldo após cada lançamento</b> (saldo diário do FinPro) — alimenta o Saldo no fim, o saldo dia a dia e o saldo dos bancos no fluxo; o mesmo período da mesma conta é substituído, sem duplicar. Atalhos de período (este mês, mês anterior, 30/90 dias, este ano); data final antes da inicial é trocada sozinha; até ~1 ano por consulta'],
@@ -14749,7 +14845,7 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.488","2026-12-06 12:40","💳 Contas a Receber: parcela do cartão (Pagar.me) com data de pagamento passada = paga pelo Pagar.me (chega por TED da Pink Poá); deixa de contar como vencida"],["2.14.487","2026-12-06 12:00","💳 Contas a Receber: cartão (Pagar.me) separado da carteira de clientes no painel e na tabela (filtro Origem); valores dos cartões sem cortar"],["2.14.486","2026-12-06 11:30","💳 Contas a Receber: painel com carteira, aging, inadimplência, prazos e médias (concedido, PMR, atraso, % em dia), vencimentos à frente, maiores devedores, por representante e recebido mês a mês; tabela abre em A receber, com emissão, dias, saldo e total; relatórios e cartão em menus"],["2.14.485","2026-12-06 10:40","🤝 Representantes › ficha do representante: botão 🖨 Imprimir (A4, salva em PDF)"],["2.14.484","2026-12-06 10:20","👥 Ficha do cliente › Imprimir: página em uma coluna (itens, notas e títulos um abaixo do outro) e cabeçalho com nome e data"],["2.14.483","2026-12-06 10:00","👥 Clientes › ficha do cliente: botão 🖨 Imprimir (A4, listas inteiras, salva em PDF)"],["2.14.482","2026-12-05 20:30","💰 Comissões com layout profissional: cabeçalho do período com situação (pendentes, fechadas, pagas), ações principais à vista e as demais em ⋯ Mais ações, filtros numa linha, chaves de cálculo (devoluções, abatimentos, cancelamentos), indicadores na ordem base → bruta → abatimentos → devoluções → a pagar e tabela no padrão dos painéis"],
+const ALTERACOES=[["2.14.489","2026-12-05 14:30","🛒 Tiny ERP pela API: token em Configurações (criptografado no servidor) e consulta de pedidos, contas a receber/pagar e notas (Contas a Receber › Relatórios)"],["2.14.488","2026-12-06 12:40","💳 Contas a Receber: parcela do cartão (Pagar.me) com data de pagamento passada = paga pelo Pagar.me (chega por TED da Pink Poá); deixa de contar como vencida"],["2.14.487","2026-12-06 12:00","💳 Contas a Receber: cartão (Pagar.me) separado da carteira de clientes no painel e na tabela (filtro Origem); valores dos cartões sem cortar"],["2.14.486","2026-12-06 11:30","💳 Contas a Receber: painel com carteira, aging, inadimplência, prazos e médias (concedido, PMR, atraso, % em dia), vencimentos à frente, maiores devedores, por representante e recebido mês a mês; tabela abre em A receber, com emissão, dias, saldo e total; relatórios e cartão em menus"],["2.14.485","2026-12-06 10:40","🤝 Representantes › ficha do representante: botão 🖨 Imprimir (A4, salva em PDF)"],["2.14.484","2026-12-06 10:20","👥 Ficha do cliente › Imprimir: página em uma coluna (itens, notas e títulos um abaixo do outro) e cabeçalho com nome e data"],["2.14.483","2026-12-06 10:00","👥 Clientes › ficha do cliente: botão 🖨 Imprimir (A4, listas inteiras, salva em PDF)"],["2.14.482","2026-12-05 20:30","💰 Comissões com layout profissional: cabeçalho do período com situação (pendentes, fechadas, pagas), ações principais à vista e as demais em ⋯ Mais ações, filtros numa linha, chaves de cálculo (devoluções, abatimentos, cancelamentos), indicadores na ordem base → bruta → abatimentos → devoluções → a pagar e tabela no padrão dos painéis"],
   ["2.14.481","2026-12-05 19:30","🔗 Representantes x Clientes: a ficha do representante mostra a carteira completa (situação, 12 meses, última compra, vencido e aviso quando outro rep fez a última venda) com botões 📋 Lista e 🗺 Mapa; no mapa de clientes, cor por representante com legenda que filtra; nome do rep clicável na lista de clientes; carteira e positivação usam o mesmo vínculo (cadastro › última venda) · 👗 Representantes › Por coleção: vendido, faturado, a faturar, cancelado, peças, clientes, novos e retenção entre coleções por representante, ranking, participação e evolução das últimas coleções; a ficha do rep mostra o vendido por coleção"],
   ["2.14.480","2026-12-05 19:00","👥 Clientes › 🗺 Mapa do Brasil: um ponto por cidade (tamanho pelo nº de clientes ou faturado, cor pela situação), clique mostra os clientes com endereço, ficha, 📍 Google Maps e 📷 fotos da loja; os mesmos botões na ficha do cliente"],
   ["2.14.479","2026-12-05 18:00","👗 Produtos › Análise comercial: faturado 12m x anterior, peças, preço médio, markup, cancelamento, carteira, estoque, cobertura, parados, curva ABC, por grupo e por coleção, painel ordenável e Excel"],
