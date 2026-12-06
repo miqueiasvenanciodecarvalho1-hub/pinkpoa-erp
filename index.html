@@ -567,7 +567,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.486</span>
+      ">v2.14.487</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -6701,6 +6701,8 @@ function renderRecebiveis() {
   if(busca) dados=dados.filter(r=>String(r.t).includes(busca)||String(r.c).includes(busca)||nomeCl(r.c).toLowerCase().includes(busca));
   if(fRep)  dados=dados.filter(r=>String(r.r)===fRep);
   if(fFil)  dados=dados.filter(r=>String(r.f)===fFil);
+  const _oriEl=document.getElementById('rec-ori'), fOri=_oriEl?(_oriEl.value||''):'cli';   // v2.14.487: cartão (Pagar.me) separado
+  if(fOri==='cli') dados=dados.filter(r=>r.origem!=='pagarme'); else if(fOri==='pm') dados=dados.filter(r=>r.origem==='pagarme');
 
   // CARDS: posição na data selecionada (mês/ano) — Em Aberto = carteira a vencer APÓS o mês; Vencidos = vencido ATÉ o mês.
   // Obedecem filial/rep + data-posição; o STATUS filtra só a tabela. Usam o SALDO em aberto.
@@ -6795,6 +6797,11 @@ function renderRecebiveis() {
             <option value="quitado" ${fSit==='quitado'?'selected':''}>Recebidos</option>
             <option value="" ${fSit===''?'selected':''}>Todos</option>
           </select>
+          <select id="rec-ori" class="form-control" style="width:190px" title="duplicatas/boletos dos clientes ou parcelas do cartão (Pagar.me)" onchange="mudaPagRec(1);renderRecebiveis()">
+            <option value="cli" ${fOri==='cli'?'selected':''}>Duplicatas e boletos</option>
+            <option value="pm" ${fOri==='pm'?'selected':''}>Cartão (Pagar.me)</option>
+            <option value="" ${fOri===''?'selected':''}>Todas as origens</option>
+          </select>
           <select id="rec-rep" class="ord-az form-control" style="width:170px" onchange="mudaPagRec(1);renderRecebiveis()">
             <option value="">Todos os representantes</option>
             ${reps.map(r=>`<option value="${r}" ${fRep===r?'selected':''}>${_ordRepNome(r)||'Rep '+r}</option>`).join('')}
@@ -6814,7 +6821,7 @@ function renderRecebiveis() {
           ${_fx?`<span class="badge badge-blue" style="padding:5px 10px;font-size:12px">Faixa: ${_fx.l} <a href="javascript:void(0)" style="margin-left:6px;color:inherit;text-decoration:none" onclick="window._recFx='';mudaPagRec(1);renderRecebiveis()">✕</a></span>`:''}
           <button class="btn btn-secondary btn-sm" onclick="
             ['rec-busca','rec-rep','rec-fil','rec-mes','rec-ano'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
-            const s=document.getElementById('rec-sit'); if(s) s.value='pend'; window._recFx='';
+            const s=document.getElementById('rec-sit'); if(s) s.value='pend'; const o=document.getElementById('rec-ori'); if(o) o.value='cli'; window._recFx='';
             mudaPagRec(1);renderRecebiveis();">✕ Limpar filtros</button>
         </div>
       </div>
@@ -6872,10 +6879,13 @@ const _REC_FX=[
   {k:'a91', l:'A vencer em mais de 90 dias',f:d=>d<-90,c:'#f0c7d8',g:'a'}];
 function _recFaixa(k){ window._recFx=k; const s=document.getElementById('rec-sit'); if(s) s.value='pend'; mudaPagRec(1); renderRecebiveis();
   setTimeout(()=>{ const t=document.querySelector('#content .card'); if(t) t.scrollIntoView({behavior:'smooth',block:'start'}); },60); }
+function _recOri(v){ const s=document.getElementById('rec-ori'); if(s) s.value=v; mudaPagRec(1); renderRecebiveis();
+  setTimeout(()=>{ const t=document.querySelector('#content .card'); if(t) t.scrollIntoView({behavior:'smooth',block:'start'}); },60); }
 function _recRepF(r){ const s=document.getElementById('rec-rep'); if(s) s.value=r; mudaPagRec(1); renderRecebiveis(); }
 // PAINEL do Contas a Receber — carteira, aging, prazos e médias, vencimentos à frente, recebido mês a mês, maiores devedores
 function _recPainel(B, ref, cliId){
   _uiCss();
+  const PM=B.filter(r=>r.origem==='pagarme'); B=B.filter(r=>r.origem!=='pagarme');   // cartão: o Pagar.me não manda baixa — fica à parte
   const hj=ref.toISOString().slice(0,10), n0=v=>Number(v||0).toLocaleString('pt-BR'), E=_nvEsc, dia=v=>isFinite(v)?Math.round(v)+' dias':'—';
   const pct=(a,b)=>b?(a/b*100).toFixed(1).replace('.',',')+'%':'—';
   const sal=r=>Number(r.sal!=null?r.sal:(r._sit==='quitado'?0:r.v))||0, val=r=>Number(r.v)||0;
@@ -6897,6 +6907,7 @@ function _recPainel(B, ref, cliId){
   const przCart=pond(aven,r=>Math.max(0,-_recDias(r,hj)),sal), atrCart=pond(venc,r=>_recDias(r,hj),sal);
   const tick=emit12.length?emit12.reduce((a,r)=>a+val(r),0)/emit12.length:NaN;
   const temBx=B.some(r=>r.dtbx);
+  const pmAb=PM.filter(r=>sal(r)>0.005), pmV=pmAb.filter(r=>r.e && r.e<=hj), pmA=pmAb.filter(r=>!(r.e && r.e<=hj));
   // KPIs
   const K=[
     _ui.kpi('Carteira a receber',fmt(tC),`${n0(ab.length)} parcela(s) · ${n0(new Set(ab.map(r=>r.c)).size)} cliente(s)`,'#C85E8A'),
@@ -6907,7 +6918,8 @@ function _recPainel(B, ref, cliId){
     _ui.kpi('Prazo médio concedido',dia(prz),'emissão → vencimento · 12 meses, ponderado pelo valor','#7c3aed'),
     _ui.kpi('Prazo médio de recebimento',temBx?dia(pmr):'—','emissão → pagamento (PMR) · 12 meses','#0f766e'),
     _ui.kpi('Atraso médio no pagamento',temBx?dia(atrPg):'—',temBx?`${pct(emDia,basePg)} do valor pago em dia`:'sem baixas carregadas','#b45309'),
-    _ui.kpi('Ticket médio da parcela',isFinite(tick)?fmt(tick):'—',`${n0(emit12.length)} parcela(s) emitidas em 12 meses`,'#475569')
+    _ui.kpi('Ticket médio da parcela',isFinite(tick)?fmt(tick):'—',`${n0(emit12.length)} parcela(s) emitidas em 12 meses`,'#475569'),
+    _ui.kpi('Cartão a receber (Pagar.me)',fmt(S(pmA)),`${n0(pmA.length)} parcela(s) a vencer · vencidas sem baixa ${fmt(S(pmV))} (${n0(pmV.length)}) — o Pagar.me não manda a baixa; conferir no extrato`,'#64748b',null,"_recOri('pm')")
   ].join('');
   // aging
   const FX=_REC_FX.map(x=>{ const L=ab.filter(r=>x.f(_recDias(r,hj))); return {l:x.l,v:S(L),s:n0(L.length)+' parcela(s) · '+pct(S(L),tC),c:x.c,clk:`_recFaixa('${x.k}')`}; });
@@ -6932,8 +6944,10 @@ function _recPainel(B, ref, cliId){
   // por representante
   const porR={}; ab.forEach(r=>{ const k=String(r.r||''); porR[k]=porR[k]||{v:0,a:0}; if(r._sit==='vencido') porR[k].v+=sal(r); else porR[k].a+=sal(r); });
   const reps=Object.entries(porR).sort((a,b)=>b[1].v-a[1].v).slice(0,10).map(([k,x])=>({l:E(_ordRepNome(k)||('rep '+k)),v:x.v,s:`a vencer ${fmt(x.a)} · ${pct(x.v,x.v+x.a)} vencido`,c:'#ef4444',clk:`_recRepF('${k}')`}));
-  return `<div class="pp-wrap" style="margin-bottom:16px">
-    <div class="pp-grid pp-k">${K}</div>
+  return `<style>.rec-k{grid-template-columns:repeat(auto-fit,minmax(215px,1fr))!important}.rec-k .pp-kpi .v{font-size:21px;white-space:nowrap}</style>
+  <div class="pp-wrap" style="margin-bottom:16px">
+    <div style="font-size:11.5px;color:var(--gray-5)">Carteira de <b>duplicatas e boletos</b> dos clientes — as parcelas do <b>cartão (Pagar.me)</b> ficam no último cartão, à parte.</div>
+    <div class="pp-grid pp-k rec-k">${K}</div>
     <div class="pp-grid pp-2">
       ${_ui.card('Aging da carteira','vencido × a vencer, por faixa de dias — clique para filtrar',aging)}
       ${_ui.card('Vencimentos à frente','próximos 6 meses',gProx)}
@@ -14549,7 +14563,7 @@ function cardRoboAudience(){
           ['<b>🏦 Banco › 📅 Saldo mês a mês</b>','abertura, entradas, saídas e fechamento de cada mês = <b>disponível no banco</b> (conta corrente + aplicação automática Invest Fácil/ContaMax, que o FinPro já manda dentro do disponível) <b>+ aplicações</b> (CDB, fundos) <b>cadastradas no FinPro › Bancos › 📈 Aplicações</b> (lá se lê o PDF do banco ou digita) — mesma conta do FinPro. Cada aplicação entra na conta pelo número da conta (senão na 1.ª conta da empresa no mesmo banco); o mês usa a posição mais perto do fim do mês (negrito) ou estima a partir da posição mais perto ± aplicações/resgates do extrato (itálico). Aplicação e resgate não contam como entrada/saída (o rendimento creditado, ex. RENTAB.INVEST FACIL, conta como entrada). Calculado de trás para frente a partir do saldo de hoje e conferido com a coluna Saldo do extrato importado na Conciliação (quadro 🔎). Mês sem extrato aparece "—".'],
           ['<b>🏦 Conciliação › 📅 Dia a dia</b>','<b>mês a mês</b> (clique no mês) e <b>dia a dia</b> (clique no dia): entradas do extrato × <b>baixas</b> do ERP e saídas do extrato × <b>pagamentos</b> do Contas a Pagar (data de pagamento), com a diferença e quanto já está conciliado; o dia aberto mostra cada lançamento com o par, o <b>plano de contas</b> e o que está no ERP e não no extrato. Aplicação/resgate e transferência entre as próprias contas (mesmo valor, mesmo dia) ficam de fora (↔). Ao lado, as saídas do mês por plano de contas classificadas em <b>custo variável, custo fixo, despesa variável, despesa fixa</b> e fora do resultado (IR/CSLL, investimentos, sócios) — padrão pelo grupo do plano (11 = custo variável; aluguel da fábrica = custo fixo; comissão, marketing, frete e impostos sobre venda = despesa variável; o resto = despesa fixa) e <b>cada plano pode ser trocado</b> no seletor; embaixo, o resultado de caixa: entradas − variáveis = margem de contribuição − fixos = resultado.'],
           ['<b>💵 Fluxo de Caixa › Realizado › Análise do período</b>','tabela <b>Entradas e saídas mês a mês — ERP × extrato</b>: para cada mês, entradas e saídas realizadas no ERP (baixas do Audience, pagamentos do Qtux, CIAs marcadas) ao lado das do extrato do banco (sem aplicação/resgate e transferência entre as próprias contas), a diferença e o resultado dos dois; mês sem extrato importado aparece como "sem extrato". <b>Clique em qualquer valor</b>: ERP → lançamentos do mês com resumo por conta; extrato → lançamentos do banco com resumo por tipo e o par de cada um; diferença → o que não casou nos dois lados; resultado → o mês dia a dia na Conciliação. A janela tem busca.'],
-          ['<b>💳 Contas a Receber — painel</b>','no topo: <b>carteira a receber</b>, <b>a vencer</b> (vence em média em N dias), <b>vencido</b> (% da carteira e atraso médio), <b>inadimplência</b> acima de 30 e de 90 dias, <b>recebido no mês</b> × média de 12 meses, <b>prazo médio concedido</b> (emissão → vencimento), <b>prazo médio de recebimento</b> (emissão → pagamento), <b>atraso médio no pagamento</b> e % pago em dia, <b>ticket médio</b> da parcela — médias ponderadas pelo valor, 12 meses. Gráficos: <b>aging</b> por faixa (clique filtra a tabela), <b>vencimentos à frente</b> (6 meses), <b>maiores devedores</b> (clique abre a ficha), <b>por representante</b> (clique filtra) e <b>recebido mês a mês</b> × ano anterior. Segue representante e filial; mês/ano mudam a data-posição. "Ocultar painel" guarda a escolha. A tabela abre em <b>A receber</b> (aberto + vencido, por vencimento), com emissão, prazo/atraso em dias, valor e saldo, total no rodapé e o nome do cliente abrindo a ficha; relatórios e cartão ficam nos menus 📑 e 💳.'],
+          ['<b>💳 Contas a Receber — painel</b>','no topo: <b>carteira a receber</b>, <b>a vencer</b> (vence em média em N dias), <b>vencido</b> (% da carteira e atraso médio), <b>inadimplência</b> acima de 30 e de 90 dias, <b>recebido no mês</b> × média de 12 meses, <b>prazo médio concedido</b> (emissão → vencimento), <b>prazo médio de recebimento</b> (emissão → pagamento), <b>atraso médio no pagamento</b> e % pago em dia, <b>ticket médio</b> da parcela — médias ponderadas pelo valor, 12 meses. Gráficos: <b>aging</b> por faixa (clique filtra a tabela), <b>vencimentos à frente</b> (6 meses), <b>maiores devedores</b> (clique abre a ficha), <b>por representante</b> (clique filtra) e <b>recebido mês a mês</b> × ano anterior. Segue representante e filial; mês/ano mudam a data-posição. "Ocultar painel" guarda a escolha. A tabela abre em <b>A receber</b> (aberto + vencido, por vencimento), com emissão, prazo/atraso em dias, valor e saldo, total no rodapé e o nome do cliente abrindo a ficha; relatórios e cartão ficam nos menus 📑 e 💳. As <b>parcelas do cartão (Pagar.me)</b> ficam fora da carteira, do aging e dos devedores (o Pagar.me não manda a baixa, então as já vencidas apareceriam como atraso): têm cartão próprio no painel e a <b>Origem</b> na tabela (Duplicatas e boletos · Cartão · Todas).'],
           ['<b>🤝 Representantes › ficha do representante</b>','botão <b>🖨 Imprimir</b> no rodapé: faturamento, clientes, retenção, positivação, vencido, gráfico mês a mês e as listas em página A4 (salva em PDF), do mesmo jeito da ficha do cliente.'],
           ['<b>👥 Clientes › ficha do cliente</b>','botão <b>🖨 Imprimir</b> no rodapé: abre a ficha numa página própria, sem rolagens (itens mais comprados, notas e títulos em aberto saem inteiros), com o nome do cliente e a data, e já chama a impressão — dá para salvar em PDF.'],
           ['<b>🏦 Conciliação e 💵 Fluxo — passagem e extrato repetido</b>','<b>🏷 tipo</b>: na linha do dia, o lançamento sem documento no ERP (sem par ou conciliado à mão) tem a lista <b>tipo…</b> — aporte de capital, empréstimo a sócio, devolução de empréstimo, empréstimo do sócio, mútuo/transferência com empresa do grupo, retirada/distribuição, pró-labore, pagamento gerencial (sem nota), <b>transferência por engano (devolvida)</b> — a saída e a devolução ficam fora das entradas e saídas, como transferência interna —, outra receita/despesa. Escolher marca como conciliado com esse tipo; dá para trocar ou tirar quando quiser. Ao escolher, o sistema pergunta <b>“Gravar para usar depois?”</b>: com OK, todas as entradas (ou saídas) da <b>mesma contraparte</b> (nome depois de REM:/DES:/REMET./DEST./CC PARA CC) sem documento no ERP passam a ter esse tipo — as que já estão no extrato e as dos próximos extratos (aparece “regra gravada”). Trocar uma linha vale só para ela; tirar o tipo pergunta se apaga a regra. <b>regras</b>: <b>GNRE</b> (ICMS interestadual) e <b>tarifa/IOF</b> sem documento no Qtux ficam conciliadas com o motivo; <b>fatura do cartão</b> casa com os lançamentos do cartão no Qtux de ±3 dias quando eles somam de 80% a 100% da fatura, e a diferença aparece como ⚠ (gasto sem lançamento no Qtux). <b>PIX/TED da própria empresa</b> (de ou para a razão social do cadastro, ex.: R.M. Fashion) = outra conta da mesma titularidade, ainda sem extrato — fica como transferência interna; <b>devolução de PIX</b> anula o PIX enviado do mesmo valor (até 5 dias antes); <b>resgate/vencimento de CDB</b> conta como aplicação/resgate. <b>passagem</b>: entrada e saída do <b>mesmo valor, no mesmo dia e na mesma conta</b>, com a saída para conta da <b>mesma titularidade</b> (ex.: crédito da Rio Negro que segue na hora para outra conta da RMF) — o débito e o crédito se anulam e ficam fora das entradas e saídas, como as transferências entre as próprias contas. <b>Extrato repetido</b>: quando dois arquivos do mesmo banco cobrem o mesmo período, cada lançamento fica uma vez só (vale o arquivo com mais lançamentos); a importação nova substitui o período da conta também quando o extrato não traz agência/conta.'],
@@ -14731,7 +14745,7 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.486","2026-12-06 11:30","💳 Contas a Receber: painel com carteira, aging, inadimplência, prazos e médias (concedido, PMR, atraso, % em dia), vencimentos à frente, maiores devedores, por representante e recebido mês a mês; tabela abre em A receber, com emissão, dias, saldo e total; relatórios e cartão em menus"],["2.14.485","2026-12-06 10:40","🤝 Representantes › ficha do representante: botão 🖨 Imprimir (A4, salva em PDF)"],["2.14.484","2026-12-06 10:20","👥 Ficha do cliente › Imprimir: página em uma coluna (itens, notas e títulos um abaixo do outro) e cabeçalho com nome e data"],["2.14.483","2026-12-06 10:00","👥 Clientes › ficha do cliente: botão 🖨 Imprimir (A4, listas inteiras, salva em PDF)"],["2.14.482","2026-12-05 20:30","💰 Comissões com layout profissional: cabeçalho do período com situação (pendentes, fechadas, pagas), ações principais à vista e as demais em ⋯ Mais ações, filtros numa linha, chaves de cálculo (devoluções, abatimentos, cancelamentos), indicadores na ordem base → bruta → abatimentos → devoluções → a pagar e tabela no padrão dos painéis"],
+const ALTERACOES=[["2.14.487","2026-12-06 12:00","💳 Contas a Receber: cartão (Pagar.me) separado da carteira de clientes no painel e na tabela (filtro Origem); valores dos cartões sem cortar"],["2.14.486","2026-12-06 11:30","💳 Contas a Receber: painel com carteira, aging, inadimplência, prazos e médias (concedido, PMR, atraso, % em dia), vencimentos à frente, maiores devedores, por representante e recebido mês a mês; tabela abre em A receber, com emissão, dias, saldo e total; relatórios e cartão em menus"],["2.14.485","2026-12-06 10:40","🤝 Representantes › ficha do representante: botão 🖨 Imprimir (A4, salva em PDF)"],["2.14.484","2026-12-06 10:20","👥 Ficha do cliente › Imprimir: página em uma coluna (itens, notas e títulos um abaixo do outro) e cabeçalho com nome e data"],["2.14.483","2026-12-06 10:00","👥 Clientes › ficha do cliente: botão 🖨 Imprimir (A4, listas inteiras, salva em PDF)"],["2.14.482","2026-12-05 20:30","💰 Comissões com layout profissional: cabeçalho do período com situação (pendentes, fechadas, pagas), ações principais à vista e as demais em ⋯ Mais ações, filtros numa linha, chaves de cálculo (devoluções, abatimentos, cancelamentos), indicadores na ordem base → bruta → abatimentos → devoluções → a pagar e tabela no padrão dos painéis"],
   ["2.14.481","2026-12-05 19:30","🔗 Representantes x Clientes: a ficha do representante mostra a carteira completa (situação, 12 meses, última compra, vencido e aviso quando outro rep fez a última venda) com botões 📋 Lista e 🗺 Mapa; no mapa de clientes, cor por representante com legenda que filtra; nome do rep clicável na lista de clientes; carteira e positivação usam o mesmo vínculo (cadastro › última venda) · 👗 Representantes › Por coleção: vendido, faturado, a faturar, cancelado, peças, clientes, novos e retenção entre coleções por representante, ranking, participação e evolução das últimas coleções; a ficha do rep mostra o vendido por coleção"],
   ["2.14.480","2026-12-05 19:00","👥 Clientes › 🗺 Mapa do Brasil: um ponto por cidade (tamanho pelo nº de clientes ou faturado, cor pela situação), clique mostra os clientes com endereço, ficha, 📍 Google Maps e 📷 fotos da loja; os mesmos botões na ficha do cliente"],
   ["2.14.479","2026-12-05 18:00","👗 Produtos › Análise comercial: faturado 12m x anterior, peças, preço médio, markup, cancelamento, carteira, estoque, cobertura, parados, curva ABC, por grupo e por coleção, painel ordenável e Excel"],
