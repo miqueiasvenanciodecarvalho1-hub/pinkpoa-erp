@@ -571,7 +571,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.501</span>
+      ">v2.14.502</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -11183,19 +11183,20 @@ async function _tyDanfe(id,btn){ try{ if(btn){ btn.disabled=true; btn.textConten
   if(btn){ const a=document.createElement('a'); a.className='btn btn-primary btn-sm'; a.href=j.link_nfe; a.target='_blank'; a.rel='noopener'; a.textContent='Abrir DANFE ↗'; btn.replaceWith(a); } else window.open(j.link_nfe,'_blank'); }
   catch(e){ if(btn){ btn.disabled=false; btn.textContent='DANFE'; } toast(e.message,'error'); } }
 // ═══ v2.14.497: 🛒 PAINEL E-COMMERCE — números do mês no Tiny + atalhos (Tiny, Pagar.me, conferências) ═══
-function _ecBars(S){ // S=[{l,v,v2}] — barras em HTML (altura fixa, não cresce com a tela)
+function _ecBars(S,l1,l2){ // S=[{l,v,v2}] — barras em HTML (altura fixa, não cresce com a tela)
   const mx=Math.max(1,...S.map(x=>Math.max(x.v||0,x.v2||0))), f=v=>v>=1e3?(v/1e3).toFixed(v>=1e4?0:1).replace('.',',')+' mil':String(Math.round(v));
   return `<div style="display:grid;grid-template-columns:repeat(${S.length},minmax(0,1fr));gap:6px;height:190px;align-items:end;border-bottom:1px solid #eee5ea;padding:0 4px">
     ${S.map(x=>`<div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">
       <div style="font-size:10.5px;font-weight:700;color:#7a2f55;margin-bottom:3px;white-space:nowrap">${x.v?f(x.v):''}</div>
       <div style="display:flex;gap:3px;align-items:flex-end;height:150px;width:100%;justify-content:center">
         <div title="${x.l}: ${fmt(x.v||0)}" style="width:min(22px,40%);height:${(x.v||0)/mx*100}%;min-height:${x.v?2:0}px;background:#C85E8A;border-radius:4px 4px 0 0"></div>
-        <div title="mesmo dia do mês anterior: ${fmt(x.v2||0)}" style="width:min(22px,40%);height:${(x.v2||0)/mx*100}%;min-height:${x.v2?2:0}px;background:#e6dbe1;border-radius:4px 4px 0 0"></div></div></div>`).join('')}</div>
+        <div title="${l2||'mesmo dia do mês anterior'}: ${fmt(x.v2||0)}" style="width:min(22px,40%);height:${(x.v2||0)/mx*100}%;min-height:${x.v2?2:0}px;background:#e6dbe1;border-radius:4px 4px 0 0"></div></div></div>`).join('')}</div>
     <div style="display:grid;grid-template-columns:repeat(${S.length},minmax(0,1fr));gap:6px;padding:4px 4px 0">${S.map(x=>`<div style="text-align:center;font-size:11px;color:#7a6f75">${x.l}</div>`).join('')}</div>
-    <div style="display:flex;gap:16px;font-size:11.5px;color:#7a6f75;margin-top:8px"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#C85E8A;vertical-align:-1px"></i> este mês</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#e6dbe1;vertical-align:-1px"></i> mesmo dia do mês anterior</span></div>`; }
+    <div style="display:flex;gap:16px;font-size:11.5px;color:#7a6f75;margin-top:8px"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#C85E8A;vertical-align:-1px"></i> ${l1||'este mês'}</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#e6dbe1;vertical-align:-1px"></i> ${l2||'mesmo dia do mês anterior'}</span></div>`; }
 function renderEcommerce(){
-  _uiCss(); const c=document.getElementById('content'), R=window._ecR, E=_nvEsc, n0=v=>Number(v||0).toLocaleString('pt-BR');
-  const hj=new Date(), mesAt=hj.getFullYear()+'-'+String(hj.getMonth()+1).padStart(2,'0'), dia=hj.getDate(), MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'], mAnt=MES[(hj.getMonth()+11)%12];
+  _uiCss(); const c=document.getElementById('content'), E=_nvEsc, n0=v=>Number(v||0).toLocaleString('pt-BR');
+  const hj=new Date(), MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'], MESL=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  const P=window._ecP||(window._ecP={ano:hj.getFullYear(),mes:hj.getMonth()+1}), K0=_ecChave(P), R=(window._ecCache||{})[K0];
   const at=(t,ic,txt,clk)=>`<div class="ec-at" onclick="${clk}" title="${txt}"><span style="font-size:18px">${ic}</span><div><div style="font-weight:700;font-size:13px">${t}</div><div style="font-size:11.5px;color:#8b8088">${txt}</div></div></div>`;
   const atalhos=[
     at('Pedidos da loja','🧾','consulta por período e situação',"modalTiny('pedidos')"),
@@ -11210,50 +11211,133 @@ function renderEcommerce(){
     at('Cartão de crédito','💳','painel do Pagar.me',"navigate('cartao')")
   ].concat(_ehAdmin()?[at('Token do Tiny','⚙','ligação (Configurações)',"navigate('configuracoes')")]:[]).join('');
   const css=`<style>.ec-at{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid #ece7ea;border-radius:12px;background:#fff;cursor:pointer;transition:.15s}.ec-at:hover{border-color:#C85E8A;background:#fdf6fa}
-    .ec-k .pp-kpi .v{font-size:24px}.ec-up{color:#1e7b45;font-weight:700}.ec-dn{color:#b42318;font-weight:700}</style>`;
+    .ec-k .pp-kpi .v{font-size:24px}.ec-up{color:#1e7b45;font-weight:700}.ec-dn{color:#b42318;font-weight:700}.ec-cli tbody tr{cursor:pointer}.ec-cli tbody tr:hover{background:#fdf6fa}
+    .ec-fil{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid #ece7ea;border-radius:12px;padding:8px 12px}.ec-fil select{width:auto;min-width:120px}</style>`;
   const dl=(v,t)=>v==null||!isFinite(v)?'':`<span class="${v>=0?'ec-up':'ec-dn'}">${v>=0?'▲':'▼'} ${Math.abs(v).toFixed(1).replace('.',',')}%</span> ${t}`;
+  const anos=[]; for(let a=hj.getFullYear();a>=2024;a--) anos.push(a);
+  const fil=`<div class="ec-fil"><b style="font-size:13px">Período</b>
+    <select class="form-control" onchange="window._ecP.mes=+this.value;renderEcommerce()"><option value="0" ${!P.mes?'selected':''}>Ano todo</option>${MESL.map((m,k)=>`<option value="${k+1}" ${P.mes===k+1?'selected':''} ${P.ano===hj.getFullYear()&&k>hj.getMonth()?'disabled':''}>${m}</option>`).join('')}</select>
+    <select class="form-control" onchange="window._ecP.ano=+this.value;if(window._ecP.ano===new Date().getFullYear()&&window._ecP.mes>new Date().getMonth()+1)window._ecP.mes=new Date().getMonth()+1;renderEcommerce()">${anos.map(a=>`<option ${a===P.ano?'selected':''}>${a}</option>`).join('')}</select>
+    <button class="btn btn-secondary btn-sm" onclick="window._ecP={ano:new Date().getFullYear(),mes:new Date().getMonth()+1};renderEcommerce()">Mês atual</button>
+    <span style="flex:1"></span>${R&&!R.erro?`<span style="font-size:11.5px;color:#8b8088">lido do Tiny em ${R.em.toLocaleString('pt-BR')}</span>`:''}
+    <button class="btn btn-secondary btn-sm" onclick="delete (window._ecCache||{})['${K0}'];renderEcommerce()">↻ Atualizar</button></div>`;
   let topo='';
-  if(R && R.erro) topo=`<div class="pp-card"><div class="b" style="color:#b42318">❌ ${E(R.erro)} <button class="btn btn-secondary btn-sm" style="margin-left:8px" onclick="window._ecR=null;renderEcommerce()">↻ Tentar de novo</button>${/configurad/i.test(R.erro)&&_ehAdmin()?' <a href="#" onclick="navigate(\'configuracoes\');return false">abrir Configurações</a>':''}</div></div>`;
-  else if(R && R.mes===mesAt){
-    const S=x=>x.reduce((a,p)=>a+p.v,0), A=R.at.filter(p=>p.st!=='Cancelado'), Ac=R.at.filter(p=>p.st==='Cancelado'), P=R.ant.filter(p=>p.st!=='Cancelado'), Pd=P.filter(p=>+String(p.d).slice(0,2)<=dia);
-    const vA=S(A), vPd=S(Pd), vP=S(P), ag=A.filter(p=>/Aprovado|aberto|Preparando/i.test(p.st)), env=A.filter(p=>/Enviado|Entregue|Faturado/i.test(p.st)), out=A.filter(p=>!ag.includes(p)&&!env.includes(p));
-    const nDias=new Date(hj.getFullYear(),hj.getMonth()+1,0).getDate(), proj=vA/dia*nDias, tk=A.length?vA/A.length:0, tkP=P.length?vP/P.length:0;
-    const K=[_ui.kpi('Vendas no mês',fmt(vA),dl(vPd?(vA/vPd-1)*100:null,`sobre 1–${dia}/${mAnt} (${fmt(vPd)})`),'#C85E8A'),
-      _ui.kpi('Pedidos',n0(A.length),dl(Pd.length?(A.length/Pd.length-1)*100:null,`sobre 1–${dia}/${mAnt} (${n0(Pd.length)})`)+(Ac.length?` · ${Ac.length} cancelado(s)`:''),'#2f6fdf'),
-      _ui.kpi('Ticket médio',tk?fmt(tk):'—',dl(tkP?(tk/tkP-1)*100:null,`sobre ${mAnt} (${tkP?fmt(tkP):'—'})`),'#0891b2'),
-      _ui.kpi('Projeção do mês',fmt(proj),`no ritmo de ${fmt(vA/dia)}/dia · ${mAnt} fechou ${fmt(vP)}`,'#7c3aed')].join('');
-    const Sd=[]; for(let d=1;d<=dia;d++){ const dd=String(d).padStart(2,'0'); Sd.push({l:dd,v:S(A.filter(p=>String(p.d).slice(0,2)===dd)),v2:S(P.filter(p=>String(p.d).slice(0,2)===dd))}); }
+  if(R && R.erro) topo=`<div class="pp-card"><div class="b" style="color:#b42318">❌ ${E(R.erro)} <button class="btn btn-secondary btn-sm" style="margin-left:8px" onclick="delete window._ecCache['${K0}'];renderEcommerce()">↻ Tentar de novo</button>${/configurad/i.test(R.erro)&&_ehAdmin()?' <a href="#" onclick="navigate(\'configuracoes\');return false">abrir Configurações</a>':''}</div></div>`;
+  else if(R){
+    const S=x=>x.reduce((a,p)=>a+p.v,0), A=R.at.filter(p=>p.st!=='Cancelado'), Ac=R.at.filter(p=>p.st==='Cancelado'), Pa=R.ant.filter(p=>p.st!=='Cancelado');
+    const ano=!P.mes, atual=R.atual, corte=R.corte;   // corte: 'MM-DD' (ano) ou dia (mês) até onde comparar
+    const Pd=ano?Pa.filter(p=>_tyIso(p.d).slice(5)<=corte):Pa.filter(p=>+String(p.d).slice(0,2)<=corte);
+    const nmAnt=ano?String(P.ano-1):MES[(P.mes+10)%12], nmAt=ano?String(P.ano):MES[P.mes-1];
+    const per=ano?(atual?`1/jan–${corte.slice(3)}/${MES[+corte.slice(0,2)-1]}`:''):(atual?`1–${corte}`:'');
+    const vA=S(A), vPd=S(Pd), vP=S(Pa), ag=A.filter(p=>/Aprovado|aberto|Preparando/i.test(p.st)), env=A.filter(p=>/Enviado|Entregue|Faturado/i.test(p.st)), out=A.filter(p=>!ag.includes(p)&&!env.includes(p));
+    const tk=A.length?vA/A.length:0, tkP=Pa.length?vP/Pa.length:0;
+    const CL=_ecClientes(A), rec=CL.filter(x=>x.n>1);
+    const sob=t=>`sobre ${per?per+'/'+nmAnt:nmAnt} (${t})`;
+    let K=[_ui.kpi(ano?'Vendas no ano':'Vendas no mês',fmt(vA),dl(vPd?(vA/vPd-1)*100:null,sob(fmt(vPd))),'#C85E8A'),
+      _ui.kpi('Pedidos',n0(A.length),dl(Pd.length?(A.length/Pd.length-1)*100:null,sob(n0(Pd.length)))+(Ac.length?` · ${Ac.length} cancelado(s)`:''),'#2f6fdf'),
+      _ui.kpi('Ticket médio',tk?fmt(tk):'—',dl(tkP?(tk/tkP-1)*100:null,`sobre ${nmAnt} (${tkP?fmt(tkP):'—'})`),'#0891b2'),
+      _ui.kpi('Clientes',n0(CL.length),`${n0(rec.length)} compraram 2 vezes ou mais (${CL.length?Math.round(rec.length/CL.length*100):0}%)`,'#db2777',null,"document.getElementById('ec-cli').scrollIntoView({behavior:'smooth'})")];
+    if(atual && !ano){ const nDias=new Date(P.ano,P.mes,0).getDate(), proj=vA/corte*nDias; K.push(_ui.kpi('Projeção do mês',fmt(proj),`no ritmo de ${fmt(vA/corte)}/dia · ${nmAnt} fechou ${fmt(vP)}`,'#7c3aed')); }
+    else if(atual && ano){ const dAno=Math.round((new Date()-new Date(P.ano,0,1))/864e5)+1, proj=vA/dAno*(P.ano%4?365:366); K.push(_ui.kpi('Projeção do ano',fmt(proj),`no ritmo atual · ${nmAnt} fechou ${fmt(vP)}`,'#7c3aed')); }
+    K=K.join('');
+    const Sd=[];
+    if(ano){ const ult=atual?hj.getMonth()+1:12; for(let m=1;m<=ult;m++){ const mm=String(m).padStart(2,'0'); Sd.push({l:MES[m-1],v:S(A.filter(p=>String(p.d).slice(3,5)===mm)),v2:S(Pa.filter(p=>String(p.d).slice(3,5)===mm))}); } }
+    else { const ult=atual?corte:new Date(P.ano,P.mes,0).getDate(); for(let d=1;d<=ult;d++){ const dd=String(d).padStart(2,'0'); Sd.push({l:dd,v:S(A.filter(p=>String(p.d).slice(0,2)===dd)),v2:S(Pa.filter(p=>String(p.d).slice(0,2)===dd))}); } }
     const st=[{l:'Enviados / faturados',v:S(env),c:'#16a34a'},{l:'Aguardando envio',v:S(ag),c:'#d97706'},{l:'Outros',v:S(out),c:'#94a3b8'},{l:'Cancelados',v:S(Ac),c:'#dc2626'}].filter(x=>x.v>0);
     const nst=`<div style="display:flex;flex-direction:column;gap:4px;font-size:12px;margin-top:10px;color:#7a6f75">${[['Enviados / faturados',env.length],['Aguardando envio',ag.length],['Cancelados',Ac.length]].map(([l,n])=>`<div style="display:flex;justify-content:space-between"><span>${l}</span><b style="color:#1f1720">${n0(n)} pedido(s)</b></div>`).join('')}</div>`;
-    const bar=(l,v,mx,cor,sub)=>`<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px"><span>${l}</span><b>${fmt(v)}</b></div><div class="pp-meter" style="height:10px"><i style="width:${Math.min(100,v/Math.max(1,mx)*100)}%;background:${cor}"></i></div>${sub?`<div style="font-size:11px;color:#8b8088;margin-top:2px">${sub}</div>`:''}</div>`;
-    const mxC=Math.max(vA,vPd,vP,proj);
-    const cmp=bar(`Este mês (1–${dia})`,vA,mxC,'#C85E8A')+bar(`${mAnt} no mesmo período (1–${dia})`,vPd,mxC,'#e6a3c3')+bar(`${mAnt} fechado`,vP,mxC,'#cbbfc6')+bar('Projeção deste mês',proj,mxC,'#7c3aed',vP?`${(proj/vP*100).toFixed(0)}% do mês anterior`:'');
+    // clientes
+    const IT=_tyLS(_TYIT), pcs=p=>{ const c=IT[p.id]; return c&&c.it?c.it.reduce((a,x)=>a+(+x[2]||0),0):null; };
+    let falta=0, pcTot=0; A.forEach(p=>{ const q=pcs(p); if(q==null) falta++; else pcTot+=q; });
+    CL.forEach(x=>{ let q=0,ok=true; x.ped.forEach(p=>{ const v=pcs(p); if(v==null) ok=false; else q+=v; }); x.pc=ok?q:null; });
+    window._ecCli=CL; const qq=String(window._ecCliQ||'').toLowerCase().trim(), ord=window._ecCliOrd||'v';
+    let LC=CL.filter(x=>!qq||x.nome.toLowerCase().includes(qq)); LC.sort((a,b)=>ord==='n'?(b.n-a.n||b.v-a.v):ord==='pc'?((b.pc||0)-(a.pc||0)):ord==='ult'?_tyIso(b.ult).localeCompare(_tyIso(a.ult)):b.v-a.v);
+    const tot=LC.length; if(!window._ecCliTodos) LC=LC.slice(0,15);
+    const th=(k,t,r)=>`<th class="${r?'r':''}" style="cursor:pointer;${ord===k?'color:#C85E8A':''}" onclick="window._ecCliOrd='${k}';renderEcommerce()">${t}${ord===k?' ▾':''}</th>`;
+    const tabCli=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+        <input class="form-control" style="width:240px" placeholder="procurar cliente" value="${E(window._ecCliQ||'')}" onkeydown="if(event.key==='Enter'){window._ecCliQ=this.value;renderEcommerce()}">
+        ${falta?`<button class="btn btn-secondary btn-sm" onclick="_ecPecas()" title="lê os itens de cada pedido no Tiny (cerca de 1 s por pedido; depois fica guardado)">👗 Contar peças (${n0(falta)} pedido(s) a ler)</button>`:`<span style="font-size:12px;color:#7a6f75">👗 <b>${n0(pcTot)}</b> peças no período · ${(pcTot/Math.max(1,A.length)).toFixed(1).replace('.',',')} por pedido</span>`}
+        <span id="ec-pmsg" style="font-size:12px;color:#8b8088"></span><span style="flex:1"></span>
+        <button class="btn btn-secondary btn-sm" onclick="_ecCliCsv()">⬇ Planilha (CSV)</button></div>
+      <div style="overflow:auto"><table class="pp-t ec-cli"><thead><tr><th>#</th><th>Cliente</th>${th('n','Compras',1)}${th('v','Valor',1)}<th class="r">Ticket</th>${th('pc','Peças',1)}<th>Primeira</th>${th('ult','Última',0)}</tr></thead><tbody>
+      ${LC.map((x,k)=>`<tr onclick="modalEcCliente(${CL.indexOf(x)})"><td style="color:#8b8088">${k+1}</td><td><b>${E(x.nome)}</b></td><td class="r">${x.n>1?`<span class="pp-chip" style="background:#db27771a;color:#db2777">${x.n}×</span>`:'1'}</td><td class="r"><b>${fmt(x.v)}</b></td><td class="r">${fmt(x.v/x.n)}</td><td class="r">${x.pc==null?'<span style="color:#c9bfc5">—</span>':n0(x.pc)}</td><td>${E(x.prim)}</td><td>${E(x.ult)}</td></tr>`).join('')||'<tr><td colspan="8" style="color:#8b8088">nenhuma cliente</td></tr>'}</tbody></table></div>
+      ${tot>15?`<div style="margin-top:6px"><a href="#" onclick="window._ecCliTodos=!window._ecCliTodos;renderEcommerce();return false">${window._ecCliTodos?'mostrar só as 15 primeiras':'ver todas as '+n0(tot)+' clientes'}</a></div>`:''}
+      <div style="font-size:11.5px;color:#8b8088;margin-top:6px">Clique na cliente para ver o histórico completo (todas as compras no Tiny, peças e tamanhos). Agrupado pelo nome do pedido · cancelados fora.</div>`;
     const ult=R.at.slice().sort((a,b)=>_tyIso(b.d).localeCompare(_tyIso(a.d))||String(b.n).localeCompare(String(a.n),'pt-BR',{numeric:true})).slice(0,10);
     const stc=t=>/Cancel/.test(t)?'#dc2626':/Aprovado|aberto|Preparando/i.test(t)?'#d97706':'#16a34a';
     const tab=`<table class="pp-t"><thead><tr><th>Data</th><th>Pedido</th><th>Cliente</th><th>Situação</th><th class="r">Valor</th></tr></thead><tbody>
       ${ult.map(p=>`<tr><td>${E(String(p.d).slice(0,5))}</td><td>${E(p.n)}</td><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${E(p.nome||'')}</td><td><span class="pp-chip" style="background:${stc(p.st)}1a;color:${stc(p.st)}">${E(p.st)}</span></td><td class="r"><b>${fmt(p.v)}</b></td></tr>`).join('')}</tbody></table>`;
-    topo=`<div class="pp-grid ec-k" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">${K}</div>
+    const tit=ano?'Vendas por mês':'Vendas por dia', sub=ano?String(P.ano):`${MESL[P.mes-1]} de ${P.ano}`;
+    topo=`<div class="pp-grid ec-k" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">${K}</div>
       <div class="pp-grid" style="grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr)">
-        ${_ui.card('Vendas por dia',`1 a ${dia} de ${MES[hj.getMonth()]}`,Sd.length?_ecBars(Sd):'—',`<button class="btn btn-secondary btn-sm" onclick="window._ecR=null;renderEcommerce()">↻ Atualizar</button>`)}
-        ${_ui.card('Situação dos pedidos','valor do mês',(st.length?_ui.donut(st,{fmt,centro:n0(R.at.length),sub:'pedidos'}):'—')+nst)}
+        ${_ui.card(tit,sub,Sd.length?_ecBars(Sd,nmAt,ano?nmAnt:'mesmo dia de '+nmAnt):'—')}
+        ${_ui.card('Situação dos pedidos','valor do período',(st.length?_ui.donut(st,{fmt,centro:n0(R.at.length),sub:'pedidos'}):'—')+nst)}
       </div>
-      <div class="pp-grid" style="grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr)">
-        ${_ui.card('Últimos pedidos','',tab,`<button class="btn btn-secondary btn-sm" onclick="modalTiny('pedidos')">ver todos</button>`)}
-        ${_ui.card('Mês atual × mês anterior','',cmp)}
-      </div>
-      <div style="font-size:11.5px;color:#8b8088">Lido do Tiny em ${R.em.toLocaleString('pt-BR')} · pela data do pedido · cancelados fora das vendas.</div>`;
-  } else topo='<div class="pp-card"><div class="b" style="color:#8b8088">⏳ Lendo os pedidos do mês no Tiny…</div></div>';
-  c.innerHTML=`${css}<div class="pp-wrap">${topo}
+      <div id="ec-cli">${_ui.card('👩 Clientes',`${n0(CL.length)} no período · quem comprou, quantas vezes, quanto e quantas peças`,tabCli)}</div>
+      ${_ui.card('Últimos pedidos','',tab,`<button class="btn btn-secondary btn-sm" onclick="modalTiny('pedidos')">ver todos</button>`)}
+      <div style="font-size:11.5px;color:#8b8088">Pela data do pedido · cancelados fora das vendas · comparação com ${ano?'o ano anterior':'o mês anterior'}${atual?' nos mesmos dias':''}.</div>`;
+  } else topo='<div class="pp-card"><div class="b" style="color:#8b8088">⏳ Lendo os pedidos do período no Tiny…</div></div>';
+  c.innerHTML=`${css}<div class="pp-wrap">${fil}${topo}
     ${_ui.card('Ferramentas do e-commerce','tudo é consulta — nada é gravado no Tiny nem no Pagar.me',`<div class="pp-grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px">${atalhos}</div>`)}</div>`;
-  if(!R || (R.mes!==mesAt && !R.erro)) _ecCarregar();
+  if(!R) _ecCarregar(P);
 }
-async function _ecCarregar(){
-  if(window._ecCarregando) return; window._ecCarregando=true;
-  const hj=new Date(), iso=d=>d.toISOString().slice(0,10), ini=new Date(hj.getFullYear(),hj.getMonth(),1), iniA=new Date(hj.getFullYear(),hj.getMonth()-1,1), fimA=new Date(hj.getFullYear(),hj.getMonth(),0);
-  try{ const at=await _tyPedidosPeriodo(iso(ini),iso(hj)), ant=await _tyPedidosPeriodo(iso(iniA),iso(fimA));
-    window._ecR={mes:hj.getFullYear()+'-'+String(hj.getMonth()+1).padStart(2,'0'),at,ant,em:new Date()}; }
-  catch(e){ window._ecR={erro:e.message}; }
-  window._ecCarregando=false; if(CURRENT_PAGE==='ecommerce') renderEcommerce();
+const _ecChave=P=>P.ano+'-'+String(P.mes||0).padStart(2,'0');
+function _ecClientes(A){ const G={};
+  A.forEach(p=>{ const k=String(p.nome||'(sem nome)').trim().replace(/\s+/g,' ').toLowerCase(); const g=G[k]=G[k]||{nome:String(p.nome||'(sem nome)').trim().replace(/\s+/g,' '),n:0,v:0,ped:[],prim:p.d,ult:p.d};
+    g.n++; g.v+=p.v; g.ped.push(p); if(_tyIso(p.d)<_tyIso(g.prim)) g.prim=p.d; if(_tyIso(p.d)>_tyIso(g.ult)) g.ult=p.d; });
+  return Object.values(G).sort((a,b)=>b.v-a.v); }
+async function _ecCarregar(P){
+  const K0=_ecChave(P); window._ecCarr=window._ecCarr||{}; if(window._ecCarr[K0]) return; window._ecCarr[K0]=true; window._ecCache=window._ecCache||{};
+  const hj=new Date(), iso=_tfIsoL, hjI=iso(hj); let ini,fim,iniA,fimA,atual,corte;
+  if(P.mes){ ini=iso(new Date(P.ano,P.mes-1,1)); fim=iso(new Date(P.ano,P.mes,0)); atual=fim>=hjI; if(atual) fim=hjI; corte=atual?hj.getDate():31;
+    iniA=iso(new Date(P.ano,P.mes-2,1)); fimA=iso(new Date(P.ano,P.mes-1,0)); }
+  else { ini=P.ano+'-01-01'; fim=P.ano+'-12-31'; atual=fim>=hjI; if(atual) fim=hjI; corte=atual?hjI.slice(5):'12-31';
+    iniA=(P.ano-1)+'-01-01'; fimA=(P.ano-1)+'-12-31'; }
+  try{ const msg=t=>{ const e=document.querySelector('#content .pp-card .b'); if(e&&CURRENT_PAGE==='ecommerce'&&_ecChave(window._ecP)===K0) e.textContent='⏳ '+t; };
+    const at=await _tyPedidosPeriodo(ini,fim,msg), ant=await _tyPedidosPeriodo(iniA,fimA,t=>msg(t+' (período anterior)'));
+    window._ecCache[K0]={at,ant,atual,corte,em:new Date()}; }
+  catch(e){ window._ecCache[K0]={erro:e.message}; }
+  window._ecCarr[K0]=false; if(CURRENT_PAGE==='ecommerce' && _ecChave(window._ecP)===K0) renderEcommerce();
+}
+async function _ecItens(L,msg){ const C=_tyLS(_TYIT); let novos=0;   // itens dos pedidos (guardados neste aparelho)
+  for(let i=0;i<L.length;i++){ const p=L[i]; if(C[p.id]&&C[p.id].it) continue; msg&&msg(`Lendo itens no Tiny… pedido ${i+1} de ${L.length}`);
+    const j=await _tyGetP('pedido.obter',{id:p.id},msg); const o=j.pedido||{};
+    C[p.id]={d:p.d,it:(o.itens||[]).map(x=>{ x=x.item||x; const q=_tyNum(x.quantidade), vu=_tyNum(x.valor_unitario); return [x.codigo||'',x.descricao||'',q,Math.round(q*vu*100)/100,x.id_produto||'']; })};
+    if(++novos%25===0) _tyLSg(_TYIT,C); }
+  _tyLSg(_TYIT,C); return C; }
+async function _ecPecas(){ const R=(window._ecCache||{})[_ecChave(window._ecP)]; if(!R||R.erro) return;
+  try{ await _ecItens(R.at.filter(p=>p.st!=='Cancelado'),_tyMsg('ec-pmsg')); }catch(e){ toast(e.message,'error'); }
+  if(CURRENT_PAGE==='ecommerce') renderEcommerce(); }
+function _ecCliCsv(){ const L=window._ecCli||[]; if(!L.length){ toast('Sem clientes no período'); return; }
+  _tyCsvBaixar('clientes-ecommerce-'+_ecChave(window._ecP)+'.csv',['Cliente','Compras','Valor','Ticket','Peças','Primeira compra','Última compra'],L.map(x=>[x.nome,x.n,x.v,x.v/x.n,x.pc==null?'':x.pc,x.prim,x.ult])); }
+// 👩 ficha da cliente: todas as compras no Tiny (pesquisa pelo nome), peças, tamanhos
+async function modalEcCliente(i){
+  const x=(window._ecCli||[])[i]; if(!x) return; const E=_nvEsc, n0=v=>Number(v||0).toLocaleString('pt-BR',{maximumFractionDigits:0}); _uiCss();
+  openModal('👩 '+E(x.nome),'<div id="ecf-msg" style="color:var(--gray-5);font-size:13px">⏳ Buscando todas as compras no Tiny…</div>','<button class="btn btn-secondary" onclick="closeModal()">Fechar</button>','lg');
+  const msg=_tyMsg('ecf-msg'), k=x.nome.toLowerCase();
+  try{ const L=[]; let pg=1,tot=1;
+    while(pg<=tot){ const j=await _tyGetP('pedidos.pesquisa',{pagina:pg,cliente:x.nome},msg); tot=+j.numero_paginas||0;
+      (j.pedidos||[]).forEach(o=>{ o=o.pedido||o; if(String(o.nome||'').trim().replace(/\s+/g,' ').toLowerCase()===k) L.push({id:o.id,n:o.numero,code:o.numero_ecommerce||'',d:o.data_pedido,v:_tyNum(o.valor),st:o.situacao}); }); pg++; }
+    if(!L.length) x.ped.forEach(p=>L.push(p));
+    L.sort((a,b)=>_tyIso(b.d).localeCompare(_tyIso(a.d)));
+    const V=L.filter(p=>p.st!=='Cancelado'), C=await _ecItens(V,msg);
+    if(!document.getElementById('ecf-msg')) return;
+    const v=V.reduce((a,p)=>a+p.v,0), M={}, TM={}; let pc=0;
+    V.forEach(p=>((C[p.id]||{}).it||[]).forEach(([cod,desc,q,vl])=>{ const md=_tyModelo(cod), m=M[md]=M[md]||{cod:md,nome:String(desc||'').replace(/\s*-\s*[^-]+$/,''),q:0,v:0}; m.q+=q; m.v+=vl; const t=_tyTam(desc)||'—'; TM[t]=(TM[t]||0)+q; pc+=q; }));
+    const ds=V.map(p=>new Date(_tyIso(p.d)+'T12:00')).sort((a,b)=>a-b), interv=ds.length>1?Math.round((ds[ds.length-1]-ds[0])/864e5/(ds.length-1)):null;
+    const tam=Object.entries(TM).sort((a,b)=>b[1]-a[1]);
+    const K=[_ui.kpi('Compras',n0(V.length),`${L.length-V.length?(L.length-V.length)+' cancelada(s) · ':''}${interv!=null?'compra a cada '+interv+' dia(s)':'compra única'}`,'#db2777'),
+      _ui.kpi('Total comprado',fmt(v),`ticket médio ${fmt(v/Math.max(1,V.length))}`,'#C85E8A'),
+      _ui.kpi('Peças',n0(pc),`${(pc/Math.max(1,V.length)).toFixed(1).replace('.',',')} por compra`,'#7c3aed'),
+      _ui.kpi('Tamanho',tam.length?E(tam[0][0]):'—',tam.slice(0,4).map(([t,q])=>E(t)+': '+n0(q)).join(' · ')||'—','#0891b2'),
+      _ui.kpi('Primeira / última',ds.length?ds[0].toLocaleDateString('pt-BR'):'—',ds.length?'última em '+ds[ds.length-1].toLocaleDateString('pt-BR'):'','#475569')].join('');
+    const LM=Object.values(M).sort((a,b)=>b.q-a.q);
+    const ped=L.map(p=>{ const it=(C[p.id]||{}).it||[]; return `<tr style="${p.st==='Cancelado'?'color:#b0a6ab;text-decoration:line-through':''}"><td style="white-space:nowrap">${E(p.d)}</td><td>${E(p.n)}</td><td style="font-family:monospace;font-size:11px">${E(p.code)}</td><td>${E(p.st)}</td><td class="r"><b>${fmt(p.v)}</b></td>
+      <td style="font-size:11.5px">${it.map(([cod,desc,q])=>`${n0(q)}× ${E(desc)}`).join('<br>')||'—'}</td></tr>`; }).join('');
+    document.querySelector('#ecf-msg').outerHTML=`<div class="pp-wrap"><div class="pp-grid pp-k" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">${K}</div>
+      ${_ui.card('Compras','todas as compras desta cliente no Tiny',`<div style="max-height:40vh;overflow:auto"><table class="pp-t"><thead><tr><th>Data</th><th>Pedido</th><th>Loja</th><th>Situação</th><th class="r">Valor</th><th>Peças</th></tr></thead><tbody>${ped}</tbody></table></div>`)}
+      ${_ui.card('Modelos que ela comprou','',`<div style="max-height:30vh;overflow:auto"><table class="pp-t"><thead><tr><th>Código</th><th>Modelo</th><th class="r">Peças</th><th class="r">Valor</th></tr></thead><tbody>${LM.map(m=>`<tr><td style="font-family:monospace">${E(m.cod)}</td><td>${E(m.nome)}</td><td class="r">${n0(m.q)}</td><td class="r">${fmt(m.v)}</td></tr>`).join('')||'<tr><td colspan="4">—</td></tr>'}</tbody></table></div>`)}</div>`;
+    const ft=document.querySelector('.modal-footer'); if(ft) ft.innerHTML=`<button class="btn btn-secondary" onclick="_imprimirModal('Cliente')">🖨 Imprimir</button><button class="btn btn-secondary" onclick="closeModal()">Fechar</button>`;
+  }catch(e){ msg('❌ '+e.message); }
 }
 function _tyCsv(){
   const R=window._tyLinhas; if(!R||!R.L.length){ toast('Busque primeiro'); return; }
@@ -15101,6 +15185,7 @@ function cardRoboAudience(){
           ['<b>📊 Vendas › Resumo (painel)</b>','cartões no alto: pedidos (peças e nº de clientes), faturado, saldo a faturar, cancelamentos, preço médio por peça (pedido e faturado), margem média, pedido médio por cliente e <b>concentração</b> (quanto dos pedidos está nos 10 maiores clientes; vermelho acima de 50%). No Resumo: <b>evolução mensal</b> com eixo e valores (pedidos pelo mês do pedido × faturado pelo mês da nota), <b>funil</b> com a leitura “de cada R$ 100 pedidos…”, e rankings de <b>grupos, coleções e representantes</b> (clique filtra a tela), <b>produtos</b> mais pedidos e <b>maiores clientes</b> (clique abre a ficha). Tudo segue os filtros de coleção, grupo, mês e representante.'],
           ['<b>🛒 Menu E-commerce › Painel E-commerce</b>','no menu lateral (grupo <b>E-commerce</b>). No alto, os números do mês lidos do Tiny: vendas e pedidos (▲▼ sobre os mesmos dias do mês anterior), ticket médio e <b>projeção do mês</b>; <b>vendas por dia</b> até hoje (ao lado, o mesmo dia do mês anterior); <b>situação dos pedidos</b> (enviados, aguardando, cancelados); <b>últimos pedidos</b>; e <b>mês atual × mês anterior</b> (mesmo período, mês fechado e projeção). Embaixo, os atalhos: pedidos, notas fiscais (ver nota e DANFE), contas a receber e a pagar da loja, pedido a pedido × Pagar.me, conferência do cartão × TED, peças vendidas, estoque e o painel do cartão de crédito. Mesmo acesso do Cartão de crédito. Só consulta.'],
           ['<b>📅 E-commerce › Fechamento de estoque</b>','no Painel E-commerce (atalho <b>Fechamento de estoque</b>) ou no 📦 Estoque (botão <b>Fechamento mês a mês</b>). O Tiny só informa o saldo de hoje, então o estoque no fim de cada mês é <b>reconstruído</b>: saldo lido hoje + peças das notas de saída depois da data − peças das notas de entrada (devoluções) depois da data. Escolha “Fechamentos desde” e clique em <b>Calcular</b>: aparece cada fim de mês com peças, valor a preço de venda (e a custo, se o cadastro tiver), saídas e entradas do mês; clique num mês para ver item a item e baixar a planilha. Precisa do estoque de hoje completo (Estoque › Atualizar tudo, leva horas). Entradas da produção e ajustes manuais não aparecem na API — itens negativos indicam isso. Só consulta.'],
+          ['<b>🛒 Painel E-commerce › período e 👩 clientes</b>','no alto do painel, escolha o <b>mês</b> (ou <b>Ano todo</b>) e o <b>ano</b>: os números, o gráfico (por dia ou por mês) e a situação mudam para o período, comparando com o mês ou ano anterior. O card <b>Clientes</b> lista quem comprou no período: quantas vezes, valor, ticket, peças, primeira e última compra (clique no título da coluna para ordenar, procure pelo nome, baixe a planilha). <b>Contar peças</b> lê os itens dos pedidos no Tiny (cerca de 1 s por pedido, depois fica guardado). Clicando na cliente abre a ficha com <b>todas</b> as compras dela no Tiny, as peças de cada pedido, os modelos, o tamanho que mais compra e de quanto em quanto tempo compra. Só consulta.'],
           ['<b>🏦 Conciliação e 💵 Fluxo — passagem e extrato repetido</b>','<b>🏷 tipo</b>: na linha do dia, o lançamento sem documento no ERP (sem par ou conciliado à mão) tem a lista <b>tipo…</b> — aporte de capital, empréstimo a sócio, devolução de empréstimo, empréstimo do sócio, mútuo/transferência com empresa do grupo, retirada/distribuição, pró-labore, pagamento gerencial (sem nota), <b>transferência por engano (devolvida)</b> — a saída e a devolução ficam fora das entradas e saídas, como transferência interna —, outra receita/despesa. Escolher marca como conciliado com esse tipo; dá para trocar ou tirar quando quiser. Ao escolher, o sistema pergunta <b>“Gravar para usar depois?”</b>: com OK, todas as entradas (ou saídas) da <b>mesma contraparte</b> (nome depois de REM:/DES:/REMET./DEST./CC PARA CC) sem documento no ERP passam a ter esse tipo — as que já estão no extrato e as dos próximos extratos (aparece “regra gravada”). Trocar uma linha vale só para ela; tirar o tipo pergunta se apaga a regra. <b>regras</b>: <b>GNRE</b> (ICMS interestadual) e <b>tarifa/IOF</b> sem documento no Qtux ficam conciliadas com o motivo; <b>fatura do cartão</b> casa com os lançamentos do cartão no Qtux de ±3 dias quando eles somam de 80% a 100% da fatura, e a diferença aparece como ⚠ (gasto sem lançamento no Qtux). <b>PIX/TED da própria empresa</b> (de ou para a razão social do cadastro, ex.: R.M. Fashion) = outra conta da mesma titularidade, ainda sem extrato — fica como transferência interna; <b>devolução de PIX</b> anula o PIX enviado do mesmo valor (até 5 dias antes); <b>resgate/vencimento de CDB</b> conta como aplicação/resgate. <b>passagem</b>: entrada e saída do <b>mesmo valor, no mesmo dia e na mesma conta</b>, com a saída para conta da <b>mesma titularidade</b> (ex.: crédito da Rio Negro que segue na hora para outra conta da RMF) — o débito e o crédito se anulam e ficam fora das entradas e saídas, como as transferências entre as próprias contas. <b>Extrato repetido</b>: quando dois arquivos do mesmo banco cobrem o mesmo período, cada lançamento fica uma vez só (vale o arquivo com mais lançamentos); a importação nova substitui o período da conta também quando o extrato não traz agência/conta.'],
           ['<b>🏦 Conciliação › 📅 Dia a dia — processo diário</b>','fontes: <b>Contas a Receber = baixas do Audience</b> · <b>Contas a Pagar = pagamentos do Qtux</b> (data de pagamento). <b>1)</b> ▶ Próximo dia pendente abre o primeiro dia não fechado. <b>2)</b> Cada entrada/saída do extrato: ✅ par automático (1 documento) ou 🧩 lote automático — <b>cobrança é D+1</b>: a liquidação de cobrança creditada no dia D = baixas do Audience do dia útil anterior, menos as que já entraram de outro jeito (PIX/depósito); PAGFOR = vários pagamentos do Qtux (mesmo dia, depois ±2 e ±4 dias); e o contrário — <b>vários lançamentos do banco = 1 lançamento do ERP</b> (ex.: as GNREs do dia = 1 lançamento de ST no Qtux com o total do dia; tarifas do dia = 1 lançamento de tarifa); sem par → <b>🔗 Conciliar</b> (escolher 1 documento, ou marcar conciliado sem documento: tarifa, transferência, acerto) ou <b>🧩 Juntar vários</b> (marca os documentos e mostra se a soma bate). <b>3)</b> O que está no ERP e não apareceu no extrato: concilie pelo lançamento do banco ou marque <b>☑ Fora do banco</b> com o motivo (dinheiro, cartão, outra conta, compensação). <b>4)</b> Sem pendências → <b>🔒 Fechar o dia</b> (fica gravado quem e quando; dá para reabrir). Tudo fica gravado no servidor e volta sozinho quando o extrato é importado de novo. Nada é alterado no Audience nem no Qtux.'],
           ['<b>🏦 Banco › 📄 Extratos</b>','lançamentos por período/conta, Excel e <b>💾 Salvar na Conciliação</b>: grava o extrato em Conciliação › Extrato do banco <b>com o saldo após cada lançamento</b> (saldo diário do FinPro) — alimenta o Saldo no fim, o saldo dia a dia e o saldo dos bancos no fluxo; o mesmo período da mesma conta é substituído, sem duplicar. Atalhos de período (este mês, mês anterior, 30/90 dias, este ano); data final antes da inicial é trocada sozinha; até ~1 ano por consulta'],
@@ -15280,7 +15365,7 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.501","2026-12-06 02:20","📅 Fechamento de estoque: itens negativos só contam quando o saldo de hoje foi lido; aviso dos itens com nota e sem saldo lido"],["2.14.500","2026-12-06 02:00","📅 E-commerce: Fechamento de estoque mês a mês (estoque no fim de cada mês reconstruído pelo saldo do Tiny e pelas notas de saída e entrada)"],["2.14.499","2026-12-06 01:40","🛒 Painel E-commerce: layout novo — 4 indicadores com comparação, vendas por dia só até hoje, situação dos pedidos, últimos pedidos, mês × mês anterior e atalhos compactos"],["2.14.498","2026-12-06 01:20","🛒 Painel E-commerce: botão Tentar de novo quando o servidor está acordando; mês pela data local"],["2.14.497","2026-12-06 01:10","🛒 Menu E-commerce: Painel E-commerce com os números do mês no Tiny (vendas, ticket, projeção, aguardando, cancelados, vendas por dia) e atalhos de todas as ferramentas da loja"],["2.14.496","2026-12-06 00:55","📊 Vendas: abas em botões, percentuais com vírgula, período no funil"],["2.14.495","2026-12-06 00:40","📊 Vendas: painel profissional — 8 indicadores (preço médio, pedido por cliente, concentração), gráfico mensal com eixo, funil explicado e rankings clicáveis"],["2.14.494","2026-12-06 00:20","🛒 Tiny › notas: 📄 Ver nota — leitura da NF na tela (itens, valores, impostos, parcelas, chave) no lugar de baixar o XML"],["2.14.493","2026-12-06 00:05","🛒 Tiny › notas: DANFE busca o link e mostra “Abrir DANFE ↗” (sem janela em branco)"],["2.14.492","2026-12-05 23:45","🛒 Tiny: pedido a pedido × Pagar.me, peças vendidas (modelos e tamanhos, com estoque), estoque por código e XML/DANFE das notas"],["2.14.491","2026-12-05 23:00","🔁 Conferência do cartão: Pagar.me pago × TED da Pink Poá (acumulado) × contas do Tiny, com a lista das contas sem baixa no Tiny"],["2.14.490","2026-12-05 22:25","🛒 Tiny: situação das notas fiscais pelo nome (Emitida, Cancelada, Autorizada…) em vez do código"],["2.14.489","2026-12-05 14:30","🛒 Tiny ERP pela API: token em Configurações (criptografado no servidor) e consulta de pedidos, contas a receber/pagar e notas (Contas a Receber › Relatórios)"],["2.14.488","2026-12-06 12:40","💳 Contas a Receber: parcela do cartão (Pagar.me) com data de pagamento passada = paga pelo Pagar.me (chega por TED da Pink Poá); deixa de contar como vencida"],["2.14.487","2026-12-06 12:00","💳 Contas a Receber: cartão (Pagar.me) separado da carteira de clientes no painel e na tabela (filtro Origem); valores dos cartões sem cortar"],["2.14.486","2026-12-06 11:30","💳 Contas a Receber: painel com carteira, aging, inadimplência, prazos e médias (concedido, PMR, atraso, % em dia), vencimentos à frente, maiores devedores, por representante e recebido mês a mês; tabela abre em A receber, com emissão, dias, saldo e total; relatórios e cartão em menus"],["2.14.485","2026-12-06 10:40","🤝 Representantes › ficha do representante: botão 🖨 Imprimir (A4, salva em PDF)"],["2.14.484","2026-12-06 10:20","👥 Ficha do cliente › Imprimir: página em uma coluna (itens, notas e títulos um abaixo do outro) e cabeçalho com nome e data"],["2.14.483","2026-12-06 10:00","👥 Clientes › ficha do cliente: botão 🖨 Imprimir (A4, listas inteiras, salva em PDF)"],["2.14.482","2026-12-05 20:30","💰 Comissões com layout profissional: cabeçalho do período com situação (pendentes, fechadas, pagas), ações principais à vista e as demais em ⋯ Mais ações, filtros numa linha, chaves de cálculo (devoluções, abatimentos, cancelamentos), indicadores na ordem base → bruta → abatimentos → devoluções → a pagar e tabela no padrão dos painéis"],
+const ALTERACOES=[["2.14.502","2026-12-06 10:00","🛒 Painel E-commerce: filtro de mês e ano (ou ano todo), card de clientes (quantas vezes comprou, valor, peças) e ficha da cliente com todas as compras e peças"],["2.14.501","2026-12-06 02:20","📅 Fechamento de estoque: itens negativos só contam quando o saldo de hoje foi lido; aviso dos itens com nota e sem saldo lido"],["2.14.500","2026-12-06 02:00","📅 E-commerce: Fechamento de estoque mês a mês (estoque no fim de cada mês reconstruído pelo saldo do Tiny e pelas notas de saída e entrada)"],["2.14.499","2026-12-06 01:40","🛒 Painel E-commerce: layout novo — 4 indicadores com comparação, vendas por dia só até hoje, situação dos pedidos, últimos pedidos, mês × mês anterior e atalhos compactos"],["2.14.498","2026-12-06 01:20","🛒 Painel E-commerce: botão Tentar de novo quando o servidor está acordando; mês pela data local"],["2.14.497","2026-12-06 01:10","🛒 Menu E-commerce: Painel E-commerce com os números do mês no Tiny (vendas, ticket, projeção, aguardando, cancelados, vendas por dia) e atalhos de todas as ferramentas da loja"],["2.14.496","2026-12-06 00:55","📊 Vendas: abas em botões, percentuais com vírgula, período no funil"],["2.14.495","2026-12-06 00:40","📊 Vendas: painel profissional — 8 indicadores (preço médio, pedido por cliente, concentração), gráfico mensal com eixo, funil explicado e rankings clicáveis"],["2.14.494","2026-12-06 00:20","🛒 Tiny › notas: 📄 Ver nota — leitura da NF na tela (itens, valores, impostos, parcelas, chave) no lugar de baixar o XML"],["2.14.493","2026-12-06 00:05","🛒 Tiny › notas: DANFE busca o link e mostra “Abrir DANFE ↗” (sem janela em branco)"],["2.14.492","2026-12-05 23:45","🛒 Tiny: pedido a pedido × Pagar.me, peças vendidas (modelos e tamanhos, com estoque), estoque por código e XML/DANFE das notas"],["2.14.491","2026-12-05 23:00","🔁 Conferência do cartão: Pagar.me pago × TED da Pink Poá (acumulado) × contas do Tiny, com a lista das contas sem baixa no Tiny"],["2.14.490","2026-12-05 22:25","🛒 Tiny: situação das notas fiscais pelo nome (Emitida, Cancelada, Autorizada…) em vez do código"],["2.14.489","2026-12-05 14:30","🛒 Tiny ERP pela API: token em Configurações (criptografado no servidor) e consulta de pedidos, contas a receber/pagar e notas (Contas a Receber › Relatórios)"],["2.14.488","2026-12-06 12:40","💳 Contas a Receber: parcela do cartão (Pagar.me) com data de pagamento passada = paga pelo Pagar.me (chega por TED da Pink Poá); deixa de contar como vencida"],["2.14.487","2026-12-06 12:00","💳 Contas a Receber: cartão (Pagar.me) separado da carteira de clientes no painel e na tabela (filtro Origem); valores dos cartões sem cortar"],["2.14.486","2026-12-06 11:30","💳 Contas a Receber: painel com carteira, aging, inadimplência, prazos e médias (concedido, PMR, atraso, % em dia), vencimentos à frente, maiores devedores, por representante e recebido mês a mês; tabela abre em A receber, com emissão, dias, saldo e total; relatórios e cartão em menus"],["2.14.485","2026-12-06 10:40","🤝 Representantes › ficha do representante: botão 🖨 Imprimir (A4, salva em PDF)"],["2.14.484","2026-12-06 10:20","👥 Ficha do cliente › Imprimir: página em uma coluna (itens, notas e títulos um abaixo do outro) e cabeçalho com nome e data"],["2.14.483","2026-12-06 10:00","👥 Clientes › ficha do cliente: botão 🖨 Imprimir (A4, listas inteiras, salva em PDF)"],["2.14.482","2026-12-05 20:30","💰 Comissões com layout profissional: cabeçalho do período com situação (pendentes, fechadas, pagas), ações principais à vista e as demais em ⋯ Mais ações, filtros numa linha, chaves de cálculo (devoluções, abatimentos, cancelamentos), indicadores na ordem base → bruta → abatimentos → devoluções → a pagar e tabela no padrão dos painéis"],
   ["2.14.481","2026-12-05 19:30","🔗 Representantes x Clientes: a ficha do representante mostra a carteira completa (situação, 12 meses, última compra, vencido e aviso quando outro rep fez a última venda) com botões 📋 Lista e 🗺 Mapa; no mapa de clientes, cor por representante com legenda que filtra; nome do rep clicável na lista de clientes; carteira e positivação usam o mesmo vínculo (cadastro › última venda) · 👗 Representantes › Por coleção: vendido, faturado, a faturar, cancelado, peças, clientes, novos e retenção entre coleções por representante, ranking, participação e evolução das últimas coleções; a ficha do rep mostra o vendido por coleção"],
   ["2.14.480","2026-12-05 19:00","👥 Clientes › 🗺 Mapa do Brasil: um ponto por cidade (tamanho pelo nº de clientes ou faturado, cor pela situação), clique mostra os clientes com endereço, ficha, 📍 Google Maps e 📷 fotos da loja; os mesmos botões na ficha do cliente"],
   ["2.14.479","2026-12-05 18:00","👗 Produtos › Análise comercial: faturado 12m x anterior, peças, preço médio, markup, cancelamento, carteira, estoque, cobertura, parados, curva ABC, por grupo e por coleção, painel ordenável e Excel"],
