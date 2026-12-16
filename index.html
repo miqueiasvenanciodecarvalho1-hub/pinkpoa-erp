@@ -575,7 +575,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.554</span>
+      ">v2.14.555</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -4187,6 +4187,7 @@ function renderComissoes() {
   try{ _abatTaxaVenda(); }catch(e){ console.warn('abatTaxa',e); }
   if(typeof _aplicarReposicaoFat==='function') _aplicarReposicaoFat();   // garante a troca aplicada p/ a base da comissão
   try{ _aplicarEstornosFat(); }catch(e){}
+  try{ _aplicarComplFat(); }catch(e){}   // v2.14.555: notas do faturamento incluídas na comissão
   try{ _revincularDevolucoes(); }catch(e){}   // v2.14.371: devoluções da comissão sempre pela regra atual
   const filtComp   = document.getElementById('filtro-comp')?.value||'';
   const filtReps   = (window._comiReps||[]).map(String); const filtRep = filtReps.length===1?filtReps[0]:'';
@@ -4270,6 +4271,7 @@ function renderComissoes() {
         <button class="btn btn-secondary btn-sm" onclick="gerarRelatorioComiPDF()">🖨 PDF</button>
         <button class="btn btn-secondary btn-sm" onclick="modalResumoComissoes()">📋 Resumo</button>
         <button class="btn btn-secondary btn-sm" onclick="modalRelatorioVendas()">📊 Relatório de vendas</button>
+        <button class="btn btn-secondary btn-sm" onclick="modalFatXComi(${filtMes&&filtAno?`'${filtAno}-${filtMes}'`:filtComp?`'${(DB.comissoes.find(c=>c.competencia===filtComp)||{}).competencia_raw||''}'`:''})">⚖ Faturamento × Comissão</button>
         <div style="position:relative" id="comi-mais-wrap"><button class="btn btn-secondary btn-sm" onclick="_comiMais(event)">⋯ Mais ações</button>
           <div id="comi-mais" class="comi-menu" style="display:none">
             <div class="t">Lançamentos</div>
@@ -9371,6 +9373,72 @@ function _concOnde(nf, rep, comp){
   const qualquer=A.find(x=>TP[x.tp]); if(qualquer) return `Veio no vp42541 de ${rot(qualquer.comp)} como ${TP[qualquer.tp]}`;
   const ult=(DB.comissoes||[]).reduce((m,c)=>c.competencia_raw>m?c.competencia_raw:m,'');
   return 'Não está no arquivo de comissões (vp42541) em nenhum mês'+(ult?` — o arquivo vai até ${rot(ult)}; confira se o título já foi gerado ou se o rep tem comissão 0% no ERP`:'');
+}
+// v2.14.555: ＋ COMPLETAR A COMISSÃO PELO FATURAMENTO — nota faturada no mês sem título no vp42541 (mov. 92 ou fora do arquivo)
+// entra como título na comissão PENDENTE do rep, à taxa dele. Guardado em DB.comi_complFat e reaplicado após cada importação.
+function _aplicarComplFat(){
+  const E=DB.comi_complFat; if(!E || typeof E!=='object' || !Object.keys(E).length) return 0; const G={}; let n=0;
+  (DB.faturamento||[]).forEach(f=>{ const k=_estKey(f); if(!E[k] || f.tp!=='venda' || f.sit) return; const g=G[k]=G[k]||{f,v:0}; g.v+=Number(f.vn)||0; });
+  Object.entries(G).forEach(([k,{f,v}])=>{ const c=_estComissaoDe(f); if(!c || c.status!=='pendente') return; c.titulos=c.titulos||[]; if(c.titulos.some(t=>t._compl===k)) return;
+    const tx=_estTaxa(f,c), cli=(DB.clientes||[]).find(x=>String(x.codigo)===String(f.cli));
+    c.titulos.push({titulo:String(f.nf), serie:String(f.sr||''), fil:String(f.fil||''), cli_cod:String(f.cli||''), cli_nome:cli?(cli.razao_social||cli.nome_fantasia||''):'', data:f.dt, taxa:tx, vlorvenc:+v.toFixed(2), comivenc:+(v*tx/100).toFixed(2), parcelas:1, _compl:k});
+    c.total_vendas=+((Number(c.total_vendas)||0)+v).toFixed(2); c.total_comissao=+((Number(c.total_comissao)||0)+v*tx/100).toFixed(2); c.qtd_notas=(Number(c.qtd_notas)||0)+1; n++; });
+  return n; }
+function _complFatAdd(reps){ if(!_ehAdmin()) return toast('Só o administrador completa a comissão','error'); const A=window._fxcAdd||{}, R=reps?reps:Object.keys(A);
+  const ks=R.flatMap(r=>(A[r]||{}).ks||[]), v=R.reduce((t,r)=>t+((A[r]||{}).v||0),0); if(!ks.length) return toast('Nada para completar');
+  const semC=R.filter(r=>!(DB.comissoes||[]).some(c=>String(c.codigo_rep)===String(r) && c.competencia_raw===window._fxcComp && !c.manual && c.status==='pendente'));
+  if(!confirm(`Incluir ${ks.length} nota(s) do faturamento (${fmt(v)}) na comissão de ${rotC(window._fxcComp)}, à taxa de cada representante?\n\nSão as notas faturadas no mês que vieram no vp42541 como mov. 92 ou que não estão no arquivo.${semC.length?`\n\n⚠ ${semC.length} representante(s) sem comissão PENDENTE neste mês — essas notas só entram depois de importar/reabrir a comissão.`:''}\n\nFica guardado e volta após cada importação; dá para desfazer.`)) return;
+  DB.comi_complFat=DB.comi_complFat&&typeof DB.comi_complFat==='object'?DB.comi_complFat:{}; const em=new Date().toISOString(), por=(USER&&USER.nome)||'';
+  ks.forEach(k=>DB.comi_complFat[k]={em,por,comp:window._fxcComp}); const n=_aplicarComplFat(); window._concIdx=null; window._concCache={};
+  toast(`✅ ${n} título(s) incluído(s) na comissão`); if(CURRENT_PAGE==='comissoes') renderComissoes(); modalFatXComi(window._fxcComp); }
+function _complFatDesfazer(r){ if(!_ehAdmin()) return; const E=DB.comi_complFat||{}; if(!confirm('Tirar da comissão pendente as notas incluídas pelo faturamento'+(r?' deste representante':'')+' neste mês?')) return; let n=0;
+  (DB.comissoes||[]).forEach(c=>{ if(c.competencia_raw!==window._fxcComp || c.status!=='pendente' || (r && String(c.codigo_rep)!==String(r))) return;
+    (c.titulos||[]).filter(t=>t._compl).forEach(t=>{ c.total_vendas=+((Number(c.total_vendas)||0)-(Number(t.vlorvenc)||0)).toFixed(2); c.total_comissao=+((Number(c.total_comissao)||0)-(Number(t.comivenc)||0)).toFixed(2); c.qtd_notas=Math.max(0,(Number(c.qtd_notas)||0)-1); delete E[t._compl]; n++; });
+    c.titulos=(c.titulos||[]).filter(t=>!t._compl); });
+  window._concIdx=null; window._concCache={}; toast(n+' título(s) retirado(s)'); if(CURRENT_PAGE==='comissoes') renderComissoes(); modalFatXComi(window._fxcComp); }
+const rotC=c=>(_MABR[String(c).slice(5,7)]||'')+'/'+String(c).slice(0,4);
+// v2.14.555: ⚖ FATURAMENTO × COMISSÃO — todos os representantes do mês: faturado líquido × base da comissão e, das notas
+// faturadas sem título no mês, onde cada uma está no vp42541 (mov. 92/99, NE, cancelada, outro mês, outro rep, nenhum mês)
+function _concCat(nf, rep, comp){ const t=_concOnde(nf, rep, comp);
+  return /mov\. 92/.test(t)&&/deste mês/.test(t)?'92':/mov\. 99/.test(t)&&/deste mês/.test(t)?'99':/série NE/.test(t)&&/deste mês/.test(t)?'NE':/cancelada/.test(t)&&/deste mês/.test(t)?'canc':/representante diferente/.test(t)?'rep':/está na comissão de/.test(t)?'mes':/Veio no vp42541 de/.test(t)?'outro':'nenhum'; }
+function modalFatXComi(comp){
+  _uiCss(); comp=comp||window._fxcComp||(()=>{ const d=new Date(); d.setDate(1); d.setMonth(d.getMonth()-1); return _tfIsoL(d).slice(0,7); })(); window._fxcComp=comp;
+  const z=v=>String(v==null?'':v).trim().replace(/^0+/,''), natsD=(typeof _natsDevolucao==='function')?_natsDevolucao():new Set(['ENT','RV1']);
+  const comps=[...new Set((DB.comissoes||[]).map(c=>c.competencia_raw).filter(Boolean))].sort().reverse(); if(!comps.includes(comp)) comps.unshift(comp);
+  const rot=c=>(_MABR[String(c).slice(5,7)]||'')+'/'+String(c).slice(0,4), nr=c=>{ const r=(DB.representantes||[]).find(x=>String(x.codigo)===String(c)); return r?(r.fantasia||r.nome):'REP '+c; };
+  const ESC=(typeof _escopoReps==='function'&&_escopoReps())?new Set(_escopoReps().map(String)):null;
+  const R={}, g=r=>R[r]=R[r]||{r,nN:0,fat:0,troca:0,dev:0,tit:0,abat:0,devC:0,nT:0,sem:{},semV:{},semN:0,semTot:0};
+  const titK=new Set();
+  (DB.comissoes||[]).forEach(c=>{ if(c.competencia_raw!==comp || c.origem==='gestor' || c.origem==='pronta_auto' || c.manual) return; const x=g(String(c.codigo_rep));
+    (c.titulos||[]).forEach(t=>{ x.tit+=Number(t.vlorvenc)||0; x.nT++; titK.add(x.r+'|'+z(t.titulo)); }); (c.abatimentos||[]).forEach(a=>{ x.abat+=Math.abs(Number(a.vlorliqu)||0); titK.add(x.r+'|'+z(a.titulo)); }); x.devC+=Math.abs(Number(c.val_devolucoes)||0); });
+  const NF={}; (DB.faturamento||[]).forEach(f=>{ if(f.sit || f.manual || String(f.mes||'').slice(0,7)!==comp || !f.rep) return; const x=g(String(f.rep));
+    if(f.tp==='devolucao'){ if(natsD.has(String(f.nat||'').toUpperCase())) x.dev+=Math.abs(Number(f.vn)||0); return; } if(f.tp!=='venda') return;
+    x.fat+=Number(f.vn)||0; x.troca+=Number(f.abatRepo)||0; const k=x.r+'|'+z(f.nf); if(!NF[k]){ NF[k]={r:x.r,nf:f.nf,v:0,ks:new Set()}; x.nN++; } NF[k].v+=Number(f.vn)||0; NF[k].ks.add(_estKey(f)); });
+  const ADD=window._fxcAdd={};
+  Object.values(NF).forEach(n=>{ if(titK.has(n.r+'|'+z(n.nf))) return; const x=R[n.r], c=_concCat(n.nf,n.r,comp); x.sem[c]=(x.sem[c]||0)+1; x.semV[c]=(x.semV[c]||0)+n.v; x.semN++; x.semTot+=n.v;
+    if(c==='92'||c==='nenhum'){ const a=ADD[n.r]=ADD[n.r]||{ks:[],v:0,n:0}; a.ks.push(...n.ks); a.v+=n.v; a.n++; } });
+  const nCompl={}; (DB.comissoes||[]).forEach(c=>{ if(c.competencia_raw===comp) (c.titulos||[]).forEach(t=>{ if(t._compl) nCompl[c.codigo_rep]=(nCompl[c.codigo_rep]||0)+1; }); });
+  let L=Object.values(R).filter(x=>(x.fat||x.tit) && (!ESC||ESC.has(x.r))).map(x=>Object.assign(x,{liqF:x.fat-x.dev, liqC:x.tit-x.abat-x.devC, dif:(x.fat-x.dev)-(x.tit-x.abat-x.devC)}));
+  L.sort((a,b)=>Math.abs(b.dif)-Math.abs(a.dif));
+  const CAT=[['92','mov. 92','#b45309'],['99','mov. 99','#b45309'],['NE','série NE','#b45309'],['canc','cancelada','#b42318'],['mes','outro mês','#1d6fb8'],['rep','outro rep','#7c3aed'],['outro','outro mês (fora)','#64748b'],['nenhum','não está no vp42541','#b42318']];
+  const T=L.reduce((t,x)=>{ t.f+=x.liqF; t.c+=x.liqC; t.n+=x.semN; t.v+=x.semTot; CAT.forEach(([k])=>{ t.s[k]=(t.s[k]||0)+(x.semV[k]||0); t.q[k]=(t.q[k]||0)+(x.sem[k]||0); }); return t; },{f:0,c:0,n:0,v:0,s:{},q:{}});
+  const ok=v=>Math.abs(v)<1;
+  openModal('⚖ Faturamento × Comissão',`<div class="pp-wrap" style="gap:12px">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select class="form-control" style="width:auto" onchange="modalFatXComi(this.value)">${comps.map(c=>`<option value="${c}" ${c===comp?'selected':''}>${rot(c)}</option>`).join('')}</select><span style="font-size:12px;color:#7a6f75">faturamento do mês (notas − devoluções, troca já abatida) × comissão do mês (títulos − abatimentos − devoluções, vp42541)</span></div>
+    <div class="pp-grid pp-k">
+      ${_ui.kpi('Faturamento líquido', fmt(T.f), `${L.length} representante(s)`, '#1e7b45')}
+      ${_ui.kpi('Base da comissão', fmt(T.c), 'títulos − abat. − devol.', '#C85E8A')}
+      ${_ui.kpi('Diferença', `<span style="color:${ok(T.f-T.c)?'#1e7b45':'#b42318'}">${ok(T.f-T.c)?'✓ bate':fmt(T.f-T.c)}</span>`, `${T.n} nota(s) faturada(s) sem título no mês · ${fmt(T.v)}`, ok(T.f-T.c)?'#1e7b45':'#b42318')}
+    </div>
+    ${_ehAdmin()&&(Object.keys(ADD).length||Object.keys(nCompl).length)?`<div class="pp-card" style="border-color:#e9b6cc;background:#fdf6fa"><div class="b" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:260px;font-size:13px"><b>Para a comissão ficar igual ao Faturamento</b><br><span style="color:#7a6f75;font-size:12px">inclui na comissão pendente as notas faturadas que vieram como mov. 92 ou não estão no vp42541${Object.keys(ADD).length?` — ${Object.values(ADD).reduce((t,a)=>t+a.n,0)} nota(s) · ${fmt(Object.values(ADD).reduce((t,a)=>t+a.v,0))}`:''}. Notas em outro mês ou com outro rep ficam como estão (já entram na comissão de lá).</span></div>${Object.keys(ADD).length?`<button class="btn btn-primary btn-sm" onclick="_complFatAdd()">＋ Completar todos pelo faturamento</button>`:''}${Object.keys(nCompl).length?`<button class="btn btn-secondary btn-sm" onclick="_complFatDesfazer()">↺ Desfazer (${Object.values(nCompl).reduce((a,b)=>a+b,0)})</button>`:''}</div></div>`:''}
+    ${_ui.card('Onde estão as notas faturadas sem título de comissão no mês','',`<div style="display:flex;gap:8px;flex-wrap:wrap">${CAT.filter(([k])=>T.q[k]).map(([k,t,cor])=>`<span class="pp-chip" style="background:#faf5f8;color:${cor};font-size:12px;padding:5px 10px">${t}: <b>${T.q[k]}</b> nota(s) · ${fmt(T.s[k])}</span>`).join('')||'<span style="color:#1e7b45">nenhuma — todas as notas faturadas têm título na comissão do mês</span>'}</div>`)}
+    ${_ui.card('Por representante','maior diferença primeiro · clique para ver nota a nota',`<div style="overflow:auto;max-height:460px"><table class="pp-t"><thead><tr><th>Representante</th><th class="r">Notas</th><th class="r">Faturamento líq.</th><th class="r">Títulos</th><th class="r">Base comissão</th><th class="r">Diferença</th><th>Notas sem título no mês</th>${_ehAdmin()?'<th></th>':''}</tr></thead><tbody>
+      ${L.map(x=>`<tr style="cursor:pointer" onclick="closeModal();modalConciliarFatComi(['${x.r}'],'${comp}',true)"><td><b>${_nvEsc(nr(x.r))}</b> <span style="color:#9a8f96;font-size:11px">${_nvEsc(x.r)}</span></td><td class="r">${x.nN}</td><td class="r">${fmt(x.liqF)}</td><td class="r">${x.nT}</td><td class="r">${fmt(x.liqC)}</td>
+        <td class="r" style="font-weight:700;color:${ok(x.dif)?'#1e7b45':'#b42318'}">${ok(x.dif)?'✓':fmt(x.dif)}</td>
+        <td style="font-size:11.5px">${CAT.filter(([k])=>x.sem[k]).map(([k,t,cor])=>`<span style="color:${cor};white-space:nowrap">${t} ${x.sem[k]} · ${fmt(x.semV[k])}</span>`).join('<br>')||'—'}${nCompl[x.r]?`<div style="color:#1e7b45;white-space:nowrap">✓ ${nCompl[x.r]} incluída(s) pelo faturamento</div>`:''}</td>
+        ${_ehAdmin()?`<td style="white-space:nowrap" onclick="event.stopPropagation()">${ADD[x.r]?`<button class="btn btn-secondary btn-sm" title="Incluir ${ADD[x.r].n} nota(s) · ${fmt(ADD[x.r].v)}" onclick="_complFatAdd(['${x.r}'])">＋ Completar</button>`:''}${nCompl[x.r]?` <button class="btn btn-secondary btn-sm" title="Desfazer" onclick="_complFatDesfazer('${x.r}')">↺</button>`:''}</td>`:''}</tr>`).join('')}</tbody></table></div>`)}
+    <div style="font-size:11px;color:#8b8088">mov. 92/99, série NE e cancelada = a nota veio no vp42541 deste mês, mas a regra atual tira da comissão · outro mês = o título está na comissão de outro mês · outro rep = título com outro representante · não está no vp42541 = sem título em nenhum mês (título não gerado ou rep com 0% no ERP). A diferença também inclui valores diferentes entre nota e título (frete, IPI, parcelas).</div></div>`,
+  `<button class="btn btn-primary" onclick="closeModal()">Fechar</button>`,'lg');
 }
 function modalConciliarFatComi(reps, comp, soDif){
   reps=(reps||[]).map(String); const RS=new Set(reps), z=v=>String(v==null?'':v).trim().replace(/^0+/,'');
@@ -16590,7 +16658,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.554","2026-12-16 11:00","💰 Comissões: os títulos que ficaram fora (mov. 92, 99, NE, cancelada) mostram também o valor em R$"],
+const ALTERACOES=[["2.14.555","2026-12-16 11:40","⚖ Comissões › Faturamento × Comissão: botão ＋ Completar pelo faturamento (inclui na comissão pendente as notas faturadas em mov. 92 ou fora do vp42541, à taxa do rep, com desfazer); todos os representantes do mês numa tela — faturamento líquido × base da comissão, diferença e onde estão as notas faturadas sem título (mov. 92/99, NE, cancelada, outro mês, outro rep ou fora do vp42541); clique no rep para ver nota a nota"],
+  ["2.14.554","2026-12-16 11:00","💰 Comissões: os títulos que ficaram fora (mov. 92, 99, NE, cancelada) mostram também o valor em R$"],
   ["2.14.553","2026-12-16 10:00","💰 Comissões: a linha mostra por que um representante ficou sem títulos (mov. 92, 99, série NE ou nota cancelada — ou nenhum título no vp42541); tabela mais estreita (aviso de diferença em linhas curtas, sem a coluna Competência com um mês só e sem Comi. Ajust. quando é igual à líquida); ⚖ Faturamento × Comissão: nota faturada sem título no mês diz onde está no vp42541 — outro mês, outro representante, mov. 92/99, série NE, cancelada ou em nenhum mês"],
   ["2.14.552","2026-12-14 13:00","💸 Painel E-commerce › Taxas das cobranças (Pagar.me): por mês, quanto foi cobrado em taxa do cartão (MDR), antecipação e antifraude, % efetivo e líquido — por forma de pagamento, bandeira, nº de parcelas e cobrança a cobrança, com Excel"],
   ["2.14.551","2026-12-09 16:40","⏰ Robô: programar um ou vários horários no relógio (ex.: 23:00), dias e o que gerar; mostra a próxima rodada"],["2.14.550","2026-12-08 09:40","🛒 Consulta do Tiny: escolher o mês ou um intervalo pronto (mês anterior, 3 meses, ano)"],["2.14.549","2026-12-08 09:20","🧾 Notas da loja (Tiny): botão XML em cada nota, ao lado do DANFE"],["2.14.548","2026-12-08 09:00","🛒 Menu E-commerce: Faturamento pelas notas e Notas fiscais · XML e DANFE da loja (Tiny)"],["2.14.547","2026-12-07 21:55","🛒 E-commerce do Tiny: vêm marcados só os meses já lançados e diferentes"],["2.14.546","2026-12-07 21:40","🛒 E-commerce de Comissões e Faturamento puxado do Tiny: notas de venda − devoluções, mês a mês, com conferência"],["2.14.545","2026-12-07 21:10","🏦 Movimentos do banco: ao juntar cópias de dois computadores fica sempre o vpbanc3 mais novo (nov/26 não some mais)"],["2.14.544","2026-12-07 18:00","🛒 Compras × Vendas: % da compra sobre o faturamento da empresa no mês e clique no mês/grupo abre as notas de compra e o faturamento"],["2.14.543","2026-12-07 17:30","💳 Cartão de crédito passou para o menu E-commerce"],["2.14.542","2026-12-07 17:00","🖨 Novo relatório impresso da consulta do Tiny: resumo, subtotal por dia, total e canceladas riscadas"],["2.14.541","2026-12-07 16:40","📄 Faturamento mês a mês pelas notas fiscais de venda (− devoluções) no gráfico e em tabela"],["2.14.540","2026-12-07 16:00","📋 Lista para contagem física por grupo do estoque (cor/tamanho, Tiny × sistema, coluna Contado); “cortar” virou “tirar da conta”"],["2.14.539","2026-12-07 15:00","✂ Separar o estoque da loja: vales/brindes, embalagens, roupas sem venda, paradas, lentas e vendendo — com opção de cortar"],["2.14.538","2026-12-07 14:00","🔄 Atualização automática a cada 30 min no servidor: pedidos, peças, notas, estoque e cartão já prontos ao abrir"],["2.14.537","2026-12-07 12:40","🔁 Entradas × saídas: coleção e estoque do sistema só para referência de 6 dígitos"],["2.14.536","2026-12-07 12:00","🔁 Entradas × saídas por referência (cadastro Tiny, vendas, sistema) e 🚚 frete da loja: fatura Correios × envios e frete cobrado nas notas"],["2.14.535","2026-12-07 11:00","📄 DANFE no modelo oficial (do XML, com código de barras) nas notas do Tiny e do FinPro; transportadora da nota do Tiny corrigida"],["2.14.534","2026-12-07 10:20","💸 Despesas do e-commerce: embalagens do site no total; produção para o site à parte; lista só até o mês atual"],["2.14.533","2026-12-07 10:00","💸 Despesas do e-commerce (Contas a Pagar do ERP × vendas) e 🏠 caixinhas do Portal liberadas uma a uma por usuário"],["2.14.532","2026-12-07 09:05","🛍 Visão geral: pedidos em andamento = ainda não enviados; enviados no mês (o Tiny da loja não marca entregue)"],["2.14.531","2026-12-07 12:30","🛍 Painel E-commerce: visão geral no topo — vendas do mês em destaque, estoque hoje, caixa do Pagar.me, vendas mês a mês e pedidos em andamento/entregues/cancelados"],["2.14.530","2026-12-07 11:40","📦 Estoque do Tiny: estoque a custo (tab. 1), atacado (tab. 2), venda (tab. 3) e preço real das notas, aviso de itens sem preço e separação por tipo, tecido, cor e grade"],["2.14.529","2026-12-07 11:10","🔁 Pedido a pedido Tiny × Pagar.me: resultado salvo no banco e novo cruzamento busca só o que mudou"],["2.14.528","2026-12-07 10:40","🏛 Dossiê de clientes: perfil por bairro (nobre, médio, popular) — entra no perfil da cliente"],["2.14.527","2026-12-07 10:00","🗺 Mapa do dossiê: nomes das clientes ao passar o mouse e lista clicável ao clicar na bolinha"],["2.14.526","2026-12-07 09:20","🗺 Dossiê de clientes: mapa de verdade — estado › cidade › bairro › endereço, busca, Google Maps e Street View"],["2.14.525","2026-12-07 08:30","📸 Estoque no fechamento: coluna E-commerce (Tiny) a custo, gravada pelo Fechamento de estoque · 📚 botão para ler depois as notas de 2024 e 2025"],["2.14.524","2026-12-06 19:50","📅 Leitura do Tiny para o fechamento roda no servidor: mais rápida e não para quando o computador desliga"],["2.14.523","2026-12-06 19:20","📅 Leitura do Tiny para o fechamento: retoma sozinha em qualquer aparelho de administrador com o ERP aberto quando para"],["2.14.522","2026-12-06 21:30","▶ Fechamento de estoque: a leitura do Tiny agora roda dentro do ERP, em qualquer aparelho — desde jan/2026, do mês atual para o mais antigo, continua de onde parou, não desiste em falha de rede, botões Ler/Continuar/Parar no Painel E-commerce e só um aparelho lê por vez"],
