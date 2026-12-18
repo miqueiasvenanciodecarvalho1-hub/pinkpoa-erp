@@ -575,7 +575,7 @@ License: MIT
         background:var(--pink-lt);color:var(--pink);
         border:1px solid var(--pink);border-radius:12px;
         padding:2px 10px;font-weight:700;font-size:11px;letter-spacing:.03em
-      ">v2.14.555</span>
+      ">v2.14.556</span>
       <span>Pink Poá ERP © 2026</span>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -1206,7 +1206,7 @@ function _perm(mod){ if(mod==='relatorios') return _relCatalogo().length?'ver':'
   if(_ptCxDaMod(mod)){ const a=_acoes(mod); return a&&(a.incluir||a.alterar||a.excluir)?'editar':'ver'; }
   if(mod==='portal') return USER?'ver':'';   // v2.14.509: portal com as caixinhas do que ele tem liberado
   if(mod==='notasfiscais') return (_ehAdmin() || _nfPodeEmitidas() || !!_acoes('compras'))?'ver':'';   // v2.14.393
-  if(mod==='ecommerce'||mod==='ecclientes') return _perm('cartao');   // v2.14.497: mesmo acesso do cartão (financeiro, sem trava de representante)
+  if(mod==='ecommerce'||mod==='ecclientes'){ const a=_acoes('ecommerce'); if(a && !((USER&&USER.permissoes&&USER.permissoes._reps)||[]).length) return (a.incluir||a.alterar||a.excluir)?'editar':'ver'; return _perm('cartao'); }   // v2.14.556: módulo E-commerce marcado no usuário (ou o mesmo acesso do cartão)
   if(mod==='cartao') return (_ehAdmin() || ((_acoes('recebiveis')||_acoes('conciliacao')||_acoes('fluxo')) && !((USER&&USER.permissoes&&USER.permissoes._reps)||[]).length))?'ver':'';   // v2.14.423
   if(mod==='banco') return (_ehAdmin() || ((_acoes('conciliacao')||_acoes('fluxo')||_acoes('recebiveis')||_acoes('compras')) && !((USER&&USER.permissoes&&USER.permissoes._reps)||[]).length))?'ver':'';   // v2.14.390   // v259: central de relatórios — aparece se houver algum relatório liberado
   const a=_acoes(mod); return !a?'':(a.incluir||a.alterar||a.excluir)?'editar':'ver'; }   // compatível com o código antigo
@@ -16658,7 +16658,8 @@ function imprimirRelatorio(){
 }
 // ===== SNAPSHOT: exportar mês e comparar (faturamento + comissões) =====
 // v206: montagem/aplicação do backup separadas (usadas pelo arquivo .json E pela nuvem/MySQL)
-const ALTERACOES=[["2.14.555","2026-12-16 11:40","⚖ Comissões › Faturamento × Comissão: botão ＋ Completar pelo faturamento (inclui na comissão pendente as notas faturadas em mov. 92 ou fora do vp42541, à taxa do rep, com desfazer); todos os representantes do mês numa tela — faturamento líquido × base da comissão, diferença e onde estão as notas faturadas sem título (mov. 92/99, NE, cancelada, outro mês, outro rep ou fora do vp42541); clique no rep para ver nota a nota"],
+const ALTERACOES=[["2.14.556","2026-12-18 10:00","👥 Usuários: novo módulo E-commerce na lista de módulos — marcado, o usuário vê o Painel E-commerce e o Dossiê de clientes (Tiny · Pagar.me)"],
+  ["2.14.555","2026-12-16 11:40","⚖ Comissões › Faturamento × Comissão: botão ＋ Completar pelo faturamento (inclui na comissão pendente as notas faturadas em mov. 92 ou fora do vp42541, à taxa do rep, com desfazer); todos os representantes do mês numa tela — faturamento líquido × base da comissão, diferença e onde estão as notas faturadas sem título (mov. 92/99, NE, cancelada, outro mês, outro rep ou fora do vp42541); clique no rep para ver nota a nota"],
   ["2.14.554","2026-12-16 11:00","💰 Comissões: os títulos que ficaram fora (mov. 92, 99, NE, cancelada) mostram também o valor em R$"],
   ["2.14.553","2026-12-16 10:00","💰 Comissões: a linha mostra por que um representante ficou sem títulos (mov. 92, 99, série NE ou nota cancelada — ou nenhum título no vp42541); tabela mais estreita (aviso de diferença em linhas curtas, sem a coluna Competência com um mês só e sem Comi. Ajust. quando é igual à líquida); ⚖ Faturamento × Comissão: nota faturada sem título no mês diz onde está no vp42541 — outro mês, outro representante, mov. 92/99, série NE, cancelada ou em nenhum mês"],
   ["2.14.552","2026-12-14 13:00","💸 Painel E-commerce › Taxas das cobranças (Pagar.me): por mês, quanto foi cobrado em taxa do cartão (MDR), antecipação e antifraude, % efetivo e líquido — por forma de pagamento, bandeira, nº de parcelas e cobrança a cobrança, com Excel"],
